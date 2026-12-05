@@ -222,6 +222,9 @@ class Target:
     planets_checked: bool = False             # its planets were offered once (Edit/Add); later Edits never re-tick
     suggest_info: dict | None = None          # a suggestion's night, "when" (JD of its event / first good night,
                                               # for sorting), score and event text; None for the user's own
+    vsx_info: dict | None = None              # 1.5.0: a campaign star's VSX entry, for the Type and Period columns
+                                              # only (never planning): {"vtype","period","name","sep_arcsec",
+                                              # "checked" (ISO date of the last look)}; vtype "" = not in VSX
 
     def planet_obj(self) -> Planet | None:
         return Planet.from_dict(self.planet) if self.planet else None

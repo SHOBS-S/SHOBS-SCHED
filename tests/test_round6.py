@@ -50,7 +50,7 @@ class TestVersionAndDoi(unittest.TestCase):
         self.assertEqual(credits.CITATION_DOI, "10.5281/zenodo.23674791")
         cite = credits.citation_text("1.3.0")
         self.assertEqual(cite, "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory "
-                               "Photometry Scheduler, version 1.3.0, Zenodo, doi:10.5281/zenodo.23674791")
+                               "Photometry Scheduler, version 1.3.0, Zenodo, doi:10.5281/zenodo.23674791 (all versions)")
         with open(os.path.join(HERE, "CITATION.cff"), encoding="utf-8") as fh:
             cff = fh.read()
         for s in ('title: "SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler"', "version: 1.4.1",

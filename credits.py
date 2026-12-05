@@ -10,7 +10,8 @@ STATUS_LINE = ("© Shiloh Hill Observatory    Data: NASA Exoplanet Archive, AAVS
                "Open-Meteo, ExoClock, ExoFOP, APASS    Night plot after TAPIR    Full list: Credits and sources")
 
 # SCHED's Zenodo concept DOI (all versions; resolves to the newest) and an ASCL ID once it has one; the Credits
-# page shows "How to cite" only when one is set.
+# page shows "How to cite" only when one is set. 1.5.0: same citation form as SHOBS-P, -FLUX and -DATA
+# ("…, version X, Zenodo, doi:… (all versions)").
 CITATION_DOI = "10.5281/zenodo.23674791"
 ASCL_ID = ""
 
@@ -19,7 +20,7 @@ def citation_text(version: str) -> str:
     """How to cite SHOBS-SCHED, or "" while it has no DOI / ASCL entry."""
     if not (CITATION_DOI or ASCL_ID):
         return ""
-    where = ", ".join(x for x in (f"Zenodo, doi:{CITATION_DOI}" if CITATION_DOI else "",
+    where = ", ".join(x for x in (f"Zenodo, doi:{CITATION_DOI} (all versions)" if CITATION_DOI else "",
                                   f"ascl:{ASCL_ID}" if ASCL_ID else "") if x)
     return (f"Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler, "
             f"version {version}, {where}")
@@ -77,12 +78,13 @@ CREDITS = [
         ("SHOBS-FLUX", "The instrument profiles (zero point, extinction, sky, seeing, scintillation, read noise, "
          "gain, linear limit, overhead) behind the exposure by S/N, read through the shared shobs_profile.py; SCHED "
          "only reads them and works without them.",
-         "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-FLUX: Shiloh Hill Observatory instrument "
-         "characterization.", ""),
+         "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-FLUX: Shiloh Hill Observatory Optical System "
+         "Characterization, Zenodo, doi:10.5281/zenodo.24115980 (all versions).",
+         "https://github.com/SHOBS-S/SHOBS-FLUX"),
         ("SHOBS-P", "SCHED's sky arithmetic (Sun, Moon, twilight, altitude, meridian, the most precise ephemeris) "
          "started from SHOBS-P's transit planner; SCHED reads SHOBS-P's settings when SHOBS-P is installed.",
          "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-P: Shiloh Hill Observatory Photometry, Zenodo, "
-         "doi:10.5281/zenodo.23417063.", "https://github.com/SHOBS-S/SHOBS-P"),
+         "doi:10.5281/zenodo.23417063 (all versions).", "https://github.com/SHOBS-S/SHOBS-P"),
     ]),
     ("Libraries", [
         ("Python and Tk", "The program and its windows.", "Python Software Foundation.", "https://www.python.org"),

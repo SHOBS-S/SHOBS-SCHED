@@ -19,7 +19,7 @@ used.
      targets with no saved comp check (the stars whose peaks the exposure must protect).
    - **DESIGN AND CODE**: TAPIR (the night plot's design), **SHOBS-FLUX** (new in 1.4.0: the instrument profiles
      behind the exposure by S/N, which SHOBS-SCHED only reads) and SHOBS-P (where SHOBS-SCHED's sky arithmetic
-     started).
+     started). Since 1.5.0 both are cited by their Zenodo concept DOIs, in the same form as SHOBS-SCHED's own.
    - **LIBRARIES**: Python and Tk, NumPy, Matplotlib, and tzdata (the IANA Time Zone Database).
    - **METHODS**: the Sun and Moon positions (the Astronomical Almanac's low-precision formulas), the moonlit sky
      brightness (Krisciunas & Schaefer 1991; now also used for the S/N), **Scintillation** (Young 1967; Osborn et al.
@@ -78,10 +78,13 @@ This is the *concept* DOI: it stands for all versions of SHOBS-SCHED and always 
 right however often the program is updated. Cite it with the version you used.
 
 The **How to cite SHOBS-SCHED** section at the top of the Credits and sources page gives the citation, ready to
-paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.4.1 it reads:
+paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.5.0 it reads:
 
 *Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler, version
-1.4.1, Zenodo, doi:10.5281/zenodo.23674791*
+1.5.0, Zenodo, doi:10.5281/zenodo.23674791 (all versions)*
+
+The *(all versions)* at the end (new in 1.5.0) says the DOI is the concept DOI; SHOBS-P, SHOBS-FLUX and SHOBS-DATA
+cite themselves and each other the same way.
 
 The version in it is always the one you are running (it is also at the bottom of the sidebar).
 
@@ -108,7 +111,9 @@ SHOBS-P, the sister program, is archived on Zenodo under its concept DOI **10.52
 (<https://doi.org/10.5281/zenodo.23417063>), which, like SHOBS-SCHED's, stands for all its versions and leads to the
 newest. (Before 1.4.0 the credits named an older record of one SHOBS-P version.) The Credits and sources page cites
 it as *Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-P: Shiloh Hill Observatory Photometry, Zenodo,
-doi:10.5281/zenodo.23417063.*
+doi:10.5281/zenodo.23417063 (all versions).* SHOBS-FLUX is cited the same way, by its concept DOI
+**10.5281/zenodo.24115980** (*…, SHOBS-FLUX: Shiloh Hill Observatory Optical System Characterization, Zenodo,
+doi:10.5281/zenodo.24115980 (all versions).*).
 
 ## License
 

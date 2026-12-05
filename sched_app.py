@@ -839,6 +839,7 @@ class App(tk.Tk):
             settings.save_settings(self.settings)
         if not testing:                  # kept transits still on the composite ephemeris: upgrade them (background)
             self.after(800, lambda: self.pages[1].refine_ephemerides(quiet=True))
+            self.after(1200, lambda: self.pages[1].refine_campaign_types())      # 1.5.0: Type/Period from VSX
             self.after(1500, self.check_for_update)
 
     # ---- a newer release (1.4.1, GitHub #5) ----
@@ -2702,8 +2703,12 @@ class TargetsPage:
                                                                       else "—")
         else:
             el = t.elements_obj()
-            base["period"] = ptext(el.period) if (ptext and el and el.period) else "—"
-            base["vtype"] = (el.vtype if el and el.vtype else "—")
+            period, vtype = (el.period if el else None), (el.vtype if el else "")
+            if t.kind == "campaign" and not (period and vtype):
+                info = t.vsx_info or {}               # 1.5.0: a campaign star's VSX entry (display only)
+                period, vtype = period or info.get("period"), vtype or info.get("vtype") or ""
+            base["period"] = ptext(period) if (ptext and period) else "—"
+            base["vtype"] = vtype or "—"
             if t.kind == "campaign":
                 base["week"] = self.progress_text(t, today) if t.goal_per_week else "—"
         base["verdict"] = self.verdict_text(t)
@@ -2933,6 +2938,46 @@ class TargetsPage:
         self._unticked_with_set_blocks(t)
         if t.enabled:
             self.refine_ephemerides([tid])
+
+    def refine_campaign_types(self, ids=None, force: bool = False):
+        """1.5.0: campaign stars get their VSX type and period for the Type and Period columns (display only; the
+        planner never reads them), in the background and without a message. Nothing answered: tried next time."""
+        tg = mod("targets")
+        if tg is None or not hasattr(tg, "campaign_vsx") or (self.app.testing and not force):
+            return
+        todo = [(t.id, t.name, t.ra, t.dec) for t in self.app.targets
+                if (ids is None or t.id in ids) and tg.campaign_vsx_due(t)]
+        if not todo:
+            return
+
+        def work():
+            out = []
+            for tid, name, ra, dec in todo:
+                try:
+                    out.append((tid, tg.campaign_vsx(name, ra, dec)))
+                except Exception as exc:              # VSX and VizieR both down: keep what it had
+                    settings.log(f"VSX type for campaign {name}: {exc}")
+            return out
+
+        def done(res, exc):
+            if exc is not None or not res:
+                return
+            by_id = self.app.targets_by_id()
+            changed = False
+            for tid, info in res:
+                t = by_id.get(tid)
+                if t is None:
+                    continue
+                t.vsx_info = info
+                changed = True
+                if info.get("vtype"):
+                    settings.log(f"VSX type for campaign {t.name}: {info['vtype']}, P = {info.get('period')} "
+                                 f"({info.get('name')}"
+                                 + (f", {info['sep_arcsec']:.0f}\u2033 away" if info.get("sep_arcsec") else "") + ")")
+            if changed:
+                self.app.save_targets()
+                self.fill()
+        self.app.jobs.run(work, done, None, "Looking up campaign stars in VSX")
 
     def refine_ephemerides(self, ids=None, quiet: bool = False):
         """Transit targets still carrying the Archive composite table's ephemeris (from Suggested) get the most
@@ -3214,6 +3259,8 @@ class TargetsPage:
         self.fill()
         self.select_target(t.id)
         self._start_next_events()
+        if t.kind == "campaign":
+            self.refine_campaign_types([t.id])
         note = str(getattr(t, "lookup_note", "") or "").strip()
         src = re.sub(r"\s*\((.*)\)\s*$", r", \1", str(t.source or "").strip())   # no nested brackets (fix 11)
         done = f"Added {t.name}" + (f" ({src})" if src else "") + "."
@@ -3293,12 +3340,17 @@ class TargetsPage:
         EditTargetDialog(self.app, t, on_save=self._edited)
 
     def _edited(self, t: Target):
+        old = self.app.targets_by_id().get(t.id)
+        if old is not None and (old.name, old.ra, old.dec, old.kind) != (t.name, t.ra, t.dec, t.kind):
+            t.vsx_info = None                         # 1.5.0: another star (or now a campaign): look again
         self.app.targets = [t if x.id == t.id else x for x in self.app.targets]
         self.app.save_targets()
         self.app.targets_changed()
         self.fill()
         self._start_next_events()
         set_msg(self.msg_var, self.msg, f"✔ Saved {t.name}.")
+        if t.kind == "campaign":
+            self.refine_campaign_types([t.id])
 
     # ---- suggested transits ----
     def suggestion_nights(self) -> list[date]:

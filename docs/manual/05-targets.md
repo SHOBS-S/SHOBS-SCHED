@@ -54,7 +54,13 @@ The others depend on the box:
 Periods under a day are shown in hours (*5.31 h*), longer ones in days (*3.52490 d*).
 
 A campaign's **Type** and **Period** are the star's VSX type and period (new in 1.4.0). They are kept when you move a
-variable star to Campaigns. A campaign that is not a known variable shows **—** in both.
+variable star to Campaigns. Since 1.5.0, a campaign added any other way (for example a star SIMBAD found) gets them
+too: SHOBS-SCHED looks the star up in VSX in the background, first by name, then for a VSX star within 10″ of its
+position, when the campaign is added, when you change its name or position in Edit, and when the program starts.
+They are shown only: what gets planned does not change. A campaign that is not in VSX shows **—** in both, and is
+looked up again after 30 days (so a star VSX has just accepted fills in by itself). A star-field campaign (mode D) is
+not looked up, since its position is the middle of a field, not one star. *CST* (constant) is what VSX says about a
+star it lists as not variable.
 
 ### The Verdict column
 
