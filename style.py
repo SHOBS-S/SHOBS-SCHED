@@ -28,6 +28,7 @@ HINT = "#5d6d76"
 SIDE = "#16324a"          # sidebar
 STEP = "#1f4464"          # step buttons
 STEP_ACTIVE = "#2a5a80"   # hover / current step
+STEP_PRESSED = "#173651"  # a step button held down (darker than both)
 STATUS_BG = "#10283b"     # status bar
 SIDE_TEXT = "#f4f7f8"
 SIDE_HINT = "#b7c7d1"
@@ -167,14 +168,16 @@ def setup(root) -> ttk.Style:
     st.configure("SideHead.TLabel", background=SIDE, foreground=SIDE_HINT, font=font(8, "bold"))
     st.configure("Step.TButton", anchor="w", padding=(s(12), s(8)), background=STEP, foreground=SIDE_TEXT,
                  borderwidth=0)
-    st.map("Step.TButton", background=[("active", STEP_ACTIVE)], foreground=[("active", "#ffffff")])
+    st.map("Step.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)],
+           foreground=[("active", "#ffffff")])
     st.configure("StepOn.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE, foreground="#ffffff",
                  font=font(10, "bold"), borderwidth=0)
-    st.map("StepOn.TButton", background=[("active", STEP_ACTIVE)])
+    # house rule: every button darkens when pressed, the lit step too (Fable re-check, 1.5.0)
+    st.map("StepOn.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)])
     # the same "on" look without the bold: for the long Credits and sources button, so it never widens the sidebar
     st.configure("StepOnPlain.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE,
                  foreground="#ffffff", borderwidth=0)
-    st.map("StepOnPlain.TButton", background=[("active", STEP_ACTIVE)])
+    st.map("StepOnPlain.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)])
     for key, m in MODE_COLORS.items():
         st.configure(f"Mode{key}.TLabel", background=m["light"], foreground="#ffffff", font=font(9, "bold"),
                      padding=(s(8), s(2)))

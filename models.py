@@ -44,14 +44,30 @@ BLOCK_STATUS = ("planned", "done", "partial", "clouded")
 STATUS_LABELS = {"planned": "Planned", "done": "Done", "partial": "Partial", "clouded": "Clouded out"}
 
 
+# a note may end in one of these: its full stop is part of the word, so it stays (Fable re-check, 1.5.0)
+_ABBREV_ENDINGS = ("et al.", "e.g.", "i.e.", "etc.", "approx.", "vs.", "min.", "hr.", "hrs.", "sec.", "no.", "deg.")
+
+
 def join_notes(parts) -> str:
     """A block's notes on one line, "; " between them. A note that is a full sentence (ends with ".") loses that
-    full stop there, so the line never reads ".;" (1.5.0 reshoot nit); the last note keeps its own ending."""
-    items = [str(p).strip() for p in (parts or []) if p is not None and str(p).strip()]
+    full stop there, so the line never reads ".;" (1.5.0 reshoot nit); the last note keeps its own ending.
+    Fable re-check: a note's own trailing ";" or "," is dropped (never ";;"), a note that is only punctuation is
+    dropped, and an abbreviation's dot ("et al.", "~3 hr.") stays."""
+    items = []
+    for p in parts or []:
+        if p is None:
+            continue
+        t = str(p).strip()
+        if not t.strip(".;, "):
+            continue
+        items.append(t)
     out = []
     for k, t in enumerate(items):
-        if k < len(items) - 1 and t.endswith(".") and not t.endswith(".."):
-            t = t[:-1]
+        if k < len(items) - 1:
+            t = t.rstrip(";, ")
+            low = t.lower()
+            if t.endswith(".") and not t.endswith("..") and not any(low.endswith(a) for a in _ABBREV_ENDINGS):
+                t = t[:-1]
         out.append(t)
     return "; ".join(out)
 

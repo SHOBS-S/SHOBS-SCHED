@@ -21,6 +21,11 @@ import fits_header  # noqa: E402
 import settings  # noqa: E402
 from models import Target  # noqa: E402
 from tests.test_app import HAVE_TK, Base  # noqa: E402
+try:
+    import tkinter as tk
+    from tkinter import ttk
+except ImportError:   # no Tk: the Tk tests skip
+    tk = ttk = None
 
 FIX = os.path.join(HERE, "fixtures")
 ASI = os.path.join(FIX, "fits_header_asi2600mc.fits")      # John's camera, header only (no image data)
@@ -791,3 +796,46 @@ class TestSavedNoteGoesStale(Base):
         setup.vars["site.name"].set("Example Observatory")     # typed back: matches what was saved again
         self.pump()
         self.assertEqual(setup.msg_var.get(), "", "the note does not come back by itself")
+
+
+@unittest.skipUnless(HAVE_TK, "needs Tk")
+class TestSavedNoteEveryField(Base):
+    """1.5.0 Fable re-check of nit 14: the clear ran only from fields with a source tag; moon separation, S/N,
+    weather source, dew, horizon north/declination, temperature unit, the spec-sheet ticks and the horizon box
+    left "✔ Saved." beside unsaved values."""
+
+    def _saved(self, setup):
+        self.assertTrue(setup.save(), setup.msg_var.get())
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "✔ Saved.")
+
+    def test_every_field_clears_saved(self):
+        app = self.open()
+        setup = app.pages[0]
+        setup.vars["site.name"].set("Example Observatory")
+        setup.vars["site.lat"].set("40")
+        setup.vars["site.lon"].set("-100")
+        setup.vars["site.tz"].set("America/Chicago")
+        self._saved(setup)
+        tried = 0
+        fields = [(k, v) for k, v in setup.vars.items()] + [("est:" + k, v) for k, v in setup.est.items()]
+        for key, var in fields:
+            old = var.get()
+            if isinstance(var, tk.BooleanVar):
+                var.set(not old)
+            else:
+                var.set(str(old) + "7" if str(old) else "7")
+            self.pump()
+            if setup.dirty_form():
+                tried += 1
+                self.assertEqual(setup.msg_var.get(), "", f"{key}: a change waits for Save")
+            var.set(old)
+            self.pump()
+            if setup.dirty_form():      # a unit switch converts other fields: save the round trip as it stands
+                pass
+            self._saved(setup)
+        self.assertGreater(tried, 30, "most fields were tried")
+        setup.horizon.insert("end", "120 25")
+        self.pump()
+        self.assertTrue(setup.dirty_form())
+        self.assertEqual(setup.msg_var.get(), "", "typing in the horizon box waits for Save")

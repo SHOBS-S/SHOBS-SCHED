@@ -33,6 +33,7 @@ except Exception:          # no display (run under xvfb-run) or no Tk
 
 import settings  # noqa: E402
 import sky  # noqa: E402
+import models  # noqa: E402
 from models import Block, NightPlan, Schedule, Target  # noqa: E402
 
 GOLDEN = os.path.join(HERE, "fixtures", "golden_oct19_24.json")
@@ -215,7 +216,7 @@ def make_fakes():
     def table_rows(night, site, targets_by_id=None):
         return [{"time": f"{sky.hhmm(b['start'], site.tz)}–{sky.hhmm(b['end'], site.tz)}", "target": b["name"],
                  "radec": "00:00:00 +00:00:00", "mode": b["mode"], "alt_x": "60° (X 1.15)", "meridian": "—",
-                 "exposure": "30 s", "frames": "~90", "notes": "; ".join(b["notes"] + b["cautions"]),
+                 "exposure": "30 s", "frames": "~90", "notes": models.join_notes(b["notes"] + b["cautions"]),
                  "mode_code": b["mode"]} for b in night.blocks]
 
     def asiair_targets(nights, targets_by_id, site=None):

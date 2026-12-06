@@ -540,3 +540,19 @@ class TestJoinNotes(unittest.TestCase):
         self.assertEqual(join_notes(["Wait…", "x"]), "Wait…; x")
         self.assertEqual(join_notes(["", None, "  ", "only"]), "only")
         self.assertEqual(join_notes([]), "")
+
+
+class TestJoinNotesEdges(unittest.TestCase):
+    """1.5.0 Fable re-check: no ";;", no lone separators, abbreviations keep their dot."""
+
+    def test_edges(self):
+        from models import join_notes
+        self.assertEqual(join_notes(["a;", "b"]), "a; b")
+        self.assertEqual(join_notes(["a.;", "b"]), "a; b")
+        self.assertEqual(join_notes([".", "x"]), "x")
+        self.assertEqual(join_notes([";", " , ", "x"]), "x")
+        self.assertEqual(join_notes(["Run ~3 hr.", "x"]), "Run ~3 hr.; x")
+        self.assertEqual(join_notes(["Smith et al.", "x"]), "Smith et al.; x")
+        self.assertEqual(join_notes(["Use a comp, e.g.", "x"]), "Use a comp, e.g.; x")
+        self.assertEqual(join_notes(["Clouds?", "x"]), "Clouds?; x")
+        self.assertEqual(join_notes(["Done!", "x"]), "Done!; x")

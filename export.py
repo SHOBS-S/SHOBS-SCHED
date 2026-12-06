@@ -127,7 +127,7 @@ def table_rows(night, site: Site, targets_by_id: dict | None = None) -> list[dic
     """The nightly table in the plan-doc format, one dict per block in time order. Display keys (TABLE_KEYS, in the
     order of TABLE_COLUMNS): time "20:15–00:30", target, radec "23:13:17 +57:10:06" (from targets_by_id, else the
     block's own ra/dec if it has them, else "—"), mode "Transit" (the type; not a column), alt "52–72°" (low–high), meridian "22:44", exposure "60 s", frames
-    "~240 (~135 in transit)", notes (notes then cautions, joined with "; "). Extra keys for the app: alt_x
+    "~240 (~135 in transit)", notes (notes then cautions, joined by models.join_notes: "; " between them, no ".;"). Extra keys for the app: alt_x
     "62° (X 1.13)" (at best), start/end (JD), mode_code (V/T/D), kind, status, status_label, locked, set_by_user,
     fixed, cautions (list), exposure_is_estimate (never for an exposure by S/N), target_id, verdict ("Detectable",
     "Marginal", "Out of reach", "Saturates", each with "?" from a rough estimate, or "": the plan card shows it under the exposure)."""

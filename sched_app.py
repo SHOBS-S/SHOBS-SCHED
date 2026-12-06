@@ -1180,7 +1180,7 @@ class App(tk.Tk):
             out = out if isinstance(out, dict) else {}
             notes = {str(v.get("note")).strip() for v in out.values() if isinstance(v, dict)
                      and str(v.get("note") or "").strip()}         # every note, the stale-copy fallback too
-            return out, "; ".join(sorted(notes))
+            return out, join_notes(sorted(notes))   # 1.5.0 (Fable re-check): never ".;"
         except Exception as exc:
             settings.log(f"weather fetch failed: {exc!r}")
             return {}, str(exc) or exc.__class__.__name__
@@ -1398,6 +1398,34 @@ class SetupPage:
         self._columns = 0
         g.bind("<Configure>", self._layout, add="+")
         self._layout()
+        self._watch_form()
+
+    def _watch_form(self):
+        """1.5.0 (Fable re-check of nit 14): EVERY field clears a "✔ Saved." once it no longer matches what was
+        saved, not only the fields with a source tag: each form variable, the spec-sheet ticks and the horizon box."""
+        for var in list(self.vars.values()) + list(getattr(self, "est", {}).values()):
+            var.trace_add("write", lambda *_a: self._saved_check_later())
+        # the horizon box: <<Modified>> fires on any change (typed, pasted, cut, an import); re-armed each time
+        def horizon_changed(_e=None):
+            try:
+                self.horizon.edit_modified(False)
+            except tk.TclError:
+                return
+            self._saved_check_later()
+        self.horizon.bind("<<Modified>>", horizon_changed, add="+")
+
+    def _saved_check_later(self):
+        if getattr(self, "_saved_check_pending", False):
+            return
+        self._saved_check_pending = True
+
+        def run():
+            self._saved_check_pending = False
+            self._unsaved_since_save()
+        try:
+            self.frame.after_idle(run)
+        except tk.TclError:
+            self._saved_check_pending = False
 
     # layout: two columns when there is room, one otherwise
     def _layout(self, _e=None):
@@ -2114,6 +2142,7 @@ class SetupPage:
             return
         self.horizon.delete("1.0", tk.END)
         self.horizon.insert("1.0", "\n".join(f"{fmt_num(a, 2)} {fmt_num(h, 2)}" for a, h in pts))
+        self._saved_check_later()
         set_msg(self.msg_var, self.msg, f"✔ Read {len(pts)} horizon points from {os.path.basename(path)}. "
                                         "Press Save to keep them.")
 
