@@ -523,3 +523,41 @@ class TestLabelsAndPlots(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestJoinNotes(unittest.TestCase):
+    """1.5.0 reshoot nit: "…carry no weight in the night mean.; Goal: 3 nights a week" in the nightly table, the
+    notes line, the plan card and the CSV. Notes join with "; " and a sentence's own full stop goes there."""
+
+    def test_no_full_stop_before_semicolon(self):
+        from models import join_notes
+        flip = "Start before the meridian and let it flip (~19:15). Pre-flip frames carry no weight in the night mean."
+        self.assertEqual(join_notes([flip, "Goal: 3 nights a week", "defocus"]),
+                         "Start before the meridian and let it flip (~19:15). Pre-flip frames carry no weight in the "
+                         "night mean; Goal: 3 nights a week; defocus")
+        self.assertNotIn(".;", join_notes([flip, "Goal: 3 nights a week"]))
+        self.assertTrue(join_notes(["a", flip]).endswith("night mean."), "the last note keeps its full stop")
+        self.assertEqual(join_notes(["Wait…", "x"]), "Wait…; x")
+        self.assertEqual(join_notes(["", None, "  ", "only"]), "only")
+        self.assertEqual(join_notes([]), "")
+
+
+class TestJoinNotesEdges(unittest.TestCase):
+    """1.5.0 Fable re-check: no ";;", no lone separators, abbreviations keep their dot."""
+
+    def test_edges(self):
+        from models import join_notes
+        self.assertEqual(join_notes(["a;", "b"]), "a; b")
+        self.assertEqual(join_notes(["a.;", "b"]), "a; b")
+        self.assertEqual(join_notes([".", "x"]), "x")
+        self.assertEqual(join_notes([";", " , ", "x"]), "x")
+        self.assertEqual(join_notes(["Run ~3 hr.", "x"]), "Run ~3 hr.; x")
+        self.assertEqual(join_notes(["Smith et al.", "x"]), "Smith et al.; x")
+        self.assertEqual(join_notes(["Use a comp, e.g.", "x"]), "Use a comp, e.g.; x")
+        self.assertEqual(join_notes(["Clouds?", "x"]), "Clouds?; x")
+        self.assertEqual(join_notes(["Done!", "x"]), "Done!; x")
+        # round 2: a whole word only (no ".;" for words that merely end like an abbreviation)
+        for sentence in ("Check the RVs.", "About 1 parsec.", "Ask Juno.", "Tell the admin."):
+            self.assertEqual(join_notes([sentence, "x"]), sentence[:-1] + "; x")
+        self.assertEqual(join_notes(["Exposure 30 sec.", "x"]), "Exposure 30 sec.; x")
+        self.assertEqual(join_notes(["Run (~3 hr.)", "x"]), "Run (~3 hr.); x")

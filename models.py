@@ -6,6 +6,7 @@ and the exports turn them into the site's local clock time (see sky.py)."""
 from __future__ import annotations
 
 import dataclasses
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -42,6 +43,35 @@ PRIORITIES = ("High", "Normal", "Low")
 PRIORITY_RANK = {"High": 0, "Normal": 1, "Low": 2}
 BLOCK_STATUS = ("planned", "done", "partial", "clouded")
 STATUS_LABELS = {"planned": "Planned", "done": "Done", "partial": "Partial", "clouded": "Clouded out"}
+
+
+# a note may end in one of these: its full stop is part of the word, so it stays (Fable re-check, 1.5.0); a whole
+# word only ("RVs." or "parsec." are sentences, not "vs." or "sec.")
+_ABBREV_END = re.compile(r"(?:^|[\s(~\d,])(?:et al|e\.g|i\.e|etc|approx|vs|min|hrs?|sec|no|deg)\.$")
+
+
+def join_notes(parts) -> str:
+    """A block's notes on one line, "; " between them. A note that is a full sentence (ends with ".") loses that
+    full stop there, so the line never reads ".;" (1.5.0 reshoot nit); the last note keeps its own ending.
+    Fable re-check: a note's own trailing ";" or "," is dropped (never ";;"), a note that is only punctuation is
+    dropped, and an abbreviation's dot ("et al.", "~3 hr.") stays."""
+    items = []
+    for p in parts or []:
+        if p is None:
+            continue
+        t = str(p).strip()
+        if not t.strip(".;, "):
+            continue
+        items.append(t)
+    out = []
+    for k, t in enumerate(items):
+        if k < len(items) - 1:
+            t = t.rstrip(";, ")
+            low = t.lower()
+            if t.endswith(".") and not t.endswith("..") and not _ABBREV_END.search(low):
+                t = t[:-1]
+        out.append(t)
+    return "; ".join(out)
 
 
 def _new_id() -> str:
@@ -222,6 +252,9 @@ class Target:
     planets_checked: bool = False             # its planets were offered once (Edit/Add); later Edits never re-tick
     suggest_info: dict | None = None          # a suggestion's night, "when" (JD of its event / first good night,
                                               # for sorting), score and event text; None for the user's own
+    vsx_info: dict | None = None              # 1.5.0: a campaign star's VSX entry, for the Type and Period columns
+                                              # only (never planning): {"vtype","period","name","sep_arcsec",
+                                              # "checked" (ISO date of the last look)}; vtype "" = not in VSX
 
     def planet_obj(self) -> Planet | None:
         return Planet.from_dict(self.planet) if self.planet else None
@@ -285,6 +318,15 @@ class Block:
     cautions: list = field(default_factory=list)    # "⚠ ..." lines
     status: str = "planned"
     rotator_side: str = ""                          # "", "east", "west" (pier side after any flip)
+    # 1.5.0 (#8): what really happened, set in the mark window when the block is marked Done or Partial (from the
+    # night's lights or typed); None = not recorded (shown as planned). note = the user's own line, any status.
+    actual_start: float | None = None               # JD (UTC): first frame's start
+    actual_end: float | None = None                 # JD (UTC): last frame's end
+    actual_exposure_s: float | None = None
+    actual_frames: int | None = None
+    actual_source: str = ""                         # "frames" (read from a lights folder), "form" (typed) or ""
+    actual_lights: str = ""                         # the folder the frames were read from ("frames" only)
+    note: str = ""                                  # one line of the user's own text (never notes/cautions)
 
     def minutes(self) -> float:
         return (self.end - self.start) * 1440.0
@@ -336,7 +378,9 @@ class Schedule:
     """The rolling schedule: up to 7 NightPlans plus the history of marks (kept after a night rolls off, so
     campaign progress and Re-review still know what was done)."""
     nights: list = field(default_factory=list)       # NightPlan dicts, by date
-    history: list = field(default_factory=list)      # {"date","target_id","name","status","minutes"}
+    history: list = field(default_factory=list)      # {"date","target_id","name","status","minutes"}; 1.5.0 adds
+                                                     # mode, kind, start, end, exposure_s, frames (planned), the
+                                                     # actual_* fields and note (planner.history_record)
     built: str = ""
 
     def nights_obj(self) -> list[NightPlan]:
@@ -348,6 +392,16 @@ class Schedule:
     @classmethod
     def from_dict(cls, data):
         return _from_dict(cls, data)
+
+
+ACTUAL_FIELDS = ("actual_start", "actual_end", "actual_exposure_s", "actual_frames", "actual_source",
+                 "actual_lights")
+
+
+def clear_actuals(block: "Block") -> None:
+    """A mark cleared (back to planned): what was recorded for it goes too (marking again records it again)."""
+    block.actual_start = block.actual_end = block.actual_exposure_s = block.actual_frames = None
+    block.actual_source = block.actual_lights = ""
 
 
 # Block cautions that are information, not a call to act: they never raise a night tab's ⚠ (fix list 25)

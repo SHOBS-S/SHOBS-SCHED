@@ -20,6 +20,8 @@ import math
 import os
 import re
 
+from models import join_notes as _join_notes
+
 CANDIDATE_BRIGHTER = 1.5       # comp candidates: up to this many magnitudes brighter than the target …
 APASS_BRIGHT_V = 10.0          # APASS is incomplete (saturated) brighter than about this (Fable S2-4)
 CANDIDATE_FAINTER = 1.0        # … and down to this much fainter (targets.COMP_DV: the comps the comp check counts)
@@ -165,7 +167,7 @@ def measured_stars(t, optics) -> dict:
         if float(t.vmag) - CANDIDATE_BRIGHTER < APASS_BRIGHT_V:
             notes.append(f"comp candidates brighter than V {APASS_BRIGHT_V:g} may be missing (APASS is incomplete "
                          f"there); check comp peaks in {_photometry_app()}")
-        out["note"] = "; ".join(notes)
+        out["note"] = _join_notes(notes)   # 1.5.0 (Fable re-check): series_err may end in "." -> never ".;"
         return out
     if key is not None and key in _UNREACHABLE:
         why = f"comps not checked: catalog unreachable; check comp peaks in {_photometry_app()}"

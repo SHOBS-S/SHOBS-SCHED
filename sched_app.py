@@ -46,8 +46,9 @@ if APP_DIR not in sys.path:
 import settings  # noqa: E402
 import sky  # noqa: E402
 import style  # noqa: E402
-from models import (PRIORITIES, STATUS_LABELS, Block, NightPlan, Optics, Planet,  # noqa: E402
-                    Schedule, Site, Target, TYPE_NAMES, block_type_code, serious_night,
+from models import (PRIORITIES, STATUS_LABELS, join_notes, Block, NightPlan, Optics, Planet,  # noqa: E402
+                    Schedule, Site, Target, TYPE_NAMES, ACTUAL_FIELDS, block_type_code, clear_actuals,
+                    serious_night,
                     type_name)
 from style import px  # noqa: E402
 
@@ -389,8 +390,8 @@ class Jobs:
         if bar is None:
             bar = getattr(self.root, "busy_bar", None)
         tok = bar.begin(label + "…") if bar is not None else None
-        if indicator is not None:
-            indicator.start()
+        if indicator is not None and hasattr(indicator, "start"):
+            indicator.start()           # (any widget may be passed just to name the window whose busy bar shows)
 
         def progress(i, n, stage: str = ""):
             # stage names the step when a job counts in several passes ("Finding suggested transits: the best with
@@ -437,11 +438,11 @@ class Jobs:
                 try:
                     if done is not None:
                         done(res, exc)
-                    elif ind is not None:
+                    elif ind is not None and hasattr(ind, "finish"):
                         ind.finish(f"✖ {exc}" if exc else "✔ Done")
                 except Exception as e2:
                     settings.log(f"after {label}: {e2!r}\n{traceback.format_exc()}")
-                    if ind is not None:
+                    if ind is not None and hasattr(ind, "finish"):
                         ind.finish(f"✖ {e2}")
         except queue.Empty:
             pass
@@ -744,6 +745,32 @@ def ask_yes_no(app, title: str, message: str, yes_text: str = "Continue") -> boo
     return out["v"]
 
 
+def ask_two(app, title: str, message: str, first: str, second: str):
+    """Two answers (1.5.0): returns "first", "second" or None (Escape / closed = neither). Return = the first, which
+    is the green one. Tests answer through app.auto_answers ("first" / "second" / None)."""
+    if app.auto_answers:
+        return app.auto_answers.pop(0)
+    if app.testing:
+        return "second"
+    win, body = _dialog(app, title)
+    ttk.Label(body, text=message, style="Card.TLabel", wraplength=px(app, 460), justify=tk.LEFT).pack(
+        anchor="w", pady=(0, px(app, 8)))
+    out = {"v": None}
+    row = ttk.Frame(body, style="Card.TFrame")
+    row.pack(fill=tk.X, pady=(px(app, 12), 0))
+
+    def pick(v):
+        out["v"] = v
+        win.destroy()
+    ttk.Button(row, text="Cancel", command=win.destroy).pack(side=tk.RIGHT)
+    ttk.Button(row, text=second, command=lambda: pick("second")).pack(side=tk.RIGHT, padx=(0, px(app, 8)))
+    b = style.green_button(row, first, lambda: pick("first"))
+    b.pack(side=tk.RIGHT, padx=(0, px(app, 8)))
+    _keys(win, lambda: pick("first"))
+    _show_modal(app, win, b)
+    return out["v"]
+
+
 def ask_times(app, title: str, message: str, start: str, end: str):
     """Typed start and end (HH:MM, site clock); returns (start, end) or None."""
     if app.auto_answers:
@@ -839,6 +866,7 @@ class App(tk.Tk):
             settings.save_settings(self.settings)
         if not testing:                  # kept transits still on the composite ephemeris: upgrade them (background)
             self.after(800, lambda: self.pages[1].refine_ephemerides(quiet=True))
+            self.after(1200, lambda: self.pages[1].refine_campaign_types())      # 1.5.0: Type/Period from VSX
             self.after(1500, self.check_for_update)
 
     # ---- a newer release (1.4.1, GitHub #5) ----
@@ -1152,7 +1180,7 @@ class App(tk.Tk):
             out = out if isinstance(out, dict) else {}
             notes = {str(v.get("note")).strip() for v in out.values() if isinstance(v, dict)
                      and str(v.get("note") or "").strip()}         # every note, the stale-copy fallback too
-            return out, "; ".join(sorted(notes))
+            return out, join_notes(sorted(notes))   # 1.5.0 (Fable re-check): never ".;"
         except Exception as exc:
             settings.log(f"weather fetch failed: {exc!r}")
             return {}, str(exc) or exc.__class__.__name__
@@ -1199,6 +1227,9 @@ class App(tk.Tk):
             b = ttk.Button(side, text=f"{i + 1}   {name}", style="Step.TButton", command=lambda n=i: self.show_page(n))
             b.pack(fill=tk.X, padx=px(self, 10), pady=px(self, 2))
             self.step_buttons.append(b)
+        # 1.5.0 (#8): History, a look back (not a step), under the steps
+        self.history_button = ttk.Button(side, text="History", style="Step.TButton", command=self.show_history)
+        self.history_button.pack(fill=tk.X, padx=px(self, 10), pady=(px(self, 12), px(self, 2)))
         ttk.Label(side, text=f"Version {settings.APP_VERSION}", style="SideHint.TLabel").pack(
             side=tk.BOTTOM, anchor="w", padx=px(self, 16), pady=px(self, 10))
         self.credits_button = ttk.Button(side, text="Credits and sources", style="Step.TButton",
@@ -1224,8 +1255,11 @@ class App(tk.Tk):
             p.frame.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.credits_page = CreditsPage(self, holder)
         self.credits_page.frame.place(relx=0, rely=0, relwidth=1, relheight=1)
+        self.history_page = HistoryPage(self, holder)
+        self.history_page.frame.place(relx=0, rely=0, relwidth=1, relheight=1)
         self.page_index = None
         self.on_credits = False
+        self.on_history = False
 
     def _place_window(self):
         try:
@@ -1238,12 +1272,13 @@ class App(tk.Tk):
 
     def show_page(self, i: int):
         if (getattr(self, "page_index", None) == 0 and i != 0 and hasattr(self, "pages")
-                and not getattr(self, "on_credits", False)):           # (left already on the way to Credits)
+                and not self._on_side()):           # (left already on the way to Credits or History)
             if not self.pages[0].leave():
                 return
-        self.on_credits = False
-        if hasattr(self, "credits_button"):
-            self.credits_button.configure(style="Step.TButton")
+        self.on_credits = self.on_history = False
+        for btn in ("credits_button", "history_button"):
+            if hasattr(self, btn):
+                getattr(self, btn).configure(style="Step.TButton")
         self.page_index = i
         page = self.pages[i]
         self.title_var.set(page.title)
@@ -1257,19 +1292,37 @@ class App(tk.Tk):
             settings.log(f"page {page.title}: {exc!r}\n{traceback.format_exc()}")
             self.set_status(f"✖ The {page.title} page hit a problem: {exc}")
 
+    def _on_side(self) -> bool:
+        return bool(getattr(self, "on_credits", False) or getattr(self, "on_history", False))
+
     def show_credits(self):
         """The Credits and sources page (not a step: Back returns to the page you came from)."""
-        if getattr(self, "page_index", None) == 0 and not getattr(self, "on_credits", False):
+        self._show_side("credits")
+
+    def show_history(self):
+        """The History page (1.5.0, #8; not a step: Back returns to the page you came from)."""
+        self._show_side("history")
+
+    def _show_side(self, which: str):
+        if getattr(self, "page_index", None) == 0 and not self._on_side():
             if not self.pages[0].leave():
                 return
-        self.on_credits = True
-        page = self.credits_page
+        self.on_credits, self.on_history = which == "credits", which == "history"
+        page = self.credits_page if which == "credits" else self.history_page
         self.title_var.set(page.title)
         self.subtitle_var.set(page.subtitle)
         for b in self.step_buttons:
             b.configure(style="Step.TButton")
-        self.credits_button.configure(style="StepOn.TButton")
+        # the "on" Credits button keeps its regular weight: in bold it is wider than the sidebar and widened it,
+        # shifting every page while Credits was open (1.5.0 reshoot nit); the color still marks it
+        self.credits_button.configure(style="StepOnPlain.TButton" if which == "credits" else "Step.TButton")
+        self.history_button.configure(style="StepOn.TButton" if which == "history" else "Step.TButton")
         page.frame.tkraise()
+        try:
+            page.refresh()
+        except Exception as exc:
+            settings.log(f"page {page.title}: {exc!r}\n{traceback.format_exc()}")
+            self.set_status(f"✖ The {page.title} page hit a problem: {exc}")
 
     def set_status(self, text: str):
         self.status_var.set(text)
@@ -1345,6 +1398,34 @@ class SetupPage:
         self._columns = 0
         g.bind("<Configure>", self._layout, add="+")
         self._layout()
+        self._watch_form()
+
+    def _watch_form(self):
+        """1.5.0 (Fable re-check of nit 14): EVERY field clears a "✔ Saved." once it no longer matches what was
+        saved, not only the fields with a source tag: each form variable, the spec-sheet ticks and the horizon box."""
+        for var in list(self.vars.values()) + list(getattr(self, "est", {}).values()):
+            var.trace_add("write", lambda *_a: self._saved_check_later())
+        # the horizon box: <<Modified>> fires on any change (typed, pasted, cut, an import); re-armed each time
+        def horizon_changed(_e=None):
+            try:
+                self.horizon.edit_modified(False)
+            except tk.TclError:
+                return
+            self._saved_check_later()
+        self.horizon.bind("<<Modified>>", horizon_changed, add="+")
+
+    def _saved_check_later(self):
+        if getattr(self, "_saved_check_pending", False):
+            return
+        self._saved_check_pending = True
+
+        def run():
+            self._saved_check_pending = False
+            self._unsaved_since_save()
+        try:
+            self.frame.after_idle(run)
+        except tk.TclError:
+            self._saved_check_pending = False
 
     # layout: two columns when there is room, one otherwise
     def _layout(self, _e=None):
@@ -1880,6 +1961,7 @@ class SetupPage:
 
     def _show_tags(self):
         self._tags_pending = False
+        self._unsaved_since_save()
         for key, tag in self.tags.items():
             try:
                 text = self.source_of(key)
@@ -1993,7 +2075,17 @@ class SetupPage:
         settings.log(f"FITS header read from {name}: " + (", ".join(changed) or "nothing changed")
                      + (f"; not in the frame: {', '.join(absent)}" if absent else ""))
         self._show_provenance()
+        self._unsaved_since_save()
         return vals
+
+    def _unsaved_since_save(self):
+        """A "✔ Saved." beside the Save button goes once the form no longer matches what was saved (a field typed,
+        a FITS frame read), so it never sits beside values that still need Save."""
+        try:
+            if self.msg_var.get().startswith("✔ Saved") and self.dirty_form():
+                set_msg(self.msg_var, self.msg, "")
+        except (AttributeError, tk.TclError):
+            pass
 
     def _units_changed(self):
         if getattr(self, "_loading", False):
@@ -2050,6 +2142,7 @@ class SetupPage:
             return
         self.horizon.delete("1.0", tk.END)
         self.horizon.insert("1.0", "\n".join(f"{fmt_num(a, 2)} {fmt_num(h, 2)}" for a, h in pts))
+        self._saved_check_later()
         set_msg(self.msg_var, self.msg, f"✔ Read {len(pts)} horizon points from {os.path.basename(path)}. "
                                         "Press Save to keep them.")
 
@@ -2702,8 +2795,12 @@ class TargetsPage:
                                                                       else "—")
         else:
             el = t.elements_obj()
-            base["period"] = ptext(el.period) if (ptext and el and el.period) else "—"
-            base["vtype"] = (el.vtype if el and el.vtype else "—")
+            period, vtype = (el.period if el else None), (el.vtype if el else "")
+            if t.kind == "campaign" and not (period and vtype):
+                info = t.vsx_info or {}               # 1.5.0: a campaign star's VSX entry (display only)
+                period, vtype = period or info.get("period"), vtype or info.get("vtype") or ""
+            base["period"] = ptext(period) if (ptext and period) else "—"
+            base["vtype"] = vtype or "—"
             if t.kind == "campaign":
                 base["week"] = self.progress_text(t, today) if t.goal_per_week else "—"
         base["verdict"] = self.verdict_text(t)
@@ -2933,6 +3030,46 @@ class TargetsPage:
         self._unticked_with_set_blocks(t)
         if t.enabled:
             self.refine_ephemerides([tid])
+
+    def refine_campaign_types(self, ids=None, force: bool = False):
+        """1.5.0: campaign stars get their VSX type and period for the Type and Period columns (display only; the
+        planner never reads them), in the background and without a message. Nothing answered: tried next time."""
+        tg = mod("targets")
+        if tg is None or not hasattr(tg, "campaign_vsx") or (self.app.testing and not force):
+            return
+        todo = [(t.id, t.name, t.ra, t.dec) for t in self.app.targets
+                if (ids is None or t.id in ids) and tg.campaign_vsx_due(t)]
+        if not todo:
+            return
+
+        def work():
+            out = []
+            for tid, name, ra, dec in todo:
+                try:
+                    out.append((tid, tg.campaign_vsx(name, ra, dec)))
+                except Exception as exc:              # VSX and VizieR both down: keep what it had
+                    settings.log(f"VSX type for campaign {name}: {exc}")
+            return out
+
+        def done(res, exc):
+            if exc is not None or not res:
+                return
+            by_id = self.app.targets_by_id()
+            changed = False
+            for tid, info in res:
+                t = by_id.get(tid)
+                if t is None:
+                    continue
+                t.vsx_info = info
+                changed = True
+                if info.get("vtype"):
+                    settings.log(f"VSX type for campaign {t.name}: {info['vtype']}, P = {info.get('period')} "
+                                 f"({info.get('name')}"
+                                 + (f", {info['sep_arcsec']:.0f}\u2033 away" if info.get("sep_arcsec") else "") + ")")
+            if changed:
+                self.app.save_targets()
+                self.fill()
+        self.app.jobs.run(work, done, None, "Looking up campaign stars in VSX")
 
     def refine_ephemerides(self, ids=None, quiet: bool = False):
         """Transit targets still carrying the Archive composite table's ephemeris (from Suggested) get the most
@@ -3214,6 +3351,8 @@ class TargetsPage:
         self.fill()
         self.select_target(t.id)
         self._start_next_events()
+        if t.kind == "campaign":
+            self.refine_campaign_types([t.id])
         note = str(getattr(t, "lookup_note", "") or "").strip()
         src = re.sub(r"\s*\((.*)\)\s*$", r", \1", str(t.source or "").strip())   # no nested brackets (fix 11)
         done = f"Added {t.name}" + (f" ({src})" if src else "") + "."
@@ -3293,12 +3432,17 @@ class TargetsPage:
         EditTargetDialog(self.app, t, on_save=self._edited)
 
     def _edited(self, t: Target):
+        old = self.app.targets_by_id().get(t.id)
+        if old is not None and (old.name, old.ra, old.dec, old.kind) != (t.name, t.ra, t.dec, t.kind):
+            t.vsx_info = None                         # 1.5.0: another star (or now a campaign): look again
         self.app.targets = [t if x.id == t.id else x for x in self.app.targets]
         self.app.save_targets()
         self.app.targets_changed()
         self.fill()
         self._start_next_events()
         set_msg(self.msg_var, self.msg, f"✔ Saved {t.name}.")
+        if t.kind == "campaign":
+            self.refine_campaign_types([t.id])
 
     # ---- suggested transits ----
     def suggestion_nights(self) -> list[date]:
@@ -5216,12 +5360,26 @@ class SchedulePage:
         app = self.app
         pl = mod("planner")
         today = self.review_start()
-        past = [b for nd in app.schedule.nights_obj() if nd.date < today.isoformat()
-                for b in nd.blocks_obj() if (b.locked or b.set_by_user) and b.status == "planned"]
-        if past and not ask_yes_no(app, "Re-review", f"{len(past)} locked block{'s' if len(past) != 1 else ''} on "
-                                   "past nights (" + ", ".join(sorted({b.name for b in past})) + ") go to the "
-                                   "history as Planned (not Done). Mark them first if you observed them. Continue?"):
-            return
+        # 1.5.0 (#8, call 5): EVERY block on a past night that was never marked (not only locked ones) is asked about
+        past = [(k, i, b) for k, nd in enumerate(app.schedule.nights_obj()) if nd.date < today.isoformat()
+                for i, b in enumerate(nd.blocks_obj()) if (b.status or "planned") == "planned"]
+        if past:
+            n = len(past)
+            names = sorted({b.name for _k, _i, b in past})
+            ans = ask_two(app, "Re-review",
+                          f"{n} block{'s' if n != 1 else ''} on past nights {'were' if n != 1 else 'was'} never "
+                          f"marked ({', '.join(names[:6])}{', …' if len(names) > 6 else ''}). Unmarked blocks go to "
+                          "the history as not marked (not Done). Mark them now, or go on anyway?",
+                          "Mark them now", "Go on anyway")
+            if ans is None:
+                return
+            if ans == "first":
+                k, i, b = past[0]
+                self.goto_block(k, i)
+                if k < len(self.tabs):
+                    self.tabs[k]._act(f"Mark {b.name} (the Status drop-down), then any other unmarked blocks, then "
+                                      "Re-review again.")
+                return
         n = max(1, len(app.schedule.nights) or int(self.n_var.get() or 1))
         app.ask_stale_hand_set(today)                   # the same question as Build, Untick and Remove (1.3.0)
         site, optics, opts = app.site, app.optics, dict(app.options)
@@ -5242,6 +5400,17 @@ class SchedulePage:
         settings.log(f"re-review from {today}")
         self._run(work, lambda r, e: self._built(r, e, prior), "Re-reviewing", steps=True)
 
+    def goto_block(self, k: int, i: int):
+        """Show night tab k with its block i selected."""
+        if not (0 <= k < len(self.tabs)):
+            return
+        try:
+            self.nb.select(k)
+        except tk.TclError:
+            return
+        self.tabs[k].shown()
+        self.tabs[k].select_block(i)
+
     @staticmethod
     def _attach_weather(sch: Schedule, wx: dict):
         for nd in sch.nights:
@@ -5252,7 +5421,8 @@ class SchedulePage:
         """Edits made to the live schedule while the build ran (lock, set times, status) win over the result."""
         def key(b):
             return (b.get("target_id"), round(b.get("start", 0), 6), round(b.get("end", 0), 6),
-                    bool(b.get("locked")), bool(b.get("set_by_user")), b.get("status", "planned"))
+                    bool(b.get("locked")), bool(b.get("set_by_user")), b.get("status", "planned"),
+                    tuple(b.get(k) for k in MARK_FIELDS))
         before = {n.get("date"): {key(b) for b in n.get("blocks", [])} for n in prior.nights}
         out = {n.get("date"): n for n in sch.nights}
         for live in self.app.schedule.nights:
@@ -5271,6 +5441,8 @@ class SchedulePage:
                         if x.get("target_id") == b.get("target_id") and \
                                 abs(x.get("start", 0) - b.get("start", 0)) < 1e-6:
                             x["status"] = b.get("status", "planned")
+                            for k in MARK_FIELDS:          # 1.5.0: what was recorded with the mark, and its note
+                                x[k] = b.get(k)
 
     def _built(self, res, exc, prior: Schedule | None = None):
         app = self.app
@@ -5389,6 +5561,312 @@ class SchedulePage:
                 show(text)
         self._run(work, done, f"Rebuilding {night_label(date_iso, site)}")
         return True
+
+
+# ---- 1.5.0 (#8): what happened on a block ---------------------------------------------------------------------------
+
+def _num_or_none(text: str, kind=float):
+    t = str(text or "").strip()
+    if not t:
+        return None
+    try:
+        x = float(t)
+    except OverflowError:
+        raise ValueError from None
+    if not math.isfinite(x) or x < 0:
+        raise ValueError
+    if kind is int:
+        if x != int(x):
+            raise ValueError                   # "a whole number": 12.7 frames is a typing slip, not 12
+        return int(x)
+    return x
+
+
+class MarkWindow:
+    """The window that opens when a block is marked (John 5 Dec 2026, calls 2 and 3).
+
+    Done / Partial: the planned start, end, exposure and frames are pre-filled, so Save as it is = "as planned"
+    (nothing recorded; the History page says "as planned"). The Lights folder row (pre-filled from SHOBS-DATA's
+    library when it is installed, else the last folder used) and Read frames fill the four values from the frames'
+    headers; the values can also be typed. A one-line Note.
+    Clouded out: the note only (Enter = Save with no note).
+    Cancel / Escape: the block keeps the mark it had. result: None (cancelled) or {"status", "actual_start",
+    "actual_end", "actual_exposure_s", "actual_frames", "actual_source", "note", "lights"}."""
+
+    def __init__(self, app, night: NightPlan, block: Block, status: str, target=None, modal: bool = True):
+        self.app, self.night, self.b, self.status, self.t = app, night, block, status, target
+        self.result = None
+        self.read = None                        # the last Read frames answer (actuals.read_actuals)
+        self.cancel = threading.Event()
+        self.tz = app.site.tz
+        self.full = status in ("done", "partial")
+        word = STATUS_LABELS.get(status, status)
+        self.win, body = _dialog(app, f"{word}: {block.name}")
+        self.win.protocol("WM_DELETE_WINDOW", self.close)
+        ttk.Label(body, text=f"{word}: {block.name}, night of {night_label(night.date, app.site)}",
+                  style="Bold.TLabel").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, px(app, 8)))
+        r = 1
+        self.vars = {}
+        if self.full:
+            ttk.Label(body, text="Lights folder", style="Card.TLabel").grid(row=r, column=0, sticky="w")
+            last = str(app.settings.get("last_lights") or "")
+            ac = mod("actuals")
+            folder, where = (ac.lights_for(block, night.date, target, last) if ac else ("", ""))
+            if block.actual_source == "frames" and block.actual_lights:
+                folder, where = block.actual_lights, "saved"      # re-opened: the folder its frames came from
+            self.folder_var = tk.StringVar(value=folder)
+            ttk.Entry(body, textvariable=self.folder_var, width=46).grid(row=r, column=1, columnspan=2, sticky="ew",
+                                                                         padx=px(app, 6), pady=px(app, 2))
+            fb = ttk.Frame(body, style="Card.TFrame")
+            fb.grid(row=r, column=3, sticky="w")
+            ttk.Button(fb, text="Browse…", command=self.browse).pack(side=tk.LEFT)
+            self.read_btn = style.green_button(fb, "Read frames", self.read_frames)
+            self.read_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
+            r += 1
+            self.read_var = tk.StringVar(value={"library": "Found in SHOBS-DATA's library: Read frames to fill the "
+                                                           "values from it.",
+                                                "last": "The last folder you used: Read frames if it is this "
+                                                        "night's.",
+                                                "saved": "The values below were read from this folder."}.get(
+                where, "Browse… to the night's Lights folder to fill the values from its frames, or type them."))
+            self.read_label = ttk.Label(body, textvariable=self.read_var, style="Hint.TLabel", wraplength=px(app, 440),
+                                        justify=tk.LEFT)
+            self.read_label.grid(row=r, column=1, columnspan=3, sticky="w", padx=px(app, 6))
+            r += 1
+            have = block.actual_start is not None or block.actual_frames is not None
+            st = block.actual_start if block.actual_start is not None else block.start
+            en = block.actual_end if block.actual_end is not None else block.end
+            ex = block.actual_exposure_s if have else block.exposure_s
+            fr = block.actual_frames if have else block.frames
+            self.planned = {"start": sky.hhmm(block.start, self.tz), "end": sky.hhmm(block.end, self.tz),
+                            "exposure": _fmt_num(block.exposure_s), "frames": _fmt_num(block.frames)}
+            fields = (("start", "Start (HH:MM)", sky.hhmm(st, self.tz)), ("end", "End (HH:MM)", sky.hhmm(en, self.tz)),
+                      ("exposure", "Exposure (s)", _fmt_num(ex)), ("frames", "Frames", _fmt_num(fr)))
+            for k, (key, label, val) in enumerate(fields):
+                row, col = r + k // 2, (k % 2) * 2
+                ttk.Label(body, text=label, style="Card.TLabel").grid(row=row, column=col, sticky="w",
+                                                                      padx=(0 if col == 0 else px(app, 12), 0))
+                self.vars[key] = tk.StringVar(value=val)
+                ttk.Entry(body, textvariable=self.vars[key], width=10).grid(row=row, column=col + 1, sticky="w",
+                                                                            padx=px(app, 6), pady=px(app, 2))
+            r += 2
+            ttk.Label(body, text="Planned " + span_text(block.start, block.end, self.tz)
+                      + (f", {_fmt_num(block.exposure_s)} s" if block.exposure_s else "")
+                      + (f" × {block.frames}" if block.frames else "") + ". Save as it is = as planned.",
+                      style="Hint.TLabel").grid(row=r, column=0, columnspan=4, sticky="w")
+            r += 1
+        ttk.Label(body, text="Note", style="Card.TLabel").grid(row=r, column=0, sticky="w", pady=(px(app, 6), 0))
+        self.note_var = tk.StringVar(value=block.note or "")
+        self.note_entry = ttk.Entry(body, textvariable=self.note_var, width=56)
+        self.note_entry.grid(row=r, column=1, columnspan=3, sticky="ew", padx=px(app, 6), pady=(px(app, 6), 0))
+        r += 1
+        if not self.full:
+            ttk.Label(body, text="A note is optional: Enter saves without one.", style="Hint.TLabel").grid(
+                row=r, column=1, columnspan=3, sticky="w", padx=px(app, 6))
+            r += 1
+        self.msg_var = tk.StringVar()
+        self.msg = ttk.Label(body, textvariable=self.msg_var, style="Card.TLabel", wraplength=px(app, 460),
+                             justify=tk.LEFT)
+        self.msg.grid(row=r, column=0, columnspan=4, sticky="w", pady=(px(app, 6), 0))
+        r += 1
+        btns = ttk.Frame(body, style="Card.TFrame")
+        btns.grid(row=r, column=0, columnspan=4, sticky="ew", pady=(px(app, 10), 0))
+        ttk.Button(btns, text="Cancel", command=self.close).pack(side=tk.RIGHT)
+        style.green_button(btns, "Save", self.save).pack(side=tk.RIGHT, padx=(0, px(app, 8)))
+        self.win.busy_bar = self.busy_bar = style.BusyBar(btns)
+        self.busy_bar.pack(side=tk.LEFT)
+        body.columnconfigure(1, weight=1)
+        _keys(self.win, self.save, self.close)
+        if modal and not app.testing:
+            _show_modal(app, self.win, self.note_entry if not self.full else None)
+
+    def close(self):
+        self.cancel.set()
+        try:
+            self.win.destroy()
+        except tk.TclError:
+            pass
+
+    def browse(self):
+        cur = self.folder_var.get().strip()
+        link = mod("shobs_data_link")
+        start = link.start_folder(cur) if link else (cur if os.path.isdir(cur) else "")
+        path = filedialog.askdirectory(parent=self.win, title="Lights folder of this night",
+                                       initialdir=start or None, mustexist=True)
+        if path:
+            self.folder_var.set(os.path.normpath(path))
+            self.read_frames()
+
+    def read_frames(self):
+        ac = mod("actuals")
+        folder = self.folder_var.get().strip()
+        if ac is None:
+            self.read_var.set("Reading frames is not available (actuals.py is missing).")
+            return
+        if not folder:
+            self.read_var.set("Choose the night's Lights folder first (Browse…).")
+            return
+        t = self.t
+        ra = t.ra if t is not None and t.ra is not None else self.b.ra
+        dec = t.dec if t is not None and t.dec is not None else self.b.dec
+        names = ac.names_of(self.b, t)
+        self.read_btn.state(["disabled"])
+        self.read_var.set("")
+
+        d = date.fromisoformat(self.night.date)
+        window = (sky.local_noon_jd(d, self.tz), sky.local_noon_jd(d + timedelta(days=1), self.tz))
+
+        def work(progress):
+            # only this night's frames (noon to noon on the site's clock): a folder of several nights, or last
+            # week's folder, never fills in another night's times
+            return ac.read_actuals(folder, names, ra, dec, progress=progress, cancel=self.cancel, night=window)
+
+        def done(res, exc):
+            if self.cancel.is_set():
+                return
+            try:
+                if not self.win.winfo_exists():
+                    return
+                self.read_btn.state(["!disabled"])
+            except tk.TclError:
+                return
+            if exc is not None:
+                self.read_var.set(f"The frames could not be read: {exc}.")
+                return
+            self.got_frames(res)
+        self.app.jobs.run(work, done, self.read_label, "Reading the frames' headers", counted=True)
+
+    def got_frames(self, res: dict):
+        ac = mod("actuals")
+        self.read_var.set(ac.words(res, self.b.name) if ac else "")
+        if not res.get("frames"):
+            return
+        self.read = res
+        self.vars["start"].set(sky.hhmm(res["start"], self.tz))
+        self.vars["end"].set(sky.hhmm(res["end"], self.tz))
+        self.vars["exposure"].set(_fmt_num(res.get("exposure_s")))
+        self.vars["frames"].set(str(res["frames"]))
+        self.app.settings["last_lights"] = res.get("folder") or self.folder_var.get().strip()
+        settings.save_settings(self.app.settings)
+
+    def _say(self, text: str):
+        self.msg_var.set(text)
+        self.msg.configure(style=style.status_style(style.kind_of(text)))
+
+    def values(self):
+        """The result dict, or None after saying what is wrong."""
+        note = " ".join(self.note_var.get().split())
+        out = {"status": self.status, "note": note, "actual_start": None, "actual_end": None,
+               "actual_exposure_s": None, "actual_frames": None, "actual_source": "", "lights": ""}
+        if not self.full:
+            return out
+        typed = {k: v.get().strip() for k, v in self.vars.items()}
+        frames_rec = self._frames_record()     # what Read frames (or the saved frames mark) put in the boxes
+        shown = None
+        if frames_rec is not None:
+            shown = {"start": sky.hhmm(frames_rec["start"], self.tz), "end": sky.hhmm(frames_rec["end"], self.tz),
+                     "exposure": _fmt_num(frames_rec.get("exposure_s")), "frames": _fmt_num(frames_rec["frames"])}
+        if typed == shown and frames_rec["end"] > frames_rec["start"]:
+            # the frames' record as read, to the second (the boxes show minutes)
+            out.update(actual_start=frames_rec["start"], actual_end=frames_rec["end"],
+                       actual_exposure_s=frames_rec.get("exposure_s"), actual_frames=frames_rec["frames"],
+                       actual_source="frames", lights=frames_rec.get("folder") or "")
+            return out
+        if typed == self.planned:
+            return out                          # as planned: nothing recorded (also after a read, typed back)
+        try:
+            sh, sm = parse_hhmm(typed["start"])
+            eh, em = parse_hhmm(typed["end"])
+        except ValueError:
+            self._say("✖ Type the start and end as HH:MM on the site clock, e.g. 20:14.")
+            return None
+        try:
+            exp = _num_or_none(typed["exposure"])
+            frames = _num_or_none(typed["frames"], int)
+        except ValueError:
+            self._say("✖ Exposure is a number of seconds and Frames a whole number (or leave them empty).")
+            return None
+        d = date.fromisoformat(self.night.date)
+        a, b = night_clock_jd(d, sh, sm, self.tz), night_clock_jd(d, eh, em, self.tz)
+        if b <= a:
+            self._say("✖ The end must come after the start.")
+            return None
+        out.update(actual_start=a, actual_end=b, actual_exposure_s=exp, actual_frames=frames, actual_source="form")
+        return out
+
+    def _frames_record(self):
+        """The values Read frames gave in this window, else the block's saved frames record, else None."""
+        if self.read and self.read.get("frames"):
+            return self.read
+        bb = self.b
+        if bb.actual_source == "frames" and bb.actual_start is not None and bb.actual_end is not None \
+                and bb.actual_frames:
+            return {"start": bb.actual_start, "end": bb.actual_end, "exposure_s": bb.actual_exposure_s,
+                    "frames": bb.actual_frames, "folder": bb.actual_lights or ""}
+        return None
+
+    def save(self):
+        got = self.values()
+        if got is None:
+            return
+        self.result = got
+        self.close()
+
+
+def _fmt_num(x) -> str:
+    if x is None:
+        return ""
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return ""
+    return f"{f:g}" if f != int(f) else str(int(f))
+
+
+MARK_FIELDS = ACTUAL_FIELDS + ("note",)
+
+
+def recorded_words(b: Block, tz: str) -> str:
+    """'Recorded: 20:14–02:22, 30 s × 612 (from the frames)' for a marked block, or ''."""
+    if (b.status or "planned") not in ("done", "partial"):
+        return ""
+    if b.actual_start is None or b.actual_end is None:
+        return "Recorded: as planned."
+    text = f"Recorded: {span_text(b.actual_start, b.actual_end, tz)}"
+    if b.actual_exposure_s and b.actual_frames:
+        text += f", {_fmt_num(b.actual_exposure_s)} s × {b.actual_frames}"
+    elif b.actual_frames:
+        text += f", {b.actual_frames} frames"
+    elif b.actual_exposure_s:
+        text += f", {_fmt_num(b.actual_exposure_s)} s"
+    return text + (" (from the frames)." if b.actual_source == "frames" else ".")
+
+
+def apply_mark(block: Block, got: dict) -> None:
+    """Put a MarkWindow result on a block (its status, actuals and note)."""
+    block.status = got["status"]
+    for k in ("actual_start", "actual_end", "actual_exposure_s", "actual_frames", "actual_source", "note"):
+        setattr(block, k, got.get(k))
+    block.actual_source = block.actual_source or ""
+    block.actual_lights = got.get("lights") or "" if block.actual_source == "frames" else ""
+    block.note = block.note or ""
+
+
+def ask_mark(app, night: NightPlan, block: Block, status: str, target=None):
+    """Open the mark window; its result or None (cancelled). Tests answer through app.auto_answers (a dict, or None
+    = Cancel); under app.testing with no answer, Save as it is."""
+    if app.auto_answers:
+        got = app.auto_answers.pop(0)
+        if got is None:
+            return None
+        base = {"status": status, "note": "", "actual_start": None, "actual_end": None, "actual_exposure_s": None,
+                "actual_frames": None, "actual_source": "", "lights": ""}
+        base.update(got)
+        return base
+    w = MarkWindow(app, night, block, status, target)
+    if app.testing:
+        w.save()
+    return w.result
 
 
 class NightTab:
@@ -5543,6 +6021,9 @@ class NightTab:
         self.status_box.pack(side=tk.LEFT)
         self.status_box.bind("<<ComboboxSelected>>", lambda _e: self.set_status(STATUS_KEY.get(self.status_var.get(),
                                                                                                  "planned")))
+        # 1.5.0 (#8): the mark window again for a marked block (greyed while the block is not marked)
+        self.mark_btn = ttk.Button(act, text="Edit mark…", command=self.edit_mark)
+        self.mark_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
         # the action's message on its own row, wrapping
         self.act_var = tk.StringVar()
         self.act_msg = ttk.Label(inner, textvariable=self.act_var, style="Card.TLabel", justify=tk.LEFT)
@@ -5772,7 +6253,7 @@ class NightTab:
                 tags.append("done")
             notes = r["notes"]
             if b.cautions and not any(str(c).strip() in notes for c in b.cautions):
-                notes = "; ".join(str(c) for c in b.cautions) + ("; " + notes if notes else "")
+                notes = join_notes([str(c) for c in b.cautions] + [notes])
             tbl.insert("", tk.END, iid=str(i), tags=tuple(tags),
                        values=(r["time"], target, r["radec"], r["alt"], r["meridian"], r["exposure"],
                                r["frames"], notes))
@@ -5802,16 +6283,27 @@ class NightTab:
             self.detail.configure(style="Hint.TLabel")
             self.status_var.set("")
             self.lock_btn.configure(text="Lock")
+            self._grey(self.mark_btn, True)
             return
         _i, b = s
-        lines = [f"{b.name}: " + ("; ".join(str(n) for n in b.notes) if b.notes else "no notes")]
+        lines = [f"{b.name}: " + (join_notes(b.notes) if b.notes else "no notes")]
         lines += [str(c) if str(c).startswith("⚠") else f"⚠ {c}" for c in b.cautions]
+        rec = recorded_words(b, self.app.site.tz)
+        if rec:
+            lines.append(rec)
+        if b.note:
+            lines.append(f"Your note: {b.note}")
         self.detail_var.set("\n".join(lines))
         self.detail.configure(style="Card.TLabel")
         self.status_var.set("" if b.status in ("", "planned", None) else STATUS_LABELS.get(b.status, ""))
         self.lock_btn.configure(text="Unlock" if (b.locked or b.set_by_user) else "Lock")
+        self._grey(self.move_btn, b.fixed)
+        self._grey(self.mark_btn, (b.status or "planned") == "planned")
+
+    @staticmethod
+    def _grey(btn, off: bool):
         try:
-            self.move_btn.state(["disabled"] if b.fixed else ["!disabled"])
+            btn.state(["disabled"] if off else ["!disabled"])
         except tk.TclError:
             pass
 
@@ -5992,20 +6484,59 @@ class NightTab:
         return self.page.rebuild_night(self.idx, extra_locked=[nb], drop=b, then_msg=message, show=self._act)
 
     def set_status(self, status: str):
+        """Done / Partial / Clouded out open the mark window (1.5.0, #8): Cancel keeps the mark the block had. The
+        blank entry clears the mark and what was recorded with it (marking again records it again)."""
         s = self._need()
         if s is None:
             return
         i, b = s
         night = self.night()
+        if status != "planned":
+            got = ask_mark(self.app, night, b, status, self.app.targets_by_id().get(b.target_id))
+            if got is None:
+                self._selected()                   # the drop-down goes back to the mark it had
+                return
+            night = self.night()                   # (the window was modal: nothing else changed it, but re-read)
         bl = night.blocks_obj()
-        bl[i].status = status
+        if not (0 <= i < len(bl)) or bl[i].target_id != b.target_id or abs(bl[i].start - b.start) > 1e-6:
+            self._act("✖ The schedule changed while the window was open: select the block and mark it again.")
+            return
+        if status == "planned":
+            had = bl[i].status != "planned" and (bl[i].note or bl[i].actual_start is not None
+                                                 or bl[i].actual_frames is not None)
+            bl[i].status = "planned"
+            clear_actuals(bl[i])
+            bl[i].note = ""
+        else:
+            apply_mark(bl[i], got)
         night.blocks = [x.to_dict() for x in bl]
         self.page.set_night(self.idx, night)
         self.select_block(i)
         if status == "planned":
-            self._act(f"✔ {b.name}: mark cleared (planned, not marked).")
+            self._act(f"✔ {b.name}: mark cleared (planned, not marked)"
+                      + ("; its recorded times and note went with it (mark it again to record them)." if had else "."))
         else:
-            self._act(f"✔ {b.name}: {STATUS_LABELS.get(status, status)}.")
+            nb = bl[i]
+            what = ""
+            if nb.actual_start is not None:
+                what = f": {span_text(nb.actual_start, nb.actual_end, self.app.site.tz)}"
+                if nb.actual_frames:
+                    what += f", {nb.actual_frames} frames"
+                what += " (from the frames)" if nb.actual_source == "frames" else ""
+            elif status in ("done", "partial"):
+                what = ", as planned"
+            self._act(f"✔ {b.name}: {STATUS_LABELS.get(status, status)}{what}.")
+
+    def edit_mark(self):
+        """Edit mark…: the mark window again for a marked block, with what was saved."""
+        s = self._need()
+        if s is None:
+            return
+        _i, b = s
+        if (b.status or "planned") == "planned":
+            self._act("Mark the block first (the Status drop-down).")
+            return
+        self.set_status(b.status)
 
     # ---- lower part ----
     def plan_instead_ok(self, d: dict) -> bool:
@@ -6260,7 +6791,7 @@ def own_row(b: Block, site, targets_by_id: dict) -> dict:
         frames += f" (~{b.frames_in_transit} in transit)"
     return {"time": span_text(b.start, b.end, tz), "target": b.name, "radec": fmt_radec(ra, dec),
             "mode": TYPE_NAMES[block_type_code(b)], "mode_code": block_type_code(b), "alt": alt, "meridian": mer,
-            "exposure": exp, "frames": frames, "notes": "; ".join(str(n) for n in b.notes)}
+            "exposure": exp, "frames": frames, "notes": join_notes(b.notes)}
 
 
 # ---- 4 OBSPlan ------------------------------------------------------------------------------------------------------
@@ -7102,6 +7633,147 @@ class CreditsPage:
         return path
 
 
+# ---- History (not a step; 1.5.0, GitHub #8) -------------------------------------------------------------------------
+
+class HistoryPage:
+    """History (the sidebar button under the steps; John 5 Dec 2026, calls 1, 6, 7): every past block, planned and
+    what happened, with the actual times, exposure and frames when they were recorded in the mark window, the note,
+    a summary of what is shown, Sort by Night or Target (and by any heading: a second click reverses) and Export
+    CSV… (site clock). Read only: marks are changed on the Schedule page. Back returns to the page you came from."""
+    title = "History"
+    subtitle = ("What was planned on past nights and what happened. Mark blocks on the Schedule page (Done, Partial, "
+                "Clouded out); greyed rows were replaced by another block that night and are not counted.")
+    COLS = (("night", "Night"), ("target", "Target"), ("mode", "Mode"), ("status", "Status"),
+            ("planned", "Planned"), ("actual", "Actual"), ("exposure", "Exposure"), ("frames", "Frames"),
+            ("note", "Note"))
+
+    def __init__(self, app: App, parent):
+        self.app = app
+        self.rows: list = []
+        self.shown: list = []
+        self.column, self.reverse = None, False
+        self.frame = ttk.Frame(parent, style="Card.TFrame")
+        nav = ttk.Frame(self.frame, style="Card.TFrame")
+        nav.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(app, 8), 0))
+        self.export_btn = style.green_button(nav, "Export CSV…", self.export_csv)
+        self.export_btn.pack(side=tk.LEFT)
+        ttk.Button(nav, text="Back", command=self.back).pack(side=tk.RIGHT)
+        self.msg_var = tk.StringVar()
+        self.msg = ttk.Label(nav, textvariable=self.msg_var, style="Card.TLabel")
+        self.msg.pack(side=tk.LEFT, padx=px(app, 10))
+        top = ttk.Frame(self.frame, style="Card.TFrame")
+        top.pack(fill=tk.X, pady=(0, px(app, 6)))
+        ttk.Label(top, text="Sort by", style="Card.TLabel").pack(side=tk.LEFT)
+        self.sort_var = tk.StringVar(value="night")
+        for val, text in (("night", "Night (newest first)"), ("target", "Target (A–Z)")):
+            ttk.Radiobutton(top, text=text, value=val, variable=self.sort_var, style="Card.TRadiobutton",
+                            command=self._sort_by).pack(side=tk.LEFT, padx=(px(app, 8), 0))
+        self.sum_var = tk.StringVar()
+        self.sum_label = ttk.Label(self.frame, textvariable=self.sum_var, style="Bold.TLabel", justify=tk.LEFT)
+        self.sum_label.pack(anchor="w", fill=tk.X)
+        self.per_var = tk.StringVar()
+        per = ttk.Label(self.frame, textvariable=self.per_var, style="Card.TLabel", justify=tk.LEFT)
+        per.pack(anchor="w", fill=tk.X, pady=(px(app, 2), px(app, 6)))
+        follow_wrap(per, self.frame, px(app, 10))
+        tf = ttk.Frame(self.frame, style="Card.TFrame")
+        tf.pack(fill=tk.BOTH, expand=True)
+        self.tree = ttk.Treeview(tf, columns=[c for c, _h in self.COLS], show="headings", selectmode="browse")
+        for c, h in self.COLS:
+            self.tree.heading(c, text=h, anchor="w", command=lambda col=c: self._sort_col(col))
+            self.tree.column(c, anchor="w", stretch=(c == "note"))
+        self.tree.tag_configure("replaced", foreground="#8a969d")
+        self.tree.tag_configure("unmarked", foreground="#5d6d76")
+        vb = ttk.Scrollbar(tf, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=vb.set)
+        vb.pack(side=tk.RIGHT, fill=tk.Y)
+        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.headings = dict(self.COLS)
+
+    def refresh(self):
+        hs = mod("history")
+        if hs is None:
+            self.sum_var.set(missing("history"))
+            return
+        self.rows = hs.collect(Schedule.from_dict(self.app.schedule.to_dict()), self.app.tonight().isoformat())
+        self.fill()
+
+    def _sort_by(self):
+        self.column, self.reverse = None, False
+        self.fill()
+
+    def _sort_col(self, col: str):
+        if self.column == col:
+            self.reverse = not self.reverse
+        else:
+            self.column, self.reverse = col, False
+        self.fill()
+
+    def fill(self):
+        hs = mod("history")
+        if hs is None:
+            return
+        tz = self.app.site.tz
+        self.shown = hs.sort_rows(self.rows, self.sort_var.get(), self.column, self.reverse)
+        t = self.tree
+        t.delete(*t.get_children())
+        for c, h in self.COLS:
+            mark = (" ▼" if self.reverse else " ▲") if c == self.column else ""
+            t.heading(c, text=h + mark)
+        for k, r in enumerate(self.shown):
+            c = hs.cells(r, tz)
+            tag = ("replaced",) if r.replaced else (("unmarked",) if r.status == "planned" else ())
+            t.insert("", tk.END, iid=str(k), tags=tag, values=tuple(c[col] for col, _h in self.COLS))
+        fit_columns(t, self.headings, cap=260, stretch="note")
+        sm = hs.summary(self.rows)
+        if not self.rows:
+            self.sum_var.set("No past nights yet: blocks show here once their night has passed (or once marked).")
+            self.per_var.set("")
+            self._grey_export(True)
+            return
+        self._grey_export(False)
+        line = (f"Nights planned {sm['nights']}   ·   Clear nights (a Done) {sm['clear']} of {sm['nights']} "
+                f"({sm['clear_pct']} %)   ·   Hours observed {sm['observed_h']:.1f} of {sm['planned_h']:.1f} h   ·   "
+                f"Not marked {sm['not_marked']}")
+        if sm["replaced"]:
+            line += f"   ·   Replaced {sm['replaced']} (not counted)"
+        self.sum_var.set(line)
+        per = "; ".join(f"{n}: {w}" for n, w in sm["per_target"])
+        weeks = ", ".join(f"{m.day} {m:%b} {c}/{n}" for m, c, n in sm["by_week"][:6])
+        self.per_var.set(f"Per target: {per}\nClear nights by week (from Monday): {weeks}")
+
+    def _grey_export(self, off: bool):
+        try:
+            self.export_btn.state(["disabled"] if off else ["!disabled"])
+        except tk.TclError:
+            pass
+
+    def back(self):
+        self.app.show_page(self.app.page_index if self.app.page_index is not None else 0)
+
+    def export_csv(self, path: str | None = None) -> str | None:
+        hs = mod("history")
+        if hs is None or not self.shown:
+            return None
+        if path is None:
+            if self.app.testing:
+                return None
+            start = self.app.settings.get("export_dir") or settings.downloads_dir()
+            path = filedialog.asksaveasfilename(parent=self.app, title="Export the history as CSV",
+                                                initialdir=start if os.path.isdir(start) else None,
+                                                initialfile="SHOBS-SCHED_history.csv", defaultextension=".csv",
+                                                filetypes=[("CSV", "*.csv")])
+            if not path:
+                return None
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as fh:
+                fh.write(hs.to_csv(self.shown, self.app.site.tz, settings.APP_VERSION))
+        except OSError as exc:
+            set_msg(self.msg_var, self.msg, f"✖ Could not save: {exc}")
+            return None
+        set_msg(self.msg_var, self.msg, f"✔ Saved {path}")
+        return path
+
+
 def selftest_ui() -> int:
     """Open the app on a temporary home with the golden targets, build, draw each page, copy the CSV, close."""
     import json
@@ -7146,6 +7818,19 @@ def selftest_ui() -> int:
             app.pages[3].copy_csv()
             if not app.pages[3].msg_var.get().startswith("✔"):
                 problems.append("CSV: " + app.pages[3].msg_var.get())
+        # 1.5.0 (#8): mark a block of the (past) first night with a note, then the History page lists it
+        if app.schedule.nights and app.schedule.nights[0].get("blocks"):
+            app.show_page(2)
+            tab = app.pages[2].tabs[0]
+            tab.shown()
+            tab.select_block(0)
+            app.auto_answers = [{"note": "self-test"}]
+            tab.set_status("done")
+            app.show_history()
+            app.update()
+            hp = app.history_page
+            if not any("self-test" in hp.tree.item(i, "values")[-1] for i in hp.tree.get_children()):
+                problems.append("History: the marked block is not listed with its note")
     except Exception as exc:
         problems.append(f"{exc!r}\n{traceback.format_exc()}")
     finally:

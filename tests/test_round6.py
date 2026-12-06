@@ -38,7 +38,7 @@ def ra_on_meridian(site, jd):
 
 class TestVersionAndDoi(unittest.TestCase):
     def test_version_and_user_agents(self):
-        self.assertEqual(settings.APP_VERSION, "1.4.1")
+        self.assertEqual(settings.APP_VERSION, "1.5.0")
         self.assertEqual(T.USER_AGENT, f"SHOBS-SCHED/{settings.APP_VERSION}")
         self.assertEqual(weather.USER_AGENT, f"SHOBS-SCHED/{settings.APP_VERSION}")
         with open(os.path.join(HERE, "selftest.py"), encoding="utf-8") as fh:
@@ -50,10 +50,10 @@ class TestVersionAndDoi(unittest.TestCase):
         self.assertEqual(credits.CITATION_DOI, "10.5281/zenodo.23674791")
         cite = credits.citation_text("1.3.0")
         self.assertEqual(cite, "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory "
-                               "Photometry Scheduler, version 1.3.0, Zenodo, doi:10.5281/zenodo.23674791")
+                               "Photometry Scheduler, version 1.3.0, Zenodo, doi:10.5281/zenodo.23674791 (all versions)")
         with open(os.path.join(HERE, "CITATION.cff"), encoding="utf-8") as fh:
             cff = fh.read()
-        for s in ('title: "SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler"', "version: 1.4.1",
+        for s in ('title: "SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler"', "version: 1.5.0",
                   "doi: 10.5281/zenodo.23674791", "family-names: Armbrust", "given-names: John William"):
             self.assertIn(s, cff)
         with open(os.path.join(HERE, "README.md"), encoding="utf-8") as fh:
@@ -201,7 +201,7 @@ class TestWordsAndMarks(unittest.TestCase):
     def test_reinstall_hint_per_platform(self):
         self.assertEqual(nightplot.reinstall_hint("win32"), "run Create shortcuts.bat again")
         self.assertIn("Start SHOBS-SCHED.command", nightplot.reinstall_hint("darwin"))
-        self.assertIn("start_linux.sh", nightplot.reinstall_hint("linux"))
+        self.assertIn("run_linux.sh", nightplot.reinstall_hint("linux"))
         for p in ("darwin", "linux"):
             self.assertNotIn(".bat", nightplot.reinstall_hint(p))
         self.assertEqual(nightplot.MISSING_TEXT, "⚠ Night plot needs matplotlib — " + nightplot.reinstall_hint())
@@ -227,11 +227,8 @@ class TestWordsAndMarks(unittest.TestCase):
             src = fh.read()
         self.assertIn('"selftest_log.txt"', src)
         self.assertIn('"SHOBS-SCHED_selftest_log.txt"', src)
-        with open(os.path.join(HERE, "Start SHOBS-SCHED.command"), encoding="utf-8") as fh:
-            start = fh.read()
-        self.assertIn("Library/Application Support/SHOBS-SCHED/pip_log.txt", start)
         with open(os.path.join(HERE, "shobs_setup.sh"), encoding="utf-8") as fh:
-            self.assertIn('log="$HOME2/pip_log.txt"', fh.read())
+            self.assertIn('PIP_LOG="$DATA_DIR/pip_log.txt"', fh.read())     # 1.5.0: SHOBS-P's script (#83)
 
     def test_busy_bar_green(self):
         import style

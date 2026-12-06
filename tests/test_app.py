@@ -33,6 +33,7 @@ except Exception:          # no display (run under xvfb-run) or no Tk
 
 import settings  # noqa: E402
 import sky  # noqa: E402
+import models  # noqa: E402
 from models import Block, NightPlan, Schedule, Target  # noqa: E402
 
 GOLDEN = os.path.join(HERE, "fixtures", "golden_oct19_24.json")
@@ -215,7 +216,7 @@ def make_fakes():
     def table_rows(night, site, targets_by_id=None):
         return [{"time": f"{sky.hhmm(b['start'], site.tz)}–{sky.hhmm(b['end'], site.tz)}", "target": b["name"],
                  "radec": "00:00:00 +00:00:00", "mode": b["mode"], "alt_x": "60° (X 1.15)", "meridian": "—",
-                 "exposure": "30 s", "frames": "~90", "notes": "; ".join(b["notes"] + b["cautions"]),
+                 "exposure": "30 s", "frames": "~90", "notes": models.join_notes(b["notes"] + b["cautions"]),
                  "mode_code": b["mode"]} for b in night.blocks]
 
     def asiair_targets(nights, targets_by_id, site=None):
@@ -872,9 +873,14 @@ class TestAppWithFakes(Base):
         bl[0].locked = True
         nd.blocks = [x.to_dict() for x in bl]
         page.set_night(0, nd)
-        app.auto_answers = [False]                     # "locked blocks on past nights": cancel
+        app.auto_answers = [None]                      # 1.5.0: "blocks on past nights never marked": Cancel
         page.rereview()
         self.assertFalse(page.busy)
+        app.auto_answers = ["first"]                   # "Mark them now": the first such night, its block selected
+        page.rereview()
+        self.assertFalse(page.busy)
+        self.assertEqual(page.nb.index("current"), 0)
+        self.assertIsNotNone(page.tabs[0].selected())
         self.assertEqual(app.schedule.nights[0]["date"], (tonight - timedelta(days=2)).isoformat())
         page.rereview()                                 # testing: confirmed
         self.pump()

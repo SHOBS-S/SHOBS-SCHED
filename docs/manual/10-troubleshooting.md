@@ -17,10 +17,13 @@ The self-test checks SHOBS-SCHED with the same Python the shortcuts use. It chan
 temporary folder and deletes it at the end.
 
 1. Open the SHOBS-SCHED program folder.
-2. Double-click **Run self-test.bat** (on a Mac, **Run self-test.command**; on Linux, type
-   `bash start_linux.sh selftest` in a terminal in that folder). A console window opens.
+2. Double-click **Run self-test.bat** (on a Mac, **Run self-test.command**; on Linux, type `./run_selftest.sh` in a
+   terminal in that folder). A console window opens.
 3. Wait for it to finish (usually under a minute).
-4. Read the last result line. It should be `ALL PASSED`.
+4. Read the last lines. The test's own last line should be `ALL PASSED`, and the window then says `✔ Self-test
+   passed.` and where the log is. `✖ Self-test: N checks failed` means some checks failed (the `FAILED` line names
+   them); `✖ The self-test itself crashed` means it did not get to the end; when setup failed, the test never ran
+   (below). The lines above say why. Send the log either way.
 
 The sections:
 
@@ -36,8 +39,12 @@ The sections:
   gives *Detectable?*; a saturating exposure says *Saturates?*; the Moon on a measured sky; on the cold start
   Longest safe is 1.3.0's rule; with a profile, Longest safe never says Saturates; a zero point typed in Setup gives Best precision and one peak model; the flip notes by
   type; SHOBS-P's DOI.
-- **5. Window**: the app opened on a temporary folder with the network switched off: every page, a build, and the
-  ASIAIR list copied. Without a screen it says `SKIP`.
+- **4d. History and what happened** (new in 1.5.0): the History page's Replaced rule (a never-marked block on a
+  night with a Done block is not counted), a block's actual times, exposure and frames read from a frame's header,
+  and the shared SHOBS-DATA link file's version.
+- **5. Window**: the app opened on a temporary folder with the network switched off: every page, a build, the
+  ASIAIR list copied, a block marked Done with a note and the History page listing it. Without a screen it says
+  `SKIP`.
 - **6. Live services (information only)**: whether the NASA Exoplanet Archive, SIMBAD, VizieR (VSX copy), SIMBAD
   mirror (IDIA), VizieR mirror (IDIA), AAVSO VSX and Open-Meteo answer. Each is `OK` or `NOTE`; never a failure.
   A `NOTE` says `did not answer (…); SCHED falls back to its saved copies`. Then the two Priority lists of **Find
@@ -48,9 +55,9 @@ The sections:
 Each check is `PASS` or `FAIL`. If the end says `FAILED: N check(s): …`, the lines marked `FAIL` say which.
 
 **The log** goes to `selftest_log.txt` in the program folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your
-Downloads folder. Attach it to any problem report. On a Mac, **Run self-test.command** says where both are when it
-finishes. If it says *The self-test did not pass or could not run*, leave the window open and copy the message above
-it; when no Python could be set up, the test never ran and there is no log, so that message is all there is.
+Downloads folder. Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
+window open and copy the message above.*; on a Mac or Linux: `✖ The self-test could not run (setup failed, see the
+lines above).`), the test never ran and there is no log: copy the message instead.
 
 ## The program's log
 
@@ -66,7 +73,7 @@ The folder name starts with a dot. On Windows, type `%USERPROFILE%\.shobs_sched`
 open it. On Linux or a Mac it is `~/.shobs_sched`.
 
 **On a Mac, when SHOBS-SCHED does not start.** If **Start SHOBS-SCHED.command** fails, its Terminal window stays
-open and says *SHOBS-SCHED did not start. Leave this window open and copy the message above.* It then names the two
+open and says *SHOBS-SCHED did not start, or stopped with an error. Copy the message above.* It then names the two
 logs: *The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program's own log is
 ~/.shobs_sched/sched.log.* Send both with your report. (In Finder, **Go → Go to Folder…** and paste the path.)
 
@@ -80,7 +87,7 @@ fix for your system:
 |---|---|---|
 | Windows | *— run Create shortcuts.bat again* | Close SHOBS-SCHED, double-click **Create shortcuts.bat** (it installs any missing package), and start SHOBS-SCHED again. |
 | Mac | *— start SHOBS-SCHED again with Start SHOBS-SCHED.command (it installs what is missing)* | Close SHOBS-SCHED and double-click **Start SHOBS-SCHED.command**. |
-| Linux | *— start SHOBS-SCHED again with bash start_linux.sh (it installs what is missing)* | Close SHOBS-SCHED and type `bash start_linux.sh` in a terminal in the program folder. |
+| Linux | *— start SHOBS-SCHED again with ./run_linux.sh (it installs what is missing)* | Close SHOBS-SCHED and type `./run_linux.sh` in a terminal in the program folder. |
 
 The self-test's Environment section says the same (*matplotlib does not load (…); run Create shortcuts.bat again*,
 or the Mac or Linux start file).

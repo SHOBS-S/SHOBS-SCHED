@@ -910,7 +910,10 @@ def vizier_asu(params: dict) -> list[dict]:
     last = None
     for base in VIZIER_ASU:
         try:
-            return parse_asu_tsv(_get_text(base + urllib.parse.urlencode(q)))
+            # 1.5.0: a reply whose header names the Name column but has no rows = the query ran and matched no
+            # star (a cone with no variable in it), not a failure: [] (was FetchError, so "not in VSX" looked like
+            # "VizieR did not answer")
+            return parse_asu_tsv(_get_text(base + urllib.parse.urlencode(q)), empty_ok=True)
         except FetchError as exc:
             last = exc
     raise last if last else FetchError("no answer")
@@ -995,6 +998,54 @@ def _fetch_variable(name: str):
     got["simbad_id"] = s.get("main_id", "")
     got["sep_arcsec"] = round(float(sky.sep_deg(s["ra"], s["dec"], got["ra"], got["dec"])) * 3600.0, 1)
     return got
+
+
+CAMPAIGN_VSX_RADIUS_DEG = 10.0 / 3600.0      # 1.5.0: a campaign star's VSX entry by position (its own star only)
+CAMPAIGN_VSX_RECHECK_DAYS = 30             # a star not in VSX is looked at again after this (new VSX entries)
+
+
+def campaign_vsx(name: str, ra: float | None, dec: float | None) -> dict:
+    """1.5.0: a campaign star's VSX type and period, for the Targets page's Type and Period columns only (they
+    never change what is planned). VSX by name first (VSX resolves aliases; VizieR's copy when VSX is down), then
+    VizieR's B/vsx within 10″ of the star's position. Returns {"vtype","period","name","sep_arcsec","checked"};
+    vtype "" means not in VSX. FetchError when nothing answered (the caller keeps what it had)."""
+    clean = _clean(name)
+    got = None
+    if clean:
+        try:
+            got = _fetch_variable(clean)
+        except NotFound:
+            got = None
+    sep = None
+    if not got and ra is not None and dec is not None:
+        got = _vizier_cone(float(ra), float(dec), CAMPAIGN_VSX_RADIUS_DEG)
+        if got and got.get("ra") is not None:
+            sep = round(float(sky.sep_deg(float(ra), float(dec), got["ra"], got["dec"])) * 3600.0, 1)
+    out = {"vtype": "", "period": None, "name": "", "sep_arcsec": None, "checked": today_iso()}
+    if got:
+        out.update(vtype=str(got.get("vtype") or "").strip(), period=got.get("period"),
+                   name=str(got.get("name") or ""), sep_arcsec=sep if sep is not None else got.get("sep_arcsec"))
+    return out
+
+
+def campaign_vsx_due(t, today: str | None = None) -> bool:
+    """Does campaign `t` need a (new) VSX look? Not for a star field (mode D: its position is a field centre), and
+    a star already found in VSX keeps its entry; one not found is looked at again after 30 days."""
+    if getattr(t, "kind", "") != "campaign" or getattr(t, "mode", "") == "D" or t.ra is None or t.dec is None:
+        return False
+    el = t.elements or {}
+    if el.get("vtype") and el.get("period"):
+        return False                          # its own elements (moved from Variables) already fill the columns
+    info = t.vsx_info or {}
+    if not info.get("checked"):
+        return True
+    if info.get("vtype"):
+        return False
+    try:
+        age = (date.fromisoformat(today or today_iso()) - date.fromisoformat(info["checked"])).days
+    except (TypeError, ValueError):
+        return True
+    return age >= CAMPAIGN_VSX_RECHECK_DAYS
 
 
 def elements_from_vsx(v: dict) -> VarElements:

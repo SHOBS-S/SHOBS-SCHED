@@ -14,7 +14,9 @@ This chapter covers:
 - locking, removing, moving and re-timing blocks,
 - flats and darks, what didn't fit (and **Plan this instead**), free time,
 - the weather and dew,
-- marking **Done**, **Partial** and **Clouded out**, and **Re-review schedule**,
+- marking **Done**, **Partial** and **Clouded out** (with what really happened and a note), and **Re-review
+  schedule**,
+- the **History** page (new in 1.5.0),
 - weekly goals for campaigns,
 - the out-of-date and past-night warnings.
 
@@ -135,7 +137,7 @@ The Moon is given in the order the dark night meets it: whether it is up or down
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Sun 15 Nov, its tab marked ⚠): the night's line and a ⚠ dew line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip, TZ Aur and the WASP-12 b transit, the nightly table with its 20 s (S/N) and (est.) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Baseline trimmed (next to TZ Aur)" and "⚠ Meridian flip during the transit (23:05)", and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab.png)
+![A night tab (Mon 30 Nov (past), its tab marked ⚠): the night's line, the ⚠ dew line and the ⚠ "has passed: this tab is the record of that night" line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip at 22:06, the HD 219134 block (marked Done, ✓); the nightly table with its 1 s (est.) and 20 s (S/N) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Meridian flip during the transit (22:06)" and "⚠ Dew expected from 00:20", the Lock, Remove, Move to night… (grayed for a transit), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -268,6 +270,8 @@ Select a row, then use the buttons under the table. A result line under the butt
 - **Edit times…** asks for a new start and end (`HH:MM` on the site's clock). The block is marked *set by you*, keeps
   those times through rebuilds, and the night is rebuilt around it. The times must be between sunset and sunrise, and
   must not overlap a block that stays put (fixed, locked, set by you, or marked).
+- **Status** and **Edit mark…** record what happened (see "After the night" below). **Edit mark…** is grayed until
+  the block is marked.
 
 When the change leaves a problem, the result line says so with a ⚠, for example *⚠ BL Cam set by you: 23:10–01:00.
 Below your limits 00:40–01:00*.
@@ -278,7 +282,7 @@ While a build or rebuild runs, these buttons wait: *⚠ Wait for the build to fi
 
 Under the table are three boxes.
 
-![Another night (Sat 14 Nov): DY Peg and U Peg with their flips, the WASP-12 b transit selected, its notes ending "Ends 3 min past its meridian, inside your tracking margin; stop by 03:39 at the latest" and its caution "⚠ Baseline trimmed (next to U Peg)"; the Lock, Remove, Move to night… (grayed for a transit), Edit times… and Status row; and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab-lower.png)
+![The same night with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:52–19:52, 0.75 s × 210 (from the frames)." and "Your note: Defocused (+125 steps after autofocus)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
 
 **Flats and darks to shoot.** For example *Flats: one set at the night's camera angle; a meridian flip's 180° turn
 needs no new flats*, and *Darks to shoot: 0.75 s, 45 s, 60 s*. A defocused target adds *flats at the defocus position
@@ -330,8 +334,12 @@ plan stays, because forecasts change, and you decide on the night.
 
 1. Open the night's tab.
 2. Select a block.
-3. Choose its **Status**: **Done**, **Partial** or **Clouded out**. The empty entry at the top of the list clears a
-   mark (*✔ BL Cam: mark cleared (planned, not marked).*).
+3. Choose its **Status**: **Done**, **Partial** or **Clouded out**. A small window opens (below); **Save** puts the
+   mark on. **Cancel** (or Escape) leaves the block as it was.
+
+The empty entry at the top of the **Status** list clears a mark, and with it whatever was recorded for the block:
+*✔ BL Cam: mark cleared (planned, not marked); its recorded times and note went with it (mark it again to record
+them).* (The second half only appears when there was something recorded.)
 
 Marked blocks stay where they are on rebuilds, and the table shows the mark. Done and Clouded out rows are grayed.
 
@@ -343,20 +351,107 @@ What each mark means for the planner:
 | **Partial** | No (counts as missed) | Yes |
 | **Clouded out** | No (counts as missed) | Yes |
 
+### What really happened (new in 1.5.0)
+
+**Done** and **Partial** open a window titled with the mark and the block (*Done: HD 219134*); its first line adds the
+night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
+
+- **Lights folder**, with **Browse…** and **Read frames**. When SHOBS-DATA is installed, SHOBS-SCHED fills in the
+  night's folder from SHOBS-DATA's library (for example `W:\Exoplanet\HD 219134\4Dec26\Lights`) and says *Found in
+  SHOBS-DATA's library: Read frames to fill the values from it.* Without SHOBS-DATA it fills in the last folder you
+  used (*The last folder you used: Read frames if it is this night's.*), or leaves the box empty. **Browse…** picks a
+  folder and reads it at once.
+- **Read frames** reads the headers of the light frames in that folder (never the frames themselves, and it changes
+  nothing). A frame counts when its `OBJECT` names the target (any spelling: *HD 219134 b*, *HD219134*), or else when
+  it points within 10′ of the target. The line under the folder then says, for example, *✔ 612 frames of HD 219134
+  read (14 other frames skipped).*, and the four boxes below are filled from the frames: the first frame's start, the
+  last frame's end, the most common exposure and the number of frames. Darks, flats and biases in the folder are
+  skipped. When no frame is the target's: *No frames of HD 219134 found in this folder. Pick another folder, or type
+  the values.* Only frames taken on this night count (noon to noon on the site's clock): frames of the target from
+  other nights in the same folder are left out and counted (*… 212 frames of other nights skipped*), so last week's
+  folder or a folder of several nights never fills in the wrong times. The busy bar in the window's lower left shows
+  the count while it reads.
+- **Start**, **End** (`HH:MM`, site clock), **Exposure (s)** and **Frames**. They start with the planned values (the
+  gray line under them repeats the plan). You can type over any of them.
+- **Note**: one line of your own, for example *autofocus late* or *cirrus after 23:30*.
+
+![The Done: HD 219134 window for the night of Mon 16 Nov after Read frames: the Lights folder W:\Variables\HD219134\16Nov26\Lights with Browse… and Read frames, "✔ 210 frames of HD 219134 read.", Start 18:52, End 20:52, Exposure 0.75 s and Frames 210 filled from the frames, the gray line "Planned 21:10–23:10, 1 s × 1800. Save as it is = as planned.", a note, and Save and Cancel](img/06-mark-window.png)
+
+**Save** with the planned values left as they are means "as planned": nothing extra is recorded, and the History page
+says *as planned*. Typing the planned values back after a read also means "as planned". Values read from the frames, or typed, are recorded with the mark; the line under the table then
+says, for example, *Recorded: 20:14–02:22, 30 s × 612 (from the frames).* and *Your note: autofocus late*.
+
+**Clouded out** opens a smaller window with only the **Note**. A note is optional: press Enter to save without one.
+
+![The Clouded out: HD 219134 window for the night of Thu 19 Nov: only the Note box (here "Overcast until 04:00; no frames taken."), the gray line "A note is optional: Enter saves without one.", and Save and Cancel](img/06-mark-clouded.png)
+
+**Edit mark…** opens the same window again for a marked block, with what was saved.
+
+> **Tip:** The Lights folder that was read is remembered with the block, so **Edit mark…** opens on it.
+
 ## Re-review: roll the week forward
 
 **Re-review schedule** moves the schedule on to tonight:
 
-1. Nights before tonight go into the history, with their marks.
+1. Nights before tonight go into the history, with their marks and what was recorded.
 2. The schedule keeps its length (seven nights stays seven nights), so new nights are added at the end.
 3. Everything that is not locked, set by you or marked is rebuilt, with a new forecast. Targets clouded out or only
    partly observed are back in the pool and get planned again where they fit.
 
-If locked blocks on past nights were never marked, SHOBS-SCHED asks first: they would go to the history as Planned,
-not Done. Mark them first if you observed them. Like **Build schedule**, it also asks about blocks you locked or set
-by hand whose targets are unticked or removed (see "Build a schedule" above).
+If any block on a past night was never marked (locked or not), SHOBS-SCHED asks first, for example *6 blocks on past
+nights were never marked (BL Cam, DY Peg, HD 219134). Unmarked blocks go to the history as not marked (not Done).
+Mark them now, or go on anyway?* **Mark them now** opens the first such night with its block selected, and does not
+re-review yet: mark the blocks, then press **Re-review schedule** again. **Go on anyway** re-reviews. **Cancel** does
+neither. Like **Build schedule**, it also asks about blocks you locked or set by hand whose targets are unticked or
+removed (see "Build a schedule" above).
 
 The busy bar says *Re-reviewing 7 nights…* while it works, and the line under the controls reports the result as for a build.
+
+## History (new in 1.5.0)
+
+**History**, the button under the four steps in the sidebar, lists every block of every past night: what was planned
+and what happened. It is a look back, not a step: **Back** returns to the page you came from. It only shows; marks are
+changed on the Schedule page.
+
+Its subtitle reads: *What was planned on past nights and what happened. Mark blocks on the Schedule page (Done,
+Partial, Clouded out); greyed rows were replaced by another block that night and are not counted.*
+
+**What it lists.** Every block that has gone into the history (by **Re-review** or a later **Build**), every block of
+the nights still in the schedule that are already past, and any block already marked on a later night.
+
+**The table**, one row per block:
+
+| Column | What it shows |
+|---|---|
+| **Night** | The night, by the date it starts on (*4 Dec 2026*). |
+| **Target**, **Mode** | The block's target and its SHOBS-P mode (V, T or D). |
+| **Status** | *Done*, *Partial*, *Clouded out*, *Not marked*, or *Replaced* (below). |
+| **Planned** | The planned times (*20:10–02:30*). Records from before 1.5.0 kept only the length (*325 min*). |
+| **Actual** | Done and Partial: the recorded times and minutes (*20:14–02:22 (368 min)*), or *as planned (380 min)* when nothing was recorded; records from before 1.5.0 say *as planned (not recorded)*. Others: —. |
+| **Exposure**, **Frames** | Done and Partial: the recorded values, else the planned ones. |
+| **Note** | Your note. |
+
+**Replaced.** On a busy night the plan sometimes changes at the telescope: you observe another target in a block's
+place and mark only that one. A block that was never marked and overlaps a Done or Partial block of the same night
+(by that block's planned times; or, when it has recorded times, when they cover at least half of the unmarked block)
+is shown grayed as *Replaced*, with *not counted* under Actual, and it counts nowhere in the summary. Records from before
+1.5.0 kept no times, so for them "the same night has a Done or Partial block" is enough.
+
+**Sort by** **Night (newest first)**, the default, or **Target (A–Z)** (each target's nights newest first). Clicking a
+column heading sorts by that column instead (▲); a second click reverses it (▼). Choosing **Night** or **Target**
+again goes back to that order.
+
+**The summary**, above the table: *Nights planned 26 · Clear nights (a Done) 15 of 26 (58 %) · Hours observed 41.5 of
+58.0 h · Not marked 6* (and *Replaced 2 (not counted)* when there are any). Hours observed are Done and Partial
+blocks, by their recorded times where there are some, else as planned. Under it, each target's count (*HD 219134: 12
+Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*).
+
+![The History page, sorted by night (newest first): the summary (Nights planned 18 · Clear nights (a Done) 6 of 18 (33 %) · Hours observed 13.2 of 80.4 h · Not marked 30 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from 5 Dec back to 16 Nov with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, two grayed U Peg rows marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
+
+**Export CSV…** saves the rows as listed (in the order shown) as a CSV file for a spreadsheet: the night (ISO date),
+target, mode, status, planned start, end and minutes, actual start, end and minutes, exposure, frames, where the
+values came from (*frames*, *typed* or *as planned*) and the note. Times are on the site's clock, like everywhere in
+SHOBS-SCHED; the first line says so and names the version. The button is grayed while the list is empty.
 
 ## Weekly goals for campaigns
 

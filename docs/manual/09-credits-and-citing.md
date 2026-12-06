@@ -8,7 +8,7 @@ used.
 
 1. Click **Credits and sources** near the bottom of the sidebar. It is not a step: **Back** returns you to the page
    you came from.
-2. At the top: **SHOBS-SCHED 1.4.1 © 2026 Shiloh Hill Observatory**, the license line, and **How to cite
+2. At the top: **SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory**, the license line, and **How to cite
    SHOBS-SCHED** with the citation and a **Copy** button (see "How to cite SHOBS-SCHED" below).
 3. Below that, the full list, in four parts:
    - **CATALOGS AND SERVICES**: the NASA Exoplanet Archive, AAVSO VSX, VizieR (CDS), SIMBAD (CDS), ExoClock,
@@ -18,8 +18,9 @@ used.
      in 1.4.0) answers **Check comps** in a target's Edit dialog and, since 1.4.1, **Build schedule**'s comp step for
      targets with no saved comp check (the stars whose peaks the exposure must protect).
    - **DESIGN AND CODE**: TAPIR (the night plot's design), **SHOBS-FLUX** (new in 1.4.0: the instrument profiles
-     behind the exposure by S/N, which SHOBS-SCHED only reads) and SHOBS-P (where SHOBS-SCHED's sky arithmetic
-     started).
+     behind the exposure by S/N, which SHOBS-SCHED only reads), **SHOBS-DATA** (new in 1.5.0: its library fills in
+     the mark window's Lights folder, read only) and SHOBS-P (where SHOBS-SCHED's sky arithmetic started). Since 1.5.0
+     all three are cited by their Zenodo concept DOIs, in the same form as SHOBS-SCHED's own.
    - **LIBRARIES**: Python and Tk, NumPy, Matplotlib, and tzdata (the IANA Time Zone Database).
    - **METHODS**: the Sun and Moon positions (the Astronomical Almanac's low-precision formulas), the moonlit sky
      brightness (Krisciunas & Schaefer 1991; now also used for the S/N), **Scintillation** (Young 1967; Osborn et al.
@@ -30,7 +31,7 @@ used.
    acknowledgements each source asks for, in its own words.
 4. To keep a copy, click **Save credits as text…**. It offers `SHOBS-SCHED_credits.txt` in your Downloads folder.
 
-![The Credits and sources page: "SHOBS-SCHED 1.4.1 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design (with SHOBS-FLUX), libraries and methods, and the Save credits as text… and Back buttons](img/09-credits-page.png)
+![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and the Save credits as text… and Back buttons](img/09-credits-page.png)
 
 The saved text starts with the same citation (*How to cite SHOBS-SCHED:*) before the list.
 
@@ -78,10 +79,13 @@ This is the *concept* DOI: it stands for all versions of SHOBS-SCHED and always 
 right however often the program is updated. Cite it with the version you used.
 
 The **How to cite SHOBS-SCHED** section at the top of the Credits and sources page gives the citation, ready to
-paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.4.1 it reads:
+paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.5.0 it reads:
 
 *Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler, version
-1.4.1, Zenodo, doi:10.5281/zenodo.23674791*
+1.5.0, Zenodo, doi:10.5281/zenodo.23674791 (all versions)*
+
+The *(all versions)* at the end (new in 1.5.0) says the DOI is the concept DOI; SHOBS-P, SHOBS-FLUX and SHOBS-DATA
+cite themselves and each other the same way.
 
 The version in it is always the one you are running (it is also at the bottom of the sidebar).
 
@@ -95,7 +99,7 @@ For a reference list in BibTeX, for example:
 @software{shobs_sched,
   author    = {Armbrust, John William and {Shiloh Hill Observatory}},
   title     = {{SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler}},
-  version   = {1.4.1},
+  version   = {1.5.0},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.23674791},
   url       = {https://doi.org/10.5281/zenodo.23674791}
@@ -108,7 +112,9 @@ SHOBS-P, the sister program, is archived on Zenodo under its concept DOI **10.52
 (<https://doi.org/10.5281/zenodo.23417063>), which, like SHOBS-SCHED's, stands for all its versions and leads to the
 newest. (Before 1.4.0 the credits named an older record of one SHOBS-P version.) The Credits and sources page cites
 it as *Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-P: Shiloh Hill Observatory Photometry, Zenodo,
-doi:10.5281/zenodo.23417063.*
+doi:10.5281/zenodo.23417063 (all versions).* SHOBS-FLUX is cited the same way, by its concept DOI
+**10.5281/zenodo.24115980** (*…, SHOBS-FLUX: Shiloh Hill Observatory Optical System Characterization, Zenodo,
+doi:10.5281/zenodo.24115980 (all versions).*).
 
 ## License
 

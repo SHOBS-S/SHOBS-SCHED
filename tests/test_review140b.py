@@ -405,7 +405,7 @@ class ManualTool(unittest.TestCase):
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
         self.assertEqual(m.VERSION, settings.APP_VERSION)
-        self.assertEqual(m.EDITION, "Fifth edition")           # read from docs/manual/README.md (1.4.1)
+        self.assertEqual(m.EDITION, "Sixth edition")           # read from docs/manual/README.md (1.5.0)
 
 
 class AimClamp(unittest.TestCase):

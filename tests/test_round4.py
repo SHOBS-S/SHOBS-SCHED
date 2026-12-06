@@ -18,6 +18,11 @@ import targets as T  # noqa: E402
 from models import Block, Site, Target, block_type_code, type_name  # noqa: E402
 
 from tests.test_app import HAVE_TK, Base  # noqa: E402
+try:
+    import tkinter as tk
+    from tkinter import ttk
+except ImportError:   # no Tk: the Tk tests skip
+    tk = ttk = None
 
 SITE = Site(name="Golden site", lat=35.303, lon=-81.941, tz="America/New_York", min_alt=30.0)
 
@@ -262,6 +267,32 @@ class TestRound4Page(Base):
         self.assertFalse(app.on_credits)
         self.assertEqual(app.page_index, 1)
         self.assertEqual(app.title_var.get(), "Targets")
+
+    def test_sidebar_width_steady(self):
+        """1.5.0 reshoot nit: the bold "Credits and sources" widened the sidebar and shifted the page."""
+        self.golden_home()
+        app = self.open()
+        widths = []
+        for show in (lambda: app.show_page(1), app.show_credits, app.show_history, lambda: app.show_page(0)):
+            show()
+            app.update()
+            widths.append(app.side.winfo_width())
+        self.assertEqual(len(set(widths)), 1, widths)
+        # Fable re-check: widths can match by luck of the font; the lit Credits style must use the plain step font
+        st = ttk.Style()
+        self.assertEqual(st.lookup("StepOnPlain.TButton", "font"), st.lookup("Step.TButton", "font"))
+        self.assertEqual(str(app.credits_button.cget("style")), "Step.TButton")
+
+    def test_step_buttons_darken_when_pressed(self):
+        """House rule: every button darkens when pressed, the lit step too (Fable re-check, 1.5.0)."""
+        import style as st_
+        self.golden_home()
+        self.open()
+        st = ttk.Style()
+        for name in ("Step.TButton", "StepOn.TButton", "StepOnPlain.TButton"):
+            self.assertEqual(st.lookup(name, "background", ["pressed"]), st_.STEP_PRESSED, name)
+            # a real click is pressed AND active: pressed must still win
+            self.assertEqual(st.lookup(name, "background", ["pressed", "active"]), st_.STEP_PRESSED, name)
 
     def test_transit_popup_cap_and_wheel(self):
         self.golden_home()

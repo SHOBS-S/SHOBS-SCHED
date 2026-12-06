@@ -1,14 +1,20 @@
 #!/bin/bash
-# SHOBS-SCHED on a Mac: double-click to start (the first time it sets up its own Python environment).
-# If macOS says it cannot be opened: right-click (or Control-click) it, choose Open, then Open again.
+# Starts SHOBS-SCHED on a Mac (as SHOBS-P 2.2.19, #33): double-click this file in Finder.
+# The first time, macOS may refuse to open a file from a downloaded zip: right-click (or Control-click) it, choose
+# Open, then Open again (macOS 15 and newer: System Settings > Privacy & Security > Open Anyway). The first start
+# finds a Python with Tk (python.org's 3.13 is best; SHOBS-P 2.2.20 (#33): 3.13, 3.12, 3.11 are tried before newer ones),
+# gives SHOBS-SCHED its own environment in ~/Library/Application Support/SHOBS-SCHED/python-env and installs the packages
+# there, ready-made only (a few minutes); later starts reuse it. Keep this Terminal window open while SHOBS-SCHED runs.
+# See shobs_setup.sh.
 cd "$(dirname "$0")" || exit 1
 bash ./shobs_setup.sh run
 code=$?
-if [ $code -ne 0 ]; then
-    echo
-    echo "SHOBS-SCHED did not start. Leave this window open and copy the message above."
-    echo "The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program's own log"
-    echo "is ~/.shobs_sched/sched.log."
-    read -r -p "Press Return to close."
+echo ''
+if [ "$code" -ne 0 ]; then
+    echo 'SHOBS-SCHED did not start, or stopped with an error. Copy the message above.'
+    echo 'The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program'"'"'s own log is'
+    echo '~/.shobs_sched/sched.log.'
+    read -r -p 'Press Return to close this window. ' _
+    exit "$code"
 fi
-exit $code
+echo 'App closed. You can close this window.'

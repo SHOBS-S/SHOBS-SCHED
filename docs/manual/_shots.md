@@ -1,7 +1,47 @@
-# Screenshots (SHOBS-SCHED manual, 1.4.1 edition)
+# Screenshots (SHOBS-SCHED manual, 1.5.0 edition)
 
 Retaken for 1.2.0 on 31 Oct 2026 and for 1.3.0 (maximized window, resized to 2200 px wide). `02-create-shortcuts.png`
 is kept from 1.1.0: the Windows setup did not change.
+
+## 1.5.0: what was reshot (6 Dec 2026)
+
+Done on build-1.5.0 (installed in `C:\Astro\shobs_sched`, the three nits below fixed first), example site, no
+SHOBS-P, no SHOBS-FLUX profile, no SHOBS-DATA library. Every main-window shot was retaken (sidebar: **History** and
+**Version 1.5.0**), plus the installer console and the three new History shots.
+
+- `02-create-shortcuts.png`: a re-run of Create shortcuts.bat (environment already there: *Checking the Python
+  packages…*, *Using Python: …*, the two shortcuts, *Done.*); the username in the paths patched to `astro`, glyph for
+  glyph (monospace). Cropped to the text.
+- `02-first-start.png`, `04-setup-page.png`: two captures joined (the page scrolls), as before; only the page area is
+  taken from the second capture, so the sidebar and Save bar stay whole.
+- `02-first-start`, `03-setup-saved`, `04-setup-page`, `04-fits-summary`, `03-targets-two`, `03-night-tab`: a fresh
+  settings folder (`home_fresh`, emptied first: the 1.4.1 one still held hidden settings), the example values as in
+  1.4.1 (Example 10in, 250 mm, the FITS-read camera, horizon 0 20 / 90 25 / 180 15 / 270 22, darks 60, 120, 180).
+  `03-targets-two` caught within the 6 s the *✔ Added DY Peg (VSX).* line stays.
+- `01-window-parts.png`: `05-targets-page.png` with the 1.4.1 labels laid over it (the label boxes and the title
+  pointer copied from the 1.4.1 image; nothing under them changed place).
+- `05-targets-page.png`: the example home with its suggested transits taken out (kept in
+  `sched_shots\_old\targets_with_suggested_transits.json`); HD 219134 shows its VSX type (CST).
+- `06-mark-window`, `06-mark-clouded`, `06-history`, `06-night-tab`, `06-night-tab-lower`: real marks. Schedules
+  built from 15 Nov, 22 Nov and 29 Nov, then tonight; HD 219134 marked Done with **Read frames** on John's real
+  nights (`W:\Variables\HD219134\<night>\Lights`: 16, 17, 18, 27, 30 Nov and 1 Dec), 19 Nov Clouded out (the
+  historical forecast says overcast until 04:00; no frames on W:), everything else left unmarked. The recorded times
+  of 16 Nov and 1 Dec cover the planned U Peg block, so U Peg shows *Replaced* on those nights. The two night tabs are
+  Mon 30 Nov from a rebuild from 30 Nov (HD 219134 marked Done again from its frames); the History home was put back
+  afterwards (`_old\schedule_150_with_history.json`).
+- `07-obsplan-page.png`: the ASIAIR export folder set to `C:\Astro\ASIAIR` (no username in the paths), Sun 06 and
+  Mon 07 Dec ticked, Export to ASIAIR on Sun 06 Dec.
+- `08-busy-bar.png`, `08-busy-bar-find.png`: crops of the lower left during Find suggested variables / transits
+  (second pass, *10 of 40*).
+
+REUSE (nothing on them changed in 1.5.0, no sidebar in the image): `04-photometry-noise.png` (checked against a
+1.5.0 capture: same box), `05-edit-dialog.png`, `05-edit-exposure.png`, `05-find-transits.png`,
+`05-find-variables.png` (the window opened in this session: unchanged), `05-remove-dialog.png` (likewise),
+`07-plan-card-print.png` (the card has no version line; its notes had no ".;").
+
+Nits found while shooting, fixed in 1.5.0 before the shots (see `_changes_150.md`, items 14–16): the "✔ Saved."
+beside Save stayed after a FITS frame was read or a field typed; notes joined as ".;" after a full sentence; the
+bold "on" Credits and sources button widened the sidebar and shifted every page.
 
 ## 1.4.1: what must be reshot
 

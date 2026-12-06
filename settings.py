@@ -19,7 +19,7 @@ from models import Optics, Schedule, Site, Target
 
 APP_NAME = "SHOBS-SCHED"
 APP_TITLE = "Shiloh Hill Observatory – Photometry Scheduler (SHOBS-SCHED)"
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.5.0"
 REPO = "SHOBS-S/SHOBS-SCHED"   # GitHub: releases, and the new-version check (shobs_update.py, #5)
 
 
@@ -126,7 +126,9 @@ def default_settings() -> dict:
             # OBSPlan page: the ASIAIR folder ("" = Downloads); night plots on the printed card
             "asiair_dir": "", "card_plots": True,
             # 1.4.1 (#5): the new-version check (shobs_update.py) — on by default; the last answer kept
-            "check_updates": True}
+            "check_updates": True,
+            # 1.5.0 (#8): the last Lights folder the mark window read frames from (when SHOBS-DATA has no library)
+            "last_lights": ""}
 
 
 def _windows_downloads() -> str | None:
