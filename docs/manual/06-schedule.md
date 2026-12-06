@@ -429,7 +429,8 @@ the nights still in the schedule that are already past, and any block already ma
 
 **Replaced.** On a busy night the plan sometimes changes at the telescope: you observe another target in a block's
 place and mark only that one. A block that was never marked and overlaps a Done or Partial block of the same night
-(by that block's planned times, or by its recorded times when it has some) is shown grayed as *Replaced*, with *not counted* under Actual, and it counts nowhere in the summary. Records from before
+(by that block's planned times; or, when it has recorded times, when they cover at least half of the unmarked block)
+is shown grayed as *Replaced*, with *not counted* under Actual, and it counts nowhere in the summary. Records from before
 1.5.0 kept no times, so for them "the same night has a Done or Partial block" is enough.
 
 **Sort by** **Night (newest first)**, the default, or **Target (A–Z)** (each target's nights newest first). Clicking a

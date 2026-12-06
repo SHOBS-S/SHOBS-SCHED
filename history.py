@@ -109,13 +109,16 @@ def collect(schedule: Schedule, tonight_iso: str) -> list[Row]:
                 if r.start is None or r.end is None or k.start is None or k.end is None:
                     r.replaced = True          # a record from before 1.5.0: the same night is enough
                     break
-                # the kept block's planned slot, and its recorded one when there is one (observed in A's place)
-                spans = [(k.start, k.end)]
-                if k.recorded():
-                    spans.append((k.actual_start, k.actual_end))
-                if any(r.start < hi and lo < r.end for lo, hi in spans):
+                # the kept block's planned slot (any overlap), or its recorded one covering at least half of this
+                # block (observed in its place; a Done block running a few minutes long replaces nothing)
+                if r.start < k.end and k.start < r.end:
                     r.replaced = True
                     break
+                if k.recorded():
+                    cover = min(r.end, k.actual_end) - max(r.start, k.actual_start)
+                    if cover >= 0.5 * (r.end - r.start) > 0:
+                        r.replaced = True
+                        break
     for r in rows:
         r.word = REPLACED if r.replaced else (NOT_MARKED if r.status == "planned" else STATUS_LABELS[r.status])
     return rows

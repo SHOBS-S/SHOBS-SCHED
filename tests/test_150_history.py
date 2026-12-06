@@ -121,9 +121,18 @@ class Replaced(unittest.TestCase):
     def test_replaced_by_recorded_times(self):
         t0 = jd(2026, 11, 9, 1, 0)
         done = self.rec("HD 219134", "done", t0 + 0.3, t0 + 0.4)
-        done.update(actual_start=t0 + 0.01, actual_end=t0 + 0.05)          # observed early, in MW Cam's slot
+        done.update(actual_start=t0 + 0.01, actual_end=t0 + 0.09)          # observed early, in most of MW Cam's slot
         sch = Schedule(history=[done, self.rec("MW Cam", "planned", t0, t0 + 0.1)])
         self.assertEqual({r.name: r.word for r in H.collect(sch, "2026-12-06")}["MW Cam"], H.REPLACED)
+
+    def test_running_long_replaces_nothing(self):
+        """Fable re-check N1: a Done block whose frames run 5 min past its plan does not replace the next block."""
+        t0 = jd(2026, 11, 9, 1, 0)
+        done = self.rec("HD 219134", "done", t0, t0 + 120 / 1440)
+        done.update(actual_start=t0, actual_end=t0 + 125 / 1440)
+        nxt = self.rec("BL Cam", "planned", t0 + 123 / 1440, t0 + 243 / 1440)
+        self.assertEqual({r.name: r.word for r in H.collect(Schedule(history=[done, nxt]), "2026-12-06")}["BL Cam"],
+                         H.NOT_MARKED)
 
     def test_old_records_same_night(self):
         """John's 8 Nov night: HD 219134 Done; GSC 03308-00462 and MW Cam never marked (records from before 1.5.0,
@@ -258,6 +267,11 @@ class Actuals(unittest.TestCase):
         self.assertIn("1 frame of other nights skipped", actuals.words(res, "HD 219134"))
         self.assertEqual(actuals.read_actuals(d, ["HD 219134"], night=night)["frames"], 5)   # no position: by name
         self.assertAlmostEqual(actuals._pointing({"RA": "348.32", "DEC": "57.17"})[0], 348.32)
+        lone = os.path.join(self.tmp, "lone")
+        os.makedirs(lone)
+        fits(os.path.join(lone, "x.fit"), IMAGETYP="Light", OBJECT="HD 219134", DATE_OBS="2026-12-05T01:00:00")
+        res = actuals.read_actuals(lone, ["HD 219134"])
+        self.assertEqual((res["frames"], res["start"], res["end"]), (1, res["start"], res["start"]))  # no length
 
     def test_none_of_ours(self):
         fits(os.path.join(self.tmp, "a.fit"), IMAGETYP="Light", OBJECT="BL Cam", EXPTIME=10.0,
@@ -378,6 +392,11 @@ class Window(Base):
         self.assertEqual((got["actual_source"], got["lights"], got["actual_start"]),
                          ("frames", self.tmp, b.start + 0.0011))
         r.close()
+        z = self.sa.MarkWindow(app, night, b, "done", modal=False)      # a lone frame with no EXPTIME: no length
+        z.got_frames({"folder": self.tmp, "frames": 1, "start": b.start, "end": b.start, "exposure_s": None})
+        self.assertIsNone(z.values())
+        self.assertTrue(z.msg_var.get().startswith("✖ The end must come after the start"))
+        z.close()
         c = self.sa.MarkWindow(app, night, b, "clouded", modal=False)
         c.note_var.set("  thick   cloud ")
         self.assertEqual(c.values()["note"], "thick cloud")

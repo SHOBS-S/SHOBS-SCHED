@@ -191,7 +191,7 @@ def read_actuals(folder: str, names, ra: float | None = None, dec: float | None 
         exps = [e for _t, e in rows if e is not None and e > 0]
         exp = Counter(round(e, 3) for e in exps).most_common(1)[0][0] if exps else None
         last_t, last_e = rows[-1]
-        out.update(start=rows[0][0], end=last_t + (last_e or 0.0) / 86400.0, exposure_s=exp)
+        out.update(start=rows[0][0], end=last_t + (last_e or exp or 0.0) / 86400.0, exposure_s=exp)
     return out
 
 

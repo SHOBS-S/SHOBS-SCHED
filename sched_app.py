@@ -5724,7 +5724,7 @@ class MarkWindow:
         if frames_rec is not None:
             shown = {"start": sky.hhmm(frames_rec["start"], self.tz), "end": sky.hhmm(frames_rec["end"], self.tz),
                      "exposure": _fmt_num(frames_rec.get("exposure_s")), "frames": _fmt_num(frames_rec["frames"])}
-        if typed == shown:
+        if typed == shown and frames_rec["end"] > frames_rec["start"]:
             # the frames' record as read, to the second (the boxes show minutes)
             out.update(actual_start=frames_rec["start"], actual_end=frames_rec["end"],
                        actual_exposure_s=frames_rec.get("exposure_s"), actual_frames=frames_rec["frames"],
