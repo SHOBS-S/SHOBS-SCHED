@@ -288,6 +288,15 @@ class Block:
     cautions: list = field(default_factory=list)    # "⚠ ..." lines
     status: str = "planned"
     rotator_side: str = ""                          # "", "east", "west" (pier side after any flip)
+    # 1.5.0 (#8): what really happened, set in the mark window when the block is marked Done or Partial (from the
+    # night's lights or typed); None = not recorded (shown as planned). note = the user's own line, any status.
+    actual_start: float | None = None               # JD (UTC): first frame's start
+    actual_end: float | None = None                 # JD (UTC): last frame's end
+    actual_exposure_s: float | None = None
+    actual_frames: int | None = None
+    actual_source: str = ""                         # "frames" (read from a lights folder), "form" (typed) or ""
+    actual_lights: str = ""                         # the folder the frames were read from ("frames" only)
+    note: str = ""                                  # one line of the user's own text (never notes/cautions)
 
     def minutes(self) -> float:
         return (self.end - self.start) * 1440.0
@@ -339,7 +348,9 @@ class Schedule:
     """The rolling schedule: up to 7 NightPlans plus the history of marks (kept after a night rolls off, so
     campaign progress and Re-review still know what was done)."""
     nights: list = field(default_factory=list)       # NightPlan dicts, by date
-    history: list = field(default_factory=list)      # {"date","target_id","name","status","minutes"}
+    history: list = field(default_factory=list)      # {"date","target_id","name","status","minutes"}; 1.5.0 adds
+                                                     # mode, kind, start, end, exposure_s, frames (planned), the
+                                                     # actual_* fields and note (planner.history_record)
     built: str = ""
 
     def nights_obj(self) -> list[NightPlan]:
@@ -351,6 +362,16 @@ class Schedule:
     @classmethod
     def from_dict(cls, data):
         return _from_dict(cls, data)
+
+
+ACTUAL_FIELDS = ("actual_start", "actual_end", "actual_exposure_s", "actual_frames", "actual_source",
+                 "actual_lights")
+
+
+def clear_actuals(block: "Block") -> None:
+    """A mark cleared (back to planned): what was recorded for it goes too (marking again records it again)."""
+    block.actual_start = block.actual_end = block.actual_exposure_s = block.actual_frames = None
+    block.actual_source = block.actual_lights = ""
 
 
 # Block cautions that are information, not a call to act: they never raise a night tab's ⚠ (fix list 25)

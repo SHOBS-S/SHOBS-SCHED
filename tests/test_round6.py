@@ -201,7 +201,7 @@ class TestWordsAndMarks(unittest.TestCase):
     def test_reinstall_hint_per_platform(self):
         self.assertEqual(nightplot.reinstall_hint("win32"), "run Create shortcuts.bat again")
         self.assertIn("Start SHOBS-SCHED.command", nightplot.reinstall_hint("darwin"))
-        self.assertIn("start_linux.sh", nightplot.reinstall_hint("linux"))
+        self.assertIn("run_linux.sh", nightplot.reinstall_hint("linux"))
         for p in ("darwin", "linux"):
             self.assertNotIn(".bat", nightplot.reinstall_hint(p))
         self.assertEqual(nightplot.MISSING_TEXT, "⚠ Night plot needs matplotlib — " + nightplot.reinstall_hint())
@@ -227,11 +227,8 @@ class TestWordsAndMarks(unittest.TestCase):
             src = fh.read()
         self.assertIn('"selftest_log.txt"', src)
         self.assertIn('"SHOBS-SCHED_selftest_log.txt"', src)
-        with open(os.path.join(HERE, "Start SHOBS-SCHED.command"), encoding="utf-8") as fh:
-            start = fh.read()
-        self.assertIn("Library/Application Support/SHOBS-SCHED/pip_log.txt", start)
         with open(os.path.join(HERE, "shobs_setup.sh"), encoding="utf-8") as fh:
-            self.assertIn('log="$HOME2/pip_log.txt"', fh.read())
+            self.assertIn('PIP_LOG="$DATA_DIR/pip_log.txt"', fh.read())     # 1.5.0: SHOBS-P's script (#83)
 
     def test_busy_bar_green(self):
         import style

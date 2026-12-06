@@ -2109,9 +2109,7 @@ def build_schedule(start: date, n_nights: int, site, optics, targets, options, p
                            weather=(weather_by_date or {}).get(iso), history=history + running,
                            prefer=set((prefer_by_date or {}).get(iso, ())))
         for b in plan.blocks_obj():
-            st = b.status or "planned"
-            running.append({"date": iso, "target_id": b.target_id, "name": b.name, "status": st,
-                            "minutes": round(b.minutes(), 1), "scheduled": True})
+            running.append(history_record(iso, b, scheduled=True))
         nights.append(plan.to_dict())
     return Schedule(nights=nights, history=history, built=datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
@@ -2126,9 +2124,24 @@ def running_records(nights, before_iso: str) -> list[dict]:
         if not n.date or n.date >= before_iso:
             continue
         for b in n.blocks_obj():
-            out.append({"date": n.date, "target_id": b.target_id, "name": b.name, "status": b.status or "planned",
-                        "minutes": round(b.minutes(), 1), "scheduled": True})
+            out.append(history_record(n.date, b, scheduled=True))
     return out
+
+
+def history_record(night_iso: str, b: Block, scheduled: bool = False) -> dict:
+    """One block as a history record: what roll_forward keeps when its night passes, and (scheduled=True) what
+    build_schedule / running_records pass on for the nights still in the schedule. ONE place, so the fields can't
+    drift (1.5.0, #8). Weekly-goal pacing reads only date, target_id, status and minutes (only Done counts); the
+    History page reads the rest. minutes stays the planned length."""
+    rec = {"date": night_iso, "target_id": b.target_id, "name": b.name, "status": b.status or "planned",
+           "minutes": round(b.minutes(), 1), "mode": b.mode, "kind": b.kind,
+           "start": b.start, "end": b.end, "exposure_s": b.exposure_s, "frames": b.frames,
+           "actual_start": b.actual_start, "actual_end": b.actual_end,
+           "actual_exposure_s": b.actual_exposure_s, "actual_frames": b.actual_frames,
+           "actual_source": b.actual_source or "", "actual_lights": b.actual_lights or "", "note": b.note or ""}
+    if scheduled:
+        rec["scheduled"] = True
+    return rec
 
 
 def history_for_night(schedule: Schedule, iso: str) -> list:
@@ -2149,8 +2162,7 @@ def roll_forward(schedule: Schedule, today: date) -> Schedule:
             continue
         if nd < today:
             for b in n.blocks_obj():
-                history.append({"date": n.date, "target_id": b.target_id, "name": b.name,
-                                "status": b.status or "planned", "minutes": round(b.minutes(), 1)})
+                history.append(history_record(n.date, b))
         else:
             keep.append(n.to_dict())
     return Schedule(nights=keep, history=history, built=schedule.built)

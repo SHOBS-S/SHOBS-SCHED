@@ -2,6 +2,8 @@
 
 Prints SHOBSPY=<full path of this python.exe> and exits 0 when this Python will do; otherwise prints one line saying
 why not and exits non-zero. With --packages it also checks that the packages in requirements.txt import.
+With --tk86 (used by shobs_setup.sh on Linux and Mac) it also refuses a Tk older than 8.6, e.g. the Tk 8.5 of old
+Mac Pythons.
 Written without f-strings so that an old Python 2 or 3.5 still reports its version instead of a syntax error.
 """
 import sys
@@ -26,6 +28,14 @@ def main():
     except Exception as exc:
         print("Python %s: Tkinter, the window toolkit, does not work (%s)" % (version, exc))
         return 5
+    if "--tk86" in sys.argv:
+        try:
+            tk_version = float(tkinter.TkVersion)
+        except Exception:
+            tk_version = 0.0
+        if tk_version < 8.6:
+            print("Python %s: its Tk %s is too old (SHOBS-SCHED needs Tk 8.6 or newer)" % (version, tkinter.TkVersion))
+            return 5
     if "--packages" in sys.argv:
         missing = []
         for name in PACKAGES:
@@ -34,8 +44,8 @@ def main():
             except Exception as exc:
                 missing.append("%s (%s)" % (name, exc))
         if not missing:
-            # matplotlib builds its font cache on first use (5-30 s on Windows): do it here, during setup, not on
-            # the first Schedule tab; and check the Tk backend the night plot is drawn with
+            # matplotlib builds its font cache on first use (5-30 s on Windows): do it here, during setup; and check
+            # the Tk backend the night plot is drawn with
             for name in ("matplotlib.font_manager", "matplotlib.backends.backend_tkagg"):
                 try:
                     __import__(name)

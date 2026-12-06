@@ -1,0 +1,387 @@
+"""SHOBS-SCHED 1.5.0 part 2, GitHub #8 History (John's calls, 5 Dec 2026):
+- a marked block records what happened (actual start/end, exposure, frames: read from the night's lights or typed)
+  and a one-line note; old schedule files load unchanged;
+- one history_record helper for every path into the history, so the fields can't drift;
+- the History page: Replaced (a never-marked block overlapping a Done/Partial that night; old records by night only),
+  sort by Night / Target / heading, summary, CSV on the site clock;
+- the Lights folder pre-fill from SHOBS-DATA's library (shared shobs_data_link 1.1.0), else the last folder;
+- Re-review asks about EVERY unmarked block on past nights."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime, timedelta, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import actuals  # noqa: E402
+import history as H  # noqa: E402
+import planner  # noqa: E402
+import shobs_data_link as link  # noqa: E402
+import sky  # noqa: E402
+from models import Block, NightPlan, Schedule  # noqa: E402
+
+from tests.test_app import HAVE_TK, Base  # noqa: E402
+
+TZ = "America/New_York"
+
+
+def jd(y, mo, d, h, mi, s=0):
+    return sky.jd_from_datetime(datetime(y, mo, d, h, mi, s, tzinfo=timezone.utc))
+
+
+def fits(path, **cards):
+    """A header-only FITS file with the given cards."""
+    lines = ["SIMPLE  =                    T", "BITPIX  =                   16", "NAXIS   =                    0"]
+    for k, v in cards.items():
+        k = k.replace("_", "-")
+        if isinstance(v, str):
+            lines.append(f"{k:<8}= '{v}'")
+        else:
+            lines.append(f"{k:<8}= {v:>20}")
+    lines.append("END")
+    data = "".join(x.ljust(80) for x in lines).encode("ascii")
+    data += b" " * (-len(data) % 2880)
+    with open(path, "wb") as fh:
+        fh.write(data)
+
+
+class LinkCopy(unittest.TestCase):
+    def test_shared_link_110(self):
+        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.1.0")     # raise with a new copy from SHOBS-DATA
+        here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shobs_data_link.py")
+        with open(here, "rb") as fh:
+            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(),
+                             "427c741a848b4f2539264bba8e13f4411d4ef00d84fa5df9138af4e2e7e03ebc")
+
+
+class OldFiles(unittest.TestCase):
+    def test_old_block_and_history_load(self):
+        old = {"target_id": "a", "name": "HD 219134", "start": 1.0, "end": 1.1, "status": "done"}
+        b = Block.from_dict(old)
+        self.assertIsNone(b.actual_start)
+        self.assertEqual((b.note, b.actual_source, b.actual_lights), ("", "", ""))
+        sch = Schedule.from_dict({"nights": [], "history": [
+            {"date": "2026-10-22", "target_id": "h", "name": "HAT-P-32 b", "status": "done", "minutes": 325.0}]})
+        rows = H.collect(sch, "2026-12-06")
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0].old)
+        self.assertEqual(H.cells(rows[0], TZ)["actual"], "as planned (not recorded)")
+        self.assertEqual(H.cells(rows[0], TZ)["planned"], "325 min")
+
+
+class OneRecordHelper(unittest.TestCase):
+    def night(self):
+        b = Block(target_id="a", name="HD 219134", mode="T", kind="campaign", start=jd(2026, 12, 5, 1, 10),
+                  end=jd(2026, 12, 5, 7, 30), exposure_s=30.0, frames=700, status="done",
+                  actual_start=jd(2026, 12, 5, 1, 14), actual_end=jd(2026, 12, 5, 7, 22), actual_exposure_s=30.0,
+                  actual_frames=612, actual_source="frames", actual_lights="W:\\x\\Lights", note="autofocus late")
+        return NightPlan(date="2026-12-04", blocks=[b.to_dict()])
+
+    def test_every_path_same_fields(self):
+        sch = Schedule(nights=[self.night().to_dict()])
+        rolled = planner.roll_forward(sch, date(2026, 12, 6)).history[0]
+        running = planner.running_records(sch.nights, "2026-12-06")[0]
+        self.assertEqual(running.pop("scheduled"), True)
+        self.assertEqual(rolled, running)
+        for k in ("mode", "kind", "start", "end", "exposure_s", "frames", "actual_start", "actual_end",
+                  "actual_exposure_s", "actual_frames", "actual_source", "actual_lights", "note"):
+            self.assertIn(k, rolled)
+        self.assertEqual(rolled["note"], "autofocus late")
+        self.assertEqual(rolled["minutes"], round(Block.from_dict(self.night().blocks[0]).minutes(), 1))
+
+    def test_build_keeps_marked_block_with_its_record(self):
+        kept = planner._kept_blocks(self.night())
+        self.assertEqual(kept[0].actual_frames, 612)
+        self.assertEqual(kept[0].note, "autofocus late")
+
+
+class Replaced(unittest.TestCase):
+    def rec(self, name, status, a=None, b=None, night="2026-11-08"):
+        r = {"date": night, "target_id": name, "name": name, "status": status, "minutes": 60.0}
+        if a is not None:
+            r.update(start=a, end=b, mode="V", kind="variable")
+        return r
+
+    def test_timed_overlap(self):
+        t0 = jd(2026, 11, 9, 1, 0)
+        sch = Schedule(history=[self.rec("HD 219134", "done", t0, t0 + 0.1),
+                                self.rec("MW Cam", "planned", t0 + 0.05, t0 + 0.15),
+                                self.rec("BL Cam", "planned", t0 + 0.2, t0 + 0.25)])
+        by = {r.name: r for r in H.collect(sch, "2026-12-06")}
+        self.assertEqual(by["MW Cam"].word, H.REPLACED)
+        self.assertEqual(by["BL Cam"].word, H.NOT_MARKED)          # later the same night: not replaced
+        self.assertEqual(H.cells(by["MW Cam"], TZ)["actual"], "not counted")
+
+    def test_old_records_same_night(self):
+        """John's 8 Nov night: HD 219134 Done; GSC 03308-00462 and MW Cam never marked (records from before 1.5.0,
+        no times): both Replaced, not counted anywhere."""
+        sch = Schedule(history=[self.rec("HD 219134", "done"), self.rec("GSC 03308-00462", "planned"),
+                                self.rec("MW Cam", "planned"), self.rec("BL Cam", "planned", night="2026-11-07")])
+        rows = H.collect(sch, "2026-12-06")
+        by = {r.name: r for r in rows}
+        self.assertTrue(by["GSC 03308-00462"].replaced and by["MW Cam"].replaced)
+        self.assertFalse(by["BL Cam"].replaced)
+        sm = H.summary(rows)
+        self.assertEqual((sm["nights"], sm["clear"], sm["not_marked"], sm["replaced"]), (2, 1, 1, 2))
+
+
+class PageModel(unittest.TestCase):
+    def rows(self):
+        t = jd(2026, 12, 5, 1, 10)
+        hist = [
+            {"date": "2026-12-04", "target_id": "a", "name": "HD 219134", "status": "done", "minutes": 380.0,
+             "mode": "T", "start": t, "end": t + 380 / 1440, "exposure_s": 30.0, "frames": 700,
+             "actual_start": t + 4 / 1440, "actual_end": t + 372 / 1440, "actual_exposure_s": 30.0,
+             "actual_frames": 612, "actual_source": "frames", "note": "autofocus late"},
+            {"date": "2026-12-03", "target_id": "b", "name": "2MASS J02481220+5052548", "status": "partial",
+             "minutes": 360.0, "mode": "V", "start": t - 1, "end": t - 1 + 0.25, "exposure_s": 60.0, "frames": 300,
+             "note": "cirrus after 23:30"},
+            {"date": "2026-12-02", "target_id": "a", "name": "HD 219134", "status": "clouded", "minutes": 380.0,
+             "mode": "T", "start": t - 2, "end": t - 2 + 0.26},
+        ]
+        return H.collect(Schedule(history=hist), "2026-12-06")
+
+    def test_cells_and_summary(self):
+        rows = H.sort_rows(self.rows())
+        self.assertEqual([r.night for r in rows], ["2026-12-04", "2026-12-03", "2026-12-02"])
+        c = H.cells(rows[0], TZ)
+        self.assertEqual((c["night"], c["planned"], c["actual"], c["exposure"], c["frames"]),
+                         ("4 Dec 2026", "20:10–02:30", "20:14–02:22 (368 min)", "30 s", "612"))
+        c = H.cells(rows[1], TZ)
+        self.assertEqual((c["actual"], c["frames"]), ("as planned (360 min)", "300"))
+        self.assertEqual(H.cells(rows[2], TZ)["actual"], "—")
+        sm = H.summary(rows)
+        self.assertEqual((sm["nights"], sm["clear"], sm["clear_pct"]), (3, 1, 33))
+        self.assertAlmostEqual(sm["observed_h"], (368 + 360) / 60.0, places=3)
+        self.assertEqual(sm["per_target"][0], ("HD 219134", "1 Done, 1 Clouded"))
+
+    def test_sorting(self):
+        rows = self.rows()
+        self.assertEqual([r.name for r in H.sort_rows(rows, "target")][0], "2MASS J02481220+5052548")
+        hd = [r.night for r in H.sort_rows(rows, "target") if r.name == "HD 219134"]
+        self.assertEqual(hd, ["2026-12-04", "2026-12-02"])             # nights newest first within a target
+        up = [r.night for r in H.sort_rows(rows, column="night")]
+        self.assertEqual(up, sorted(up))
+        self.assertEqual([r.night for r in H.sort_rows(rows, column="night", reverse=True)], sorted(up)[::-1])
+
+    def test_csv(self):
+        text = H.to_csv(H.sort_rows(self.rows()), TZ, "1.5.0")
+        lines = text.splitlines()
+        self.assertTrue(lines[0].startswith("# SHOBS-SCHED 1.5.0 history; times on the site clock (America/New_York)"))
+        self.assertEqual(lines[1].split(","), list(H.CSV_COLUMNS))
+        first = lines[2].split(",")
+        self.assertEqual(first[:12], ["2026-12-04", "HD 219134", "T", "Done", "20:10", "02:30", "380", "20:14",
+                                      "02:22", "368", "30", "612"])
+        self.assertEqual(first[12:], ["frames", "autofocus late"])
+
+    def test_past_nights_still_in_schedule(self):
+        b = Block(target_id="x", name="BL Cam", start=jd(2026, 12, 5, 1, 0), end=jd(2026, 12, 5, 2, 0))
+        m = Block(target_id="y", name="DY Peg", start=jd(2026, 12, 7, 1, 0), end=jd(2026, 12, 7, 2, 0),
+                  status="clouded")
+        f = Block(target_id="z", name="Algol", start=jd(2026, 12, 7, 3, 0), end=jd(2026, 12, 7, 4, 0))
+        sch = Schedule(nights=[NightPlan(date="2026-12-04", blocks=[b.to_dict()]).to_dict(),
+                               NightPlan(date="2026-12-06", blocks=[m.to_dict(), f.to_dict()]).to_dict()])
+        names = {r.name for r in H.collect(sch, "2026-12-06")}
+        self.assertEqual(names, {"BL Cam", "DY Peg"})                  # a past night, and a marked block tonight
+
+
+class Actuals(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_read(self):
+        d = self.tmp
+        t = datetime(2026, 12, 5, 1, 14, 0)
+        for k in range(5):
+            fits(os.path.join(d, f"Light_HD 219134_{k:03d}.fit"), IMAGETYP="Light", OBJECT="HD 219134",
+                 EXPTIME=30.0, DATE_OBS=(t + timedelta(seconds=33 * k)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3])
+        # another name for the same field (an ASIAIR mislabel): matched by position (OBJCTRA/OBJCTDEC)
+        fits(os.path.join(d, "Light_other_000.fit"), IMAGETYP="Light", OBJECT="Wrong name", EXPTIME=30.0,
+             OBJCTRA="23 13 16.9", OBJCTDEC="+57 10 06", DATE_OBS="2026-12-05T01:20:00")
+        # another target of the night, far away: skipped
+        fits(os.path.join(d, "Light_BL Cam_000.fit"), IMAGETYP="Light", OBJECT="BL Cam", EXPTIME=10.0,
+             RA=51.1, DEC=63.6, DATE_OBS="2026-12-05T03:00:00")
+        fits(os.path.join(d, "Dark_30s.fit"), IMAGETYP="Dark", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-05T12:00:00")
+        with open(os.path.join(d, "junk.fit"), "wb") as fh:
+            fh.write(b"not fits")
+        os.makedirs(os.path.join(d, "sub"))
+        res = actuals.read_actuals(d, ["HD 219134 b"], 348.3206, 57.1685)
+        self.assertEqual((res["frames"], res["skipped"], res["unreadable"]), (6, 2, 1))
+        self.assertEqual(res["exposure_s"], 30.0)
+        self.assertAlmostEqual(res["start"], jd(2026, 12, 5, 1, 14), places=6)
+        self.assertAlmostEqual(res["end"], jd(2026, 12, 5, 1, 20, 30), places=6)
+        w = actuals.words(res, "HD 219134 b")
+        self.assertTrue(w.startswith("✔ 6 frames of HD 219134 b read (2 other frames skipped; 1 could not be read"))
+        self.assertNotIn("⚠", w)
+
+    def test_none_of_ours(self):
+        fits(os.path.join(self.tmp, "a.fit"), IMAGETYP="Light", OBJECT="BL Cam", EXPTIME=10.0,
+             DATE_OBS="2026-12-05T03:00:00")
+        res = actuals.read_actuals(self.tmp, ["HD 219134"])
+        self.assertEqual(res["frames"], 0)
+        self.assertTrue(actuals.words(res, "HD 219134").startswith("No frames of HD 219134 found"))
+
+    def test_errors(self):
+        with self.assertRaises(actuals.ActualsError):
+            actuals.read_actuals(os.path.join(self.tmp, "nope"), ["x"])
+        with self.assertRaises(actuals.ActualsError):
+            actuals.read_actuals(self.tmp, ["x"])          # no FITS frames
+
+    def test_prefill_library_then_last(self):
+        home = os.path.join(self.tmp, "home")
+        lib = os.path.join(self.tmp, "W")
+        lights = os.path.join(lib, "Exoplanet", "HD 219134", "4Dec26", "Lights")
+        os.makedirs(lights)
+        os.makedirs(home)
+        with open(os.path.join(home, "data_settings.json"), "w", encoding="utf-8") as fh:
+            json.dump({"library": lib}, fh)
+        old = os.environ.get("SHOBS_DATA_HOME")
+        os.environ["SHOBS_DATA_HOME"] = home
+        link.forget_library()
+        try:
+            b = Block(name="HD 219134 b")
+            self.assertEqual(actuals.lights_for(b, "2026-12-04"), (lights, "library"))
+            self.assertEqual(actuals.lights_for(b, "2026-12-05", last=self.tmp), (self.tmp, "last"))
+            os.environ["SHOBS_DATA_HOME"] = os.path.join(self.tmp, "no_data")      # no SHOBS-DATA: stand-alone
+            link.forget_library()
+            self.assertEqual(actuals.lights_for(b, "2026-12-04", last=self.tmp), (self.tmp, "last"))
+            self.assertEqual(actuals.lights_for(b, "2026-12-04", last=os.path.join(self.tmp, "gone")), ("", ""))
+        finally:
+            if old is None:
+                os.environ.pop("SHOBS_DATA_HOME", None)
+            else:
+                os.environ["SHOBS_DATA_HOME"] = old
+            link.forget_library()
+
+
+@unittest.skipUnless(HAVE_TK, "needs a display: run under xvfb-run")
+class Window(Base):
+    def build(self, start, n=2):
+        page = self.app.pages[2]
+        self.app.show_page(2)
+        page.build(start, n)
+        self.pump()
+        return page
+
+    def test_mark_record_clear(self):
+        self.golden_home()
+        app = self.open()
+        page = self.build(date(2026, 10, 20))
+        tab = page.tabs[0]
+        tab.shown()
+        tab.select_block(0)
+        b = page.night(0).blocks_obj()[0]
+        app.auto_answers = [None]                                  # Cancel: no mark
+        tab.set_status("done")
+        self.assertEqual(page.night(0).blocks_obj()[0].status, "planned")
+        a, e = b.start + 5 / 1440, b.end - 5 / 1440
+        app.auto_answers = [{"actual_start": a, "actual_end": e, "actual_exposure_s": 30.0, "actual_frames": 80,
+                             "actual_source": "form", "note": "dew at the end"}]
+        tab.set_status("partial")
+        nb = page.night(0).blocks_obj()[0]
+        self.assertEqual((nb.status, nb.actual_frames, nb.actual_source, nb.note),
+                         ("partial", 80, "form", "dew at the end"))
+        self.assertIn("✔", tab.act_var.get())
+        self.assertIn("Your note: dew at the end", tab.detail_var.get())
+        self.assertIn("Recorded:", tab.detail_var.get())
+        self.assertEqual(str(tab.mark_btn.instate(["disabled"])), "False")
+        import settings
+        with open(settings.schedule_path(), encoding="utf-8") as fh:
+            saved = json.load(fh)
+        self.assertEqual(saved["nights"][0]["blocks"][0]["note"], "dew at the end")
+        tab.set_status("planned")                                  # the blank entry: mark and record go
+        nb = page.night(0).blocks_obj()[0]
+        self.assertEqual((nb.status, nb.actual_frames, nb.note), ("planned", None, ""))
+        self.assertIn("recorded times and note went with it", tab.act_var.get())
+        self.assertTrue(tab.mark_btn.instate(["disabled"]))
+
+    def test_mark_window_itself(self):
+        self.golden_home()
+        app = self.open()
+        page = self.build(date(2026, 10, 20))
+        night = page.night(0)
+        b = night.blocks_obj()[0]
+        w = self.sa.MarkWindow(app, night, b, "done", modal=False)
+        self.assertEqual(w.values()["actual_start"], None)          # Save as it is = as planned, nothing recorded
+        w.got_frames({"folder": self.tmp, "frames": 40, "start": b.start + 0.001, "end": b.end - 0.001,
+                      "exposure_s": 30.0, "skipped": 3})
+        got = w.values()
+        self.assertEqual((got["actual_frames"], got["actual_source"], got["lights"]), (40, "frames", self.tmp))
+        self.assertAlmostEqual(got["actual_start"], b.start + 0.001, places=9)   # the frames' second, not the minute
+        self.assertEqual(app.settings["last_lights"], self.tmp)
+        self.assertIn("3 other frames skipped", w.read_var.get())
+        w.vars["frames"].set("39")                                  # typed over: a typed record
+        self.assertEqual(w.values()["actual_source"], "form")
+        w.vars["end"].set("bad")
+        self.assertIsNone(w.values())
+        self.assertTrue(w.msg_var.get().startswith("✖"))
+        w.close()
+        c = self.sa.MarkWindow(app, night, b, "clouded", modal=False)
+        c.note_var.set("  thick   cloud ")
+        self.assertEqual(c.values()["note"], "thick cloud")
+        self.assertIsNone(c.values()["actual_start"])
+        c.close()
+
+    def test_rereview_asks_about_every_unmarked_block(self):
+        self.golden_home()
+        app = self.open()
+        tonight = app.tonight()
+        page = self.build(tonight - timedelta(days=2), 3)
+        n_past = sum(len(page.night(k).blocks) for k in (0, 1))
+        self.assertGreater(n_past, 0)
+        asked = []
+        real = self.sa.ask_two
+
+        def spy(app_, title, message, first, second):
+            asked.append(message)
+            return None
+        self.sa.ask_two = spy
+        try:
+            page.rereview()
+        finally:
+            self.sa.ask_two = real
+        self.assertTrue(asked and asked[0].startswith(f"{n_past} blocks on past nights were never marked"),
+                        asked)
+        self.assertEqual(app.schedule.nights[0]["date"], (tonight - timedelta(days=2)).isoformat())
+
+    def test_history_page(self):
+        self.golden_home()
+        app = self.open()
+        tonight = app.tonight()
+        page = self.build(tonight - timedelta(days=1), 2)
+        tab = page.tabs[0]
+        tab.shown()
+        tab.select_block(0)
+        app.auto_answers = [{"note": "fine night"}]
+        tab.set_status("done")
+        app.show_history()
+        hp = app.history_page
+        self.assertTrue(app.on_history)
+        self.assertEqual(app.title_var.get(), "History")
+        self.assertEqual(len(hp.tree.get_children()), len(page.night(0).blocks))
+        vals = hp.tree.item("0", "values")
+        self.assertIn(vals[3], ("Done", "Not marked"))
+        self.assertIn("Nights planned 1", hp.sum_var.get())
+        path = hp.export_csv(os.path.join(self.tmp, "h.csv"))
+        with open(path, encoding="utf-8") as fh:
+            self.assertIn("fine night", fh.read())
+        hp._sort_col("target")
+        self.assertEqual(hp.column, "target")
+        hp._sort_col("target")
+        self.assertTrue(hp.reverse)
+        hp.back()
+        self.assertFalse(app.on_history)
+
+
+if __name__ == "__main__":
+    unittest.main()

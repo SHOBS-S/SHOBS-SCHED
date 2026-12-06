@@ -76,7 +76,7 @@ def reinstall_hint(platform: str | None = None) -> str:
         return "run Create shortcuts.bat again"
     if platform == "darwin":
         return "start SHOBS-SCHED again with Start SHOBS-SCHED.command (it installs what is missing)"
-    return "start SHOBS-SCHED again with bash start_linux.sh (it installs what is missing)"
+    return "start SHOBS-SCHED again with ./run_linux.sh (it installs what is missing)"
 
 
 def tk_fix_hint(platform: str | None = None) -> str:

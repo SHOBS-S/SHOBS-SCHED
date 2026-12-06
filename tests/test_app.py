@@ -872,9 +872,14 @@ class TestAppWithFakes(Base):
         bl[0].locked = True
         nd.blocks = [x.to_dict() for x in bl]
         page.set_night(0, nd)
-        app.auto_answers = [False]                     # "locked blocks on past nights": cancel
+        app.auto_answers = [None]                      # 1.5.0: "blocks on past nights never marked": Cancel
         page.rereview()
         self.assertFalse(page.busy)
+        app.auto_answers = ["first"]                   # "Mark them now": the first such night, its block selected
+        page.rereview()
+        self.assertFalse(page.busy)
+        self.assertEqual(page.nb.index("current"), 0)
+        self.assertIsNotNone(page.tabs[0].selected())
         self.assertEqual(app.schedule.nights[0]["date"], (tonight - timedelta(days=2)).isoformat())
         page.rereview()                                 # testing: confirmed
         self.pump()

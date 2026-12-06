@@ -88,7 +88,7 @@ def s1_environment():
         elif sys.platform == "darwin":
             fix = "start SHOBS-SCHED again with Start SHOBS-SCHED.command"
         else:
-            fix = "start SHOBS-SCHED again with bash start_linux.sh"
+            fix = "start SHOBS-SCHED again with ./run_linux.sh"
         ok, ver = False, f"does not load ({exc}); {fix}"
     check(f"matplotlib {ver} (the night plot)", ok)
     import tkinter
@@ -261,7 +261,7 @@ def s5_window():
                        capture_output=True, text=True, timeout=600)
     for line in (p.stdout + p.stderr).strip().splitlines()[-12:]:
         say("        " + line)
-    check("window: all pages, a build, the CSV", p.returncode == 0)
+    check("window: all pages, a build, the CSV, a mark and History", p.returncode == 0)
 
 
 def s6_live():
@@ -339,6 +339,33 @@ def s4c_bounds():
           and shobs_update.note_text("SHOBS-SCHED", "9.9.9", hl).endswith("— click for details"))
 
 
+def s4d_history():
+    """1.5.0 (#8): the History page's Replaced rule and summary, and reading a block's actuals from frames."""
+    import actuals
+    import history
+    import shobs_data_link
+    from models import Schedule
+    recs = [{"date": "2026-11-08", "target_id": "a", "name": "HD 219134", "status": "done", "minutes": 300.0},
+            {"date": "2026-11-08", "target_id": "b", "name": "MW Cam", "status": "planned", "minutes": 60.0}]
+    rows = history.collect(Schedule(history=recs), "2026-12-06")
+    sm = history.summary(rows)
+    check("History: a never-marked block on a Done night is Replaced, not counted",
+          [r.word for r in rows] == ["Done", "Replaced"] and sm["not_marked"] == 0 and sm["clear"] == 1)
+    d = os.path.join(TMP, "lights")
+    os.makedirs(d, exist_ok=True)
+    cards = ["SIMPLE  =                    T", "BITPIX  =                   16", "NAXIS   =                    0",
+             "IMAGETYP= 'Light'", "OBJECT  = 'HD 219134'", "EXPTIME =                 30.0",
+             "DATE-OBS= '2026-12-05T01:14:00'", "END"]
+    data = "".join(c.ljust(80) for c in cards).encode("ascii")
+    with open(os.path.join(d, "Light_001.fit"), "wb") as fh:
+        fh.write(data + b" " * (-len(data) % 2880))
+    res = actuals.read_actuals(d, ["HD 219134 b"])
+    check("a block's actuals read from its frames' headers (OBJECT, DATE-OBS, EXPTIME)",
+          res["frames"] == 1 and res["exposure_s"] == 30.0, actuals.words(res, "HD 219134 b"))
+    check(f"shared SHOBS-DATA link {shobs_data_link.SHOBS_DATA_LINK_VERSION} (night_lights)",
+          shobs_data_link.SHOBS_DATA_LINK_VERSION == "1.1.0" and hasattr(shobs_data_link, "night_lights"))
+
+
 def main() -> int:
     import settings
     say(f"SHOBS-SCHED self-test, version {settings.APP_VERSION}, {time.strftime('%Y-%m-%d %H:%M')}")
@@ -349,6 +376,7 @@ def main() -> int:
     section("4. Weather and export", s4_weather_export)
     section("4b. Exposure by S/N", s4b_snr)
     section("4c. Exposure bounds and the new-version check (1.4.1)", s4c_bounds)
+    section("4d. History and what happened (1.5.0)", s4d_history)
     section("5. Window", s5_window)
     section("6. Live services (information only)", s6_live)
     say("")
@@ -363,8 +391,24 @@ def main() -> int:
         except OSError:
             pass
     shutil.rmtree(TMP, ignore_errors=True)
-    return 0 if not FAILS else 1
+    # 1.5.0: the exit codes the launchers read (as SHOBS-P's): 0 passed, 10 checks failed, 11 crashed
+    return 0 if not FAILS else 10
+
+
+def run() -> int:
+    try:
+        return main()
+    except Exception:
+        import traceback
+        text = OUT.getvalue() + "\nCRASHED:\n" + traceback.format_exc()
+        print("CRASHED:\n" + traceback.format_exc())
+        try:
+            with open(os.path.join(HERE, "selftest_log.txt"), "w", encoding="utf-8") as fh:
+                fh.write(text)
+        except OSError:
+            pass
+        return 11
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
