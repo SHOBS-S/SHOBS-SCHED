@@ -118,6 +118,13 @@ class Replaced(unittest.TestCase):
         self.assertEqual(by["BL Cam"].word, H.NOT_MARKED)          # later the same night: not replaced
         self.assertEqual(H.cells(by["MW Cam"], TZ)["actual"], "not counted")
 
+    def test_replaced_by_recorded_times(self):
+        t0 = jd(2026, 11, 9, 1, 0)
+        done = self.rec("HD 219134", "done", t0 + 0.3, t0 + 0.4)
+        done.update(actual_start=t0 + 0.01, actual_end=t0 + 0.05)          # observed early, in MW Cam's slot
+        sch = Schedule(history=[done, self.rec("MW Cam", "planned", t0, t0 + 0.1)])
+        self.assertEqual({r.name: r.word for r in H.collect(sch, "2026-12-06")}["MW Cam"], H.REPLACED)
+
     def test_old_records_same_night(self):
         """John's 8 Nov night: HD 219134 Done; GSC 03308-00462 and MW Cam never marked (records from before 1.5.0,
         no times): both Replaced, not counted anywhere."""
@@ -224,6 +231,34 @@ class Actuals(unittest.TestCase):
         self.assertTrue(w.startswith("✔ 6 frames of HD 219134 b read (2 other frames skipped; 1 could not be read"))
         self.assertNotIn("⚠", w)
 
+    def test_night_window_and_edge_headers(self):
+        """Fable review 1.5.0: only the block's night counts; a missing EXPTIME never breaks the sort; DATE-OBS with
+        an offset, a date with TIME-OBS, a leap second; RA/DEC as text; a twilight flat is not a light."""
+        d = self.tmp
+        fits(os.path.join(d, "a.fit"), IMAGETYP="Light", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-05T01:00:00+00:00")
+        fits(os.path.join(d, "b.fit"), IMAGETYP="Light", OBJECT="HD 219134", DATE_OBS="2026-12-05T01:00:00")
+        fits(os.path.join(d, "c.fit"), IMAGETYP="Light", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-05", TIME_OBS="02:00:00")
+        fits(os.path.join(d, "d.fit"), IMAGETYP="Light", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-04T20:00:00-05:00")                            # = 01:00 UTC on the 5th
+        fits(os.path.join(d, "e.fit"), IMAGETYP="Light", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-05T02:59:60")                                  # leap second = 03:00:00
+        fits(os.path.join(d, "f.fit"), IMAGETYP="Light", OBJECT="other", EXPTIME=30.0, RA="23 13 16.9",
+             DEC="+57 10 06", DATE_OBS="2026-12-05T01:30:00")                # RA as text = hours
+        fits(os.path.join(d, "g.fit"), IMAGETYP="Twilight Flat", OBJECT="HD 219134", EXPTIME=1.0,
+             DATE_OBS="2026-12-05T11:00:00")
+        fits(os.path.join(d, "h.fit"), IMAGETYP="Light", OBJECT="HD 219134", EXPTIME=30.0,
+             DATE_OBS="2026-12-02T01:00:00")                                  # another night
+        night = (sky.local_noon_jd(date(2026, 12, 4), TZ), sky.local_noon_jd(date(2026, 12, 5), TZ))
+        res = actuals.read_actuals(d, ["HD 219134"], 348.3206, 57.1685, night=night)
+        self.assertEqual((res["frames"], res["other_nights"], res["skipped"], res["undated"]), (6, 1, 1, 0))
+        self.assertAlmostEqual(res["start"], jd(2026, 12, 5, 1, 0), places=6)
+        self.assertAlmostEqual(res["end"], jd(2026, 12, 5, 3, 0, 30), places=6)
+        self.assertIn("1 frame of other nights skipped", actuals.words(res, "HD 219134"))
+        self.assertEqual(actuals.read_actuals(d, ["HD 219134"], night=night)["frames"], 5)   # no position: by name
+        self.assertAlmostEqual(actuals._pointing({"RA": "348.32", "DEC": "57.17"})[0], 348.32)
+
     def test_none_of_ours(self):
         fits(os.path.join(self.tmp, "a.fit"), IMAGETYP="Light", OBJECT="BL Cam", EXPTIME=10.0,
              DATE_OBS="2026-12-05T03:00:00")
@@ -322,15 +357,61 @@ class Window(Base):
         self.assertIn("3 other frames skipped", w.read_var.get())
         w.vars["frames"].set("39")                                  # typed over: a typed record
         self.assertEqual(w.values()["actual_source"], "form")
+        for bad in ("12.7", "inf", "1e400", "-3"):
+            w.vars["frames"].set(bad)
+            self.assertIsNone(w.values(), bad)
+            self.assertTrue(w.msg_var.get().startswith("✖ Exposure is a number"), bad)
+        for k, v in w.planned.items():                              # typed back to the plan: as planned
+            w.vars[k].set(v)
+        self.assertEqual(w.values()["actual_source"], "")
         w.vars["end"].set("bad")
         self.assertIsNone(w.values())
         self.assertTrue(w.msg_var.get().startswith("✖"))
         w.close()
+        # re-opened on a saved frames mark: Save unchanged keeps the frames' record (to the second) and its folder
+        fb = Block.from_dict(dict(b.to_dict(), status="done", actual_start=b.start + 0.0011,
+                                  actual_end=b.end - 0.0011, actual_exposure_s=30.0, actual_frames=40,
+                                  actual_source="frames", actual_lights=self.tmp))
+        r = self.sa.MarkWindow(app, night, fb, "done", modal=False)
+        self.assertEqual(r.folder_var.get(), self.tmp)
+        got = r.values()
+        self.assertEqual((got["actual_source"], got["lights"], got["actual_start"]),
+                         ("frames", self.tmp, b.start + 0.0011))
+        r.close()
         c = self.sa.MarkWindow(app, night, b, "clouded", modal=False)
         c.note_var.set("  thick   cloud ")
         self.assertEqual(c.values()["note"], "thick cloud")
         self.assertIsNone(c.values()["actual_start"])
         c.close()
+
+    def test_read_frames_button_for_real(self):
+        """Fable review 1.5.0 (blocker): Read frames through the app's job runner, the dialog's busy bar, the
+        night filter; then the window closed while a read runs."""
+        self.golden_home()
+        app = self.open()
+        page = self.build(date(2026, 10, 20))
+        night = page.night(0)
+        b = night.blocks_obj()[0]
+        folder = os.path.join(self.tmp, "lights")
+        os.makedirs(folder)
+        for k in range(3):
+            t = sky.to_utc(b.start + k * 60 / 86400)
+            fits(os.path.join(folder, f"L{k}.fit"), IMAGETYP="Light", OBJECT=b.name, EXPTIME=30.0,
+                 DATE_OBS=t.strftime("%Y-%m-%dT%H:%M:%S"))
+        fits(os.path.join(folder, "old.fit"), IMAGETYP="Light", OBJECT=b.name, EXPTIME=30.0,
+             DATE_OBS=sky.to_utc(b.start - 3).strftime("%Y-%m-%dT%H:%M:%S"))
+        w = self.sa.MarkWindow(app, night, b, "done", self.app.targets_by_id().get(b.target_id), modal=False)
+        w.folder_var.set(folder)
+        w.read_frames()
+        self.assertTrue(app.jobs.wait(60))
+        self.assertTrue(w.read_btn.instate(["!disabled"]))
+        self.assertIn("✔ 3 frames of", w.read_var.get())
+        self.assertIn("1 frame of other nights skipped", w.read_var.get())
+        self.assertEqual(w.values()["actual_frames"], 3)
+        w.read_frames()
+        w.close()                                                   # closed mid-read: nothing breaks
+        self.assertTrue(app.jobs.wait(60))
+        self.assertEqual(app.jobs.active, 0)
 
     def test_rereview_asks_about_every_unmarked_block(self):
         self.golden_home()

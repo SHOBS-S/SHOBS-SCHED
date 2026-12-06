@@ -390,8 +390,8 @@ class Jobs:
         if bar is None:
             bar = getattr(self.root, "busy_bar", None)
         tok = bar.begin(label + "…") if bar is not None else None
-        if indicator is not None:
-            indicator.start()
+        if indicator is not None and hasattr(indicator, "start"):
+            indicator.start()           # (any widget may be passed just to name the window whose busy bar shows)
 
         def progress(i, n, stage: str = ""):
             # stage names the step when a job counts in several passes ("Finding suggested transits: the best with
@@ -438,11 +438,11 @@ class Jobs:
                 try:
                     if done is not None:
                         done(res, exc)
-                    elif ind is not None:
+                    elif ind is not None and hasattr(ind, "finish"):
                         ind.finish(f"✖ {exc}" if exc else "✔ Done")
                 except Exception as e2:
                     settings.log(f"after {label}: {e2!r}\n{traceback.format_exc()}")
-                    if ind is not None:
+                    if ind is not None and hasattr(ind, "finish"):
                         ind.finish(f"✖ {e2}")
         except queue.Empty:
             pass
@@ -5527,9 +5527,16 @@ def _num_or_none(text: str, kind=float):
     t = str(text or "").strip()
     if not t:
         return None
-    x = kind(float(t)) if kind is int else float(t)
+    try:
+        x = float(t)
+    except OverflowError:
+        raise ValueError from None
     if not math.isfinite(x) or x < 0:
         raise ValueError
+    if kind is int:
+        if x != int(x):
+            raise ValueError                   # "a whole number": 12.7 frames is a typing slip, not 12
+        return int(x)
     return x
 
 
@@ -5600,7 +5607,6 @@ class MarkWindow:
                 self.vars[key] = tk.StringVar(value=val)
                 ttk.Entry(body, textvariable=self.vars[key], width=10).grid(row=row, column=col + 1, sticky="w",
                                                                             padx=px(app, 6), pady=px(app, 2))
-            self.source = block.actual_source or ""
             r += 2
             ttk.Label(body, text="Planned " + span_text(block.start, block.end, self.tz)
                       + (f", {_fmt_num(block.exposure_s)} s" if block.exposure_s else "")
@@ -5665,8 +5671,13 @@ class MarkWindow:
         self.read_btn.state(["disabled"])
         self.read_var.set("")
 
+        d = date.fromisoformat(self.night.date)
+        window = (sky.local_noon_jd(d, self.tz), sky.local_noon_jd(d + timedelta(days=1), self.tz))
+
         def work(progress):
-            return ac.read_actuals(folder, names, ra, dec, progress=progress, cancel=self.cancel)
+            # only this night's frames (noon to noon on the site's clock): a folder of several nights, or last
+            # week's folder, never fills in another night's times
+            return ac.read_actuals(folder, names, ra, dec, progress=progress, cancel=self.cancel, night=window)
 
         def done(res, exc):
             if self.cancel.is_set():
@@ -5693,7 +5704,6 @@ class MarkWindow:
         self.vars["end"].set(sky.hhmm(res["end"], self.tz))
         self.vars["exposure"].set(_fmt_num(res.get("exposure_s")))
         self.vars["frames"].set(str(res["frames"]))
-        self.source = "frames"
         self.app.settings["last_lights"] = res.get("folder") or self.folder_var.get().strip()
         settings.save_settings(self.app.settings)
 
@@ -5709,8 +5719,19 @@ class MarkWindow:
         if not self.full:
             return out
         typed = {k: v.get().strip() for k, v in self.vars.items()}
-        if typed == self.planned and self.source != "frames":
-            return out                          # as planned: nothing recorded
+        frames_rec = self._frames_record()     # what Read frames (or the saved frames mark) put in the boxes
+        shown = None
+        if frames_rec is not None:
+            shown = {"start": sky.hhmm(frames_rec["start"], self.tz), "end": sky.hhmm(frames_rec["end"], self.tz),
+                     "exposure": _fmt_num(frames_rec.get("exposure_s")), "frames": _fmt_num(frames_rec["frames"])}
+        if typed == shown:
+            # the frames' record as read, to the second (the boxes show minutes)
+            out.update(actual_start=frames_rec["start"], actual_end=frames_rec["end"],
+                       actual_exposure_s=frames_rec.get("exposure_s"), actual_frames=frames_rec["frames"],
+                       actual_source="frames", lights=frames_rec.get("folder") or "")
+            return out
+        if typed == self.planned:
+            return out                          # as planned: nothing recorded (also after a read, typed back)
         try:
             sh, sm = parse_hhmm(typed["start"])
             eh, em = parse_hhmm(typed["end"])
@@ -5725,30 +5746,22 @@ class MarkWindow:
             return None
         d = date.fromisoformat(self.night.date)
         a, b = night_clock_jd(d, sh, sm, self.tz), night_clock_jd(d, eh, em, self.tz)
-        if self.read and self.source == "frames":
-            # the frames' own times to the second (the boxes show minutes): kept when the boxes weren't changed
-            if sky.hhmm(self.read["start"], self.tz) == typed["start"]:
-                a = self.read["start"]
-            if sky.hhmm(self.read["end"], self.tz) == typed["end"]:
-                b = self.read["end"]
         if b <= a:
             self._say("✖ The end must come after the start.")
             return None
-        if self.read is None and self.source == "frames":
-            # re-opened, nothing re-read: still the frames' record when the boxes still show it
-            bb = self.b
-            if (sky.hhmm(bb.actual_start, self.tz) == typed["start"] and sky.hhmm(bb.actual_end, self.tz) == typed["end"]
-                    and frames == bb.actual_frames and _fmt_num(exp) == _fmt_num(bb.actual_exposure_s)):
-                out.update(actual_start=bb.actual_start, actual_end=bb.actual_end, actual_exposure_s=exp,
-                           actual_frames=frames, actual_source="frames", lights=bb.actual_lights or "")
-                return out
-        same_read = (self.read is not None and self.source == "frames" and a == self.read["start"]
-                     and b == self.read["end"] and frames == self.read["frames"]
-                     and _fmt_num(exp) == _fmt_num(self.read.get("exposure_s")))
-        out.update(actual_start=a, actual_end=b, actual_exposure_s=exp, actual_frames=frames,
-                   actual_source="frames" if same_read else "form",
-                   lights=(self.read or {}).get("folder", "") if same_read else "")
+        out.update(actual_start=a, actual_end=b, actual_exposure_s=exp, actual_frames=frames, actual_source="form")
         return out
+
+    def _frames_record(self):
+        """The values Read frames gave in this window, else the block's saved frames record, else None."""
+        if self.read and self.read.get("frames"):
+            return self.read
+        bb = self.b
+        if bb.actual_source == "frames" and bb.actual_start is not None and bb.actual_end is not None \
+                and bb.actual_frames:
+            return {"start": bb.actual_start, "end": bb.actual_end, "exposure_s": bb.actual_exposure_s,
+                    "frames": bb.actual_frames, "folder": bb.actual_lights or ""}
+        return None
 
     def save(self):
         got = self.values()

@@ -5,7 +5,8 @@ that are already past (before tonight), plus any block of a later night that is 
 before it rolled off). Times are on the site clock, as everywhere in SHOBS-SCHED.
 
 Status words: Done, Partial, Clouded out, Not marked, and Replaced: a never-marked block whose time overlaps a Done or
-Partial block on the same night (the plan changed on the night; it is greyed and not counted). Records from before
+Partial block on the same night, by that block's planned or recorded times (the plan changed on the night; it is
+greyed and not counted). Records from before
 1.5.0 have no times, so for them "the same night has a Done or Partial" is enough.
 
 Pure Python (no Tk): the page and the tests both use it."""
@@ -105,8 +106,14 @@ def collect(schedule: Schedule, tonight_iso: str) -> list[Row]:
             if r.status != "planned" or not kept:
                 continue
             for k in kept:
-                timed = None not in (r.start, r.end, k.start, k.end)
-                if not timed or (r.start < k.end and k.start < r.end):
+                if r.start is None or r.end is None or k.start is None or k.end is None:
+                    r.replaced = True          # a record from before 1.5.0: the same night is enough
+                    break
+                # the kept block's planned slot, and its recorded one when there is one (observed in A's place)
+                spans = [(k.start, k.end)]
+                if k.recorded():
+                    spans.append((k.actual_start, k.actual_end))
+                if any(r.start < hi and lo < r.end for lo, hi in spans):
                     r.replaced = True
                     break
     for r in rows:

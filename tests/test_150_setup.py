@@ -45,6 +45,12 @@ class Installers(unittest.TestCase):
             self.assertIn("grep -m1 '^FAILED:'", text)
         self.assertIn('exec bash "$here/run_linux.sh" --selftest', read("run_selftest.sh"))
         self.assertFalse(os.path.exists(os.path.join(HERE, "start_linux.sh")))
+        modes = subprocess.run(["git", "-C", HERE, "ls-files", "-s", "run_linux.sh", "run_selftest.sh",
+                                "shobs_setup.sh", "Start SHOBS-SCHED.command", "Run self-test.command"],
+                               capture_output=True, text=True).stdout.split("\n")
+        if any(modes):                                   # (a git checkout: the zip copies these modes)
+            for line in filter(None, modes):
+                self.assertTrue(line.startswith("100755"), line)
         for name in ("shobs_setup.sh", "run_linux.sh", "run_selftest.sh", "Start SHOBS-SCHED.command",
                      "Run self-test.command"):
             self.assertNotIn("\r", read(name), name)

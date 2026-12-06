@@ -353,8 +353,8 @@ What each mark means for the planner:
 
 ### What really happened (new in 1.5.0)
 
-**Done** and **Partial** open a window titled with the mark and the block, for example *Done: HD 219134, night of Fri
-04 Dec*. It holds:
+**Done** and **Partial** open a window titled with the mark and the block (*Done: HD 219134*); its first line adds the
+night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
 
 - **Lights folder**, with **Browse…** and **Read frames**. When SHOBS-DATA is installed, SHOBS-SCHED fills in the
   night's folder from SHOBS-DATA's library (for example `W:\Exoplanet\HD 219134\4Dec26\Lights`) and says *Found in
@@ -367,13 +367,16 @@ What each mark means for the planner:
   read (14 other frames skipped).*, and the four boxes below are filled from the frames: the first frame's start, the
   last frame's end, the most common exposure and the number of frames. Darks, flats and biases in the folder are
   skipped. When no frame is the target's: *No frames of HD 219134 found in this folder. Pick another folder, or type
-  the values.* The busy bar in the window's lower left shows the count while it reads.
+  the values.* Only frames taken on this night count (noon to noon on the site's clock): frames of the target from
+  other nights in the same folder are left out and counted (*… 212 frames of other nights skipped*), so last week's
+  folder or a folder of several nights never fills in the wrong times. The busy bar in the window's lower left shows
+  the count while it reads.
 - **Start**, **End** (`HH:MM`, site clock), **Exposure (s)** and **Frames**. They start with the planned values (the
   gray line under them repeats the plan). You can type over any of them.
 - **Note**: one line of your own, for example *autofocus late* or *cirrus after 23:30*.
 
 **Save** with the planned values left as they are means "as planned": nothing extra is recorded, and the History page
-says *as planned*. Values read from the frames, or typed, are recorded with the mark; the line under the table then
+says *as planned*. Typing the planned values back after a read also means "as planned". Values read from the frames, or typed, are recorded with the mark; the line under the table then
 says, for example, *Recorded: 20:14–02:22, 30 s × 612 (from the frames).* and *Your note: autofocus late*.
 
 **Clouded out** opens a smaller window with only the **Note**. A note is optional: press Enter to save without one.
@@ -425,8 +428,8 @@ the nights still in the schedule that are already past, and any block already ma
 | **Note** | Your note. |
 
 **Replaced.** On a busy night the plan sometimes changes at the telescope: you observe another target in a block's
-place and mark only that one. A block that was never marked and overlaps a Done or Partial block of the same night is
-shown grayed as *Replaced*, with *not counted* under Actual, and it counts nowhere in the summary. Records from before
+place and mark only that one. A block that was never marked and overlaps a Done or Partial block of the same night
+(by that block's planned times, or by its recorded times when it has some) is shown grayed as *Replaced*, with *not counted* under Actual, and it counts nowhere in the summary. Records from before
 1.5.0 kept no times, so for them "the same night has a Done or Partial block" is enough.
 
 **Sort by** **Night (newest first)**, the default, or **Target (A–Z)** (each target's nights newest first). Clicking a

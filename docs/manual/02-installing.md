@@ -68,8 +68,9 @@ If you ever move the SHOBS-SCHED folder, run **Create shortcuts.bat** again so t
    part of the test.
 3. The test's own last line reads `ALL PASSED`, and the window then ends with `✔ Self-test passed.` and where the
    log is. If a check failed, it ends with `✖ Self-test: N checks failed` instead (the `FAILED` line above it names
-   them); if the test itself crashed, with `✖ The self-test itself crashed (see CRASHED above)`; if setup failed, with
-   `✖ The self-test could not run` (the lines above say why).
+   them); if the test itself crashed, with `✖ The self-test itself crashed (see CRASHED above)`. If setup failed,
+   the test never runs: the window ends with setup's own ✖ line (as for **Create shortcuts.bat**, above) and
+   `Leave this window open and copy the message above.`
 
 The test changes none of your settings, targets or schedule: it works in a temporary folder that it deletes at the
 end. It checks, in seven sections: your Python and its packages (Matplotlib and time zones included); the sky

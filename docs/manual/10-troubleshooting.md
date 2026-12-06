@@ -22,8 +22,8 @@ temporary folder and deletes it at the end.
 3. Wait for it to finish (usually under a minute).
 4. Read the last lines. The test's own last line should be `ALL PASSED`, and the window then says `✔ Self-test
    passed.` and where the log is. `✖ Self-test: N checks failed` means some checks failed (the `FAILED` line names
-   them); `✖ The self-test itself crashed` and `✖ The self-test could not run` mean it did not get to the end (the
-   lines above say why). Send the log either way.
+   them); `✖ The self-test itself crashed` means it did not get to the end; when setup failed, the test never ran
+   (below). The lines above say why. Send the log either way.
 
 The sections:
 
@@ -55,8 +55,9 @@ The sections:
 Each check is `PASS` or `FAIL`. If the end says `FAILED: N check(s): …`, the lines marked `FAIL` say which.
 
 **The log** goes to `selftest_log.txt` in the program folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your
-Downloads folder. Attach it to any problem report. When it ends `✖ The self-test could not run (setup failed, …)`,
-no Python could be set up, so the test never ran and there is no log: copy the message above it instead.
+Downloads folder. Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
+window open and copy the message above.*; on a Mac or Linux: `✖ The self-test could not run (setup failed, see the
+lines above).`), the test never ran and there is no log: copy the message instead.
 
 ## The program's log
 

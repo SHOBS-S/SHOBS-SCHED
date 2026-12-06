@@ -27,7 +27,7 @@ You see it while SHOBS-SCHED is:
 | Checking transit ephemerides (at startup, and when you tick or keep a transit) | *Checking transit ephemerides at the NASA Exoplanet Archive…* |
 | Drawing the night plots for the printed card | *Drawing the night plots for the plan card… 3 of 7* |
 | Checking comparison stars (Edit dialog, **Check comps**) | *Asking APASS (VizieR) for comparison stars…* (in the dialog's own busy bar) |
-| Reading a night's frames (mark window, **Read frames**; 1.5.0) | *Reading the frames' headers… 250 of 612* (in the window's own busy bar) |
+| Reading a night's frames (mark window, **Read frames**; 1.5.0) | *Reading the frames' headers… 251 of 612* (in the window's own busy bar) |
 
 Some things to know:
 
