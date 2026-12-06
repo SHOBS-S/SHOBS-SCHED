@@ -171,6 +171,10 @@ def setup(root) -> ttk.Style:
     st.configure("StepOn.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE, foreground="#ffffff",
                  font=font(10, "bold"), borderwidth=0)
     st.map("StepOn.TButton", background=[("active", STEP_ACTIVE)])
+    # the same "on" look without the bold: for the long Credits and sources button, so it never widens the sidebar
+    st.configure("StepOnPlain.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE,
+                 foreground="#ffffff", borderwidth=0)
+    st.map("StepOnPlain.TButton", background=[("active", STEP_ACTIVE)])
     for key, m in MODE_COLORS.items():
         st.configure(f"Mode{key}.TLabel", background=m["light"], foreground="#ffffff", font=font(9, "bold"),
                      padding=(s(8), s(2)))

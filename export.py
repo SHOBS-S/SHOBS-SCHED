@@ -15,7 +15,7 @@ import unicodedata
 from datetime import date, timedelta
 
 import sky
-from models import STATUS_LABELS, TYPE_NAMES, Block, NightPlan, Site, Target, block_type_code
+from models import STATUS_LABELS, TYPE_NAMES, Block, NightPlan, Site, Target, block_type_code, join_notes
 
 TABLE_COLUMNS = ("Time", "Target", "RA / Dec (J2000)", "Alt", "Meridian", "Exposure", "Frames", "Notes")
 TABLE_KEYS = ("time", "target", "radec", "alt", "meridian", "exposure", "frames", "notes")
@@ -148,7 +148,7 @@ def table_rows(night, site: Site, targets_by_id: dict | None = None) -> list[dic
             "meridian": _hhmm(b.meridian, tz),
             "exposure": exposure_text(b),
             "frames": fmt_frames(b.frames, b.frames_in_transit if b.kind == "transit" else None),
-            "notes": "; ".join(notes + cautions),
+            "notes": join_notes(notes + cautions),
             "alt_x": _alt_best(b),
             "start": b.start, "end": b.end, "mode_code": block_type_code(b), "kind": b.kind, "status": b.status,
             "status_label": STATUS_LABELS.get(b.status, b.status), "locked": b.locked,

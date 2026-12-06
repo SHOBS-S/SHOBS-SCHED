@@ -19,7 +19,7 @@ This chapter covers:
 - **Find suggested transits…** and **Find suggested variables…**,
 - ephemeris precision, and how SHOBS-SCHED upgrades it for you.
 
-![The Targets page: Add a target and the Nights row at the top; the Campaigns box with HD 219134 (next blackout Fri 13 Nov) and V0523 Cas (its Type and Period), the Transits box with LP 714-47 b (Marginal?), WASP-12 b, HAT-P-32 b (ticked and selected) and TOI-7303.01 and their Verdict column, and the Variables box with U Peg ticked and suggestions under it; the details line with the exposure and the verdict, and the Edit…, Remove, Keep and Find buttons at the bottom](img/05-targets-page.png)
+![The Targets page: Add a target and the Nights row at the top; the Campaigns box with HD 219134 (its Type CST from VSX, next blackout Mon 07 Dec) and V0523 Cas (its Type and Period), the Transits box with TOI-7303.01, WASP-12 b, HAT-P-32 b (ticked and selected; none in the next 7 nights) and LP 714-47 b (Marginal?) and their Verdict column, and the Variables box with its suggestions; the details line with the exposure and the verdict, and the Edit…, Remove, Keep and Find buttons at the bottom](img/05-targets-page.png)
 
 ## The three boxes
 

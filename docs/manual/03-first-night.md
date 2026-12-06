@@ -56,7 +56,7 @@ times; for a variable, its next timed minimum or maximum, or *any time* for a st
 transit marked *(partial)* is only partly in the dark; if a transit shows *none in the next 7 nights*, no part of any
 transit is in the dark this week. Pick another planet, or try **Find suggested transits…** (chapter 5).
 
-![The Targets page with WASP-12 b in Transits (next transit Sat 14 Nov, its Verdict, ✔ NEA (most precise)) and DY Peg in Variables (any time, its Verdict), both ticked, and "✔ Added DY Peg (VSX)." beside Add](img/03-targets-two.png)
+![The Targets page with WASP-12 b in Transits (next transit Mon 07 Dec, its Verdict, ✔ NEA (most precise)) and DY Peg in Variables (any time, its Verdict), both ticked, and "✔ Added DY Peg (VSX)." beside Add](img/03-targets-two.png)
 
 ## Step 3: Build the schedule
 
@@ -85,11 +85,11 @@ or no dark time. A target that didn't fit, or a cloudy forecast, is listed on th
 
 Click a row (or a block on the plot) to pick it out. Read the notes. Each block's notes start with its verdict, for
 example *Detectable? (S/N ~53, rough estimate): a 1.37 % dip against 1.1 ppt per 10-min bin, 18 bins in transit* for
-WASP-12 b, then its times: *Ingress 23:57, mid 01:27, egress 02:57 (±1 min)*. DY Peg's block starts just before
-its meridian, so its notes say *Start before the meridian and let it flip (~20:13). Pre-flip frames carry no weight
-in the night mean.*
+WASP-12 b, then its times: *Ingress 22:00, mid 23:30, egress 01:00 (±1 min)*. When a variable's block starts just
+before its meridian, its notes say so: *Start before the meridian and let it flip (~20:13). Pre-flip frames carry no
+weight in the night mean.*
 
-![The Sat 14 Nov tab: the night's line (Moon 30 %, up at dusk, sets 21:40; overcast all night), the weather strip, the night plot with the DY Peg block (20:01–22:01, its flip marked) and the WASP-12 b transit block (22:57–03:37) selected, and the nightly table under it, its notes led by each block's verdict](img/03-night-tab.png)
+![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; 50–100 % cloud until 06:00, dew from 01:00), the weather strip, the night plot with the DY Peg block (19:44–21:06) and the WASP-12 b transit block (21:09–02:00) selected, and the nightly table under it, its notes led by each block's verdict](img/03-night-tab.png)
 
 ## Step 4: Print the plan card
 

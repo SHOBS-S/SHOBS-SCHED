@@ -31,7 +31,7 @@ used.
    acknowledgements each source asks for, in its own words.
 4. To keep a copy, click **Save credits as text…**. It offers `SHOBS-SCHED_credits.txt` in your Downloads folder.
 
-![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design (with SHOBS-FLUX), libraries and methods, and the Save credits as text… and Back buttons](img/09-credits-page.png)
+![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and the Save credits as text… and Back buttons](img/09-credits-page.png)
 
 The saved text starts with the same citation (*How to cite SHOBS-SCHED:*) before the list.
 

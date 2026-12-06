@@ -71,6 +71,9 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   tried in turn; on Linux `./run_linux.sh` and `./run_selftest.sh` replace `start_linux.sh`; the self-test says how
   it went. Also from part 1: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
   period on the Targets page, and an empty VizieR answer read as "no star".
+* **Small fixes**: Setup's *✔ Saved.* goes away as soon as a field is changed or a FITS frame is read (it no longer
+  sits beside *Press Save to keep these values.*); a block's notes no longer read *".;"* after a full sentence; opening
+  **Credits and sources** no longer widens the sidebar.
 
 ## New in 1.4.1
 

@@ -762,3 +762,32 @@ class TestSetupReviewRound3(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAVE_TK, "needs Tk")
+class TestSavedNoteGoesStale(Base):
+    """1.5.0 reshoot nit: "✔ Saved." stayed beside Save after a FITS frame was read (or a field typed), next to
+    "Press Save to keep these values." It now goes as soon as the form differs from what was saved."""
+
+    def test_saved_note_clears_after_fits_read_and_typing(self):
+        app = self.open()
+        setup = app.pages[0]
+        setup.vars["site.name"].set("Example Observatory")
+        setup.vars["site.lat"].set("40")
+        setup.vars["site.lon"].set("-100")
+        setup.vars["site.tz"].set("America/Chicago")
+        self.assertTrue(setup.save(), setup.msg_var.get())
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "✔ Saved.")
+        setup.read_fits(ASI)
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "", "a FITS frame read waits for Save: no stale ✔ Saved.")
+        self.assertTrue(setup.save(), setup.msg_var.get())
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "✔ Saved.")
+        setup.vars["site.name"].set("Example Observatory 2")
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "", "a typed change waits for Save")
+        setup.vars["site.name"].set("Example Observatory")     # typed back: matches what was saved again
+        self.pump()
+        self.assertEqual(setup.msg_var.get(), "", "the note does not come back by itself")

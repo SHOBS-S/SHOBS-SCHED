@@ -44,6 +44,18 @@ BLOCK_STATUS = ("planned", "done", "partial", "clouded")
 STATUS_LABELS = {"planned": "Planned", "done": "Done", "partial": "Partial", "clouded": "Clouded out"}
 
 
+def join_notes(parts) -> str:
+    """A block's notes on one line, "; " between them. A note that is a full sentence (ends with ".") loses that
+    full stop there, so the line never reads ".;" (1.5.0 reshoot nit); the last note keeps its own ending."""
+    items = [str(p).strip() for p in (parts or []) if p is not None and str(p).strip()]
+    out = []
+    for k, t in enumerate(items):
+        if k < len(items) - 1 and t.endswith(".") and not t.endswith(".."):
+            t = t[:-1]
+        out.append(t)
+    return "; ".join(out)
+
+
 def _new_id() -> str:
     return uuid.uuid4().hex[:12]
 

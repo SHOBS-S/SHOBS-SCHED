@@ -523,3 +523,20 @@ class TestLabelsAndPlots(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestJoinNotes(unittest.TestCase):
+    """1.5.0 reshoot nit: "…carry no weight in the night mean.; Goal: 3 nights a week" in the nightly table, the
+    notes line, the plan card and the CSV. Notes join with "; " and a sentence's own full stop goes there."""
+
+    def test_no_full_stop_before_semicolon(self):
+        from models import join_notes
+        flip = "Start before the meridian and let it flip (~19:15). Pre-flip frames carry no weight in the night mean."
+        self.assertEqual(join_notes([flip, "Goal: 3 nights a week", "defocus"]),
+                         "Start before the meridian and let it flip (~19:15). Pre-flip frames carry no weight in the "
+                         "night mean; Goal: 3 nights a week; defocus")
+        self.assertNotIn(".;", join_notes([flip, "Goal: 3 nights a week"]))
+        self.assertTrue(join_notes(["a", flip]).endswith("night mean."), "the last note keeps its full stop")
+        self.assertEqual(join_notes(["Wait…", "x"]), "Wait…; x")
+        self.assertEqual(join_notes(["", None, "  ", "only"]), "only")
+        self.assertEqual(join_notes([]), "")

@@ -46,7 +46,7 @@ if APP_DIR not in sys.path:
 import settings  # noqa: E402
 import sky  # noqa: E402
 import style  # noqa: E402
-from models import (PRIORITIES, STATUS_LABELS, Block, NightPlan, Optics, Planet,  # noqa: E402
+from models import (PRIORITIES, STATUS_LABELS, join_notes, Block, NightPlan, Optics, Planet,  # noqa: E402
                     Schedule, Site, Target, TYPE_NAMES, ACTUAL_FIELDS, block_type_code, clear_actuals,
                     serious_night,
                     type_name)
@@ -1313,7 +1313,9 @@ class App(tk.Tk):
         self.subtitle_var.set(page.subtitle)
         for b in self.step_buttons:
             b.configure(style="Step.TButton")
-        self.credits_button.configure(style="StepOn.TButton" if which == "credits" else "Step.TButton")
+        # the "on" Credits button keeps its regular weight: in bold it is wider than the sidebar and widened it,
+        # shifting every page while Credits was open (1.5.0 reshoot nit); the color still marks it
+        self.credits_button.configure(style="StepOnPlain.TButton" if which == "credits" else "Step.TButton")
         self.history_button.configure(style="StepOn.TButton" if which == "history" else "Step.TButton")
         page.frame.tkraise()
         try:
@@ -1931,6 +1933,7 @@ class SetupPage:
 
     def _show_tags(self):
         self._tags_pending = False
+        self._unsaved_since_save()
         for key, tag in self.tags.items():
             try:
                 text = self.source_of(key)
@@ -2044,7 +2047,17 @@ class SetupPage:
         settings.log(f"FITS header read from {name}: " + (", ".join(changed) or "nothing changed")
                      + (f"; not in the frame: {', '.join(absent)}" if absent else ""))
         self._show_provenance()
+        self._unsaved_since_save()
         return vals
+
+    def _unsaved_since_save(self):
+        """A "✔ Saved." beside the Save button goes once the form no longer matches what was saved (a field typed,
+        a FITS frame read), so it never sits beside values that still need Save."""
+        try:
+            if self.msg_var.get().startswith("✔ Saved") and self.dirty_form():
+                set_msg(self.msg_var, self.msg, "")
+        except (AttributeError, tk.TclError):
+            pass
 
     def _units_changed(self):
         if getattr(self, "_loading", False):
@@ -6211,7 +6224,7 @@ class NightTab:
                 tags.append("done")
             notes = r["notes"]
             if b.cautions and not any(str(c).strip() in notes for c in b.cautions):
-                notes = "; ".join(str(c) for c in b.cautions) + ("; " + notes if notes else "")
+                notes = join_notes([str(c) for c in b.cautions] + [notes])
             tbl.insert("", tk.END, iid=str(i), tags=tuple(tags),
                        values=(r["time"], target, r["radec"], r["alt"], r["meridian"], r["exposure"],
                                r["frames"], notes))
@@ -6244,7 +6257,7 @@ class NightTab:
             self._grey(self.mark_btn, True)
             return
         _i, b = s
-        lines = [f"{b.name}: " + ("; ".join(str(n) for n in b.notes) if b.notes else "no notes")]
+        lines = [f"{b.name}: " + (join_notes(b.notes) if b.notes else "no notes")]
         lines += [str(c) if str(c).startswith("⚠") else f"⚠ {c}" for c in b.cautions]
         rec = recorded_words(b, self.app.site.tz)
         if rec:
@@ -6749,7 +6762,7 @@ def own_row(b: Block, site, targets_by_id: dict) -> dict:
         frames += f" (~{b.frames_in_transit} in transit)"
     return {"time": span_text(b.start, b.end, tz), "target": b.name, "radec": fmt_radec(ra, dec),
             "mode": TYPE_NAMES[block_type_code(b)], "mode_code": block_type_code(b), "alt": alt, "meridian": mer,
-            "exposure": exp, "frames": frames, "notes": "; ".join(str(n) for n in b.notes)}
+            "exposure": exp, "frames": frames, "notes": join_notes(b.notes)}
 
 
 # ---- 4 OBSPlan ------------------------------------------------------------------------------------------------------

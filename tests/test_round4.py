@@ -263,6 +263,17 @@ class TestRound4Page(Base):
         self.assertEqual(app.page_index, 1)
         self.assertEqual(app.title_var.get(), "Targets")
 
+    def test_sidebar_width_steady(self):
+        """1.5.0 reshoot nit: the bold "Credits and sources" widened the sidebar and shifted the page."""
+        self.golden_home()
+        app = self.open()
+        widths = []
+        for show in (lambda: app.show_page(1), app.show_credits, app.show_history, lambda: app.show_page(0)):
+            show()
+            app.update()
+            widths.append(app.side.winfo_width())
+        self.assertEqual(len(set(widths)), 1, widths)
+
     def test_transit_popup_cap_and_wheel(self):
         self.golden_home()
         app = self.open()

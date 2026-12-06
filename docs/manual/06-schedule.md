@@ -137,7 +137,7 @@ The Moon is given in the order the dark night meets it: whether it is up or down
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Sun 15 Nov, its tab marked ⚠): the night's line and a ⚠ dew line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip, TZ Aur and the WASP-12 b transit, the nightly table with its 20 s (S/N) and (est.) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Baseline trimmed (next to TZ Aur)" and "⚠ Meridian flip during the transit (23:05)", and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab.png)
+![A night tab (Mon 30 Nov (past), its tab marked ⚠): the night's line, the ⚠ dew line and the ⚠ "has passed: this tab is the record of that night" line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip at 22:06, the HD 219134 block (marked Done, ✓); the nightly table with its 1 s (est.) and 20 s (S/N) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Meridian flip during the transit (22:06)" and "⚠ Dew expected from 00:20", the Lock, Remove, Move to night… (grayed for a transit), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -282,7 +282,7 @@ While a build or rebuild runs, these buttons wait: *⚠ Wait for the build to fi
 
 Under the table are three boxes.
 
-![Another night (Sat 14 Nov): DY Peg and U Peg with their flips, the WASP-12 b transit selected, its notes ending "Ends 3 min past its meridian, inside your tracking margin; stop by 03:39 at the latest" and its caution "⚠ Baseline trimmed (next to U Peg)"; the Lock, Remove, Move to night… (grayed for a transit), Edit times… and Status row; and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab-lower.png)
+![The same night with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:52–19:52, 0.75 s × 210 (from the frames)." and "Your note: Defocused (+125 steps after autofocus)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
 
 **Flats and darks to shoot.** For example *Flats: one set at the night's camera angle; a meridian flip's 180° turn
 needs no new flats*, and *Darks to shoot: 0.75 s, 45 s, 60 s*. A defocused target adds *flats at the defocus position
@@ -375,11 +375,15 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
   gray line under them repeats the plan). You can type over any of them.
 - **Note**: one line of your own, for example *autofocus late* or *cirrus after 23:30*.
 
+![The Done: HD 219134 window for the night of Mon 16 Nov after Read frames: the Lights folder W:\Variables\HD219134\16Nov26\Lights with Browse… and Read frames, "✔ 210 frames of HD 219134 read.", Start 18:52, End 20:52, Exposure 0.75 s and Frames 210 filled from the frames, the gray line "Planned 21:10–23:10, 1 s × 1800. Save as it is = as planned.", a note, and Save and Cancel](img/06-mark-window.png)
+
 **Save** with the planned values left as they are means "as planned": nothing extra is recorded, and the History page
 says *as planned*. Typing the planned values back after a read also means "as planned". Values read from the frames, or typed, are recorded with the mark; the line under the table then
 says, for example, *Recorded: 20:14–02:22, 30 s × 612 (from the frames).* and *Your note: autofocus late*.
 
 **Clouded out** opens a smaller window with only the **Note**. A note is optional: press Enter to save without one.
+
+![The Clouded out: HD 219134 window for the night of Thu 19 Nov: only the Note box (here "Overcast until 04:00; no frames taken."), the gray line "A note is optional: Enter saves without one.", and Save and Cancel](img/06-mark-clouded.png)
 
 **Edit mark…** opens the same window again for a marked block, with what was saved.
 
@@ -441,6 +445,8 @@ again goes back to that order.
 58.0 h · Not marked 6* (and *Replaced 2 (not counted)* when there are any). Hours observed are Done and Partial
 blocks, by their recorded times where there are some, else as planned. Under it, each target's count (*HD 219134: 12
 Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*).
+
+![The History page, sorted by night (newest first): the summary (Nights planned 18 · Clear nights (a Done) 6 of 18 (33 %) · Hours observed 13.2 of 80.4 h · Not marked 30 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from 5 Dec back to 16 Nov with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, two grayed U Peg rows marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
 
 **Export CSV…** saves the rows as listed (in the order shown) as a CSV file for a spreadsheet: the night (ISO date),
 target, mode, status, planned start, end and minutes, actual start, end and minutes, exposure, frames, where the

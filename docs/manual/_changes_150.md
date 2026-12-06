@@ -28,7 +28,15 @@ Calls (John, 5 Dec 11:22 and 17:16): see the handoff and `SCHED 1.5.0 History bu
 | 12 | **Credits**: SHOBS-DATA added under Design and code (concept DOI 10.5281/zenodo.24841136) | ch 9 | (already in the 09-credits reshoot) |
 | 13 | **Self-test**: section 4d (History, actuals, link version); the window test marks a block and opens History | ch 2, ch 10 | — |
 
-## Reshoot list
+## Part 3: nits found in the reshoot session (6 Dec)
+
+| # | Change | Manual | Shots |
+|---|--------|--------|-------|
+| 14 | **Setup: "✔ Saved." goes stale.** It stayed beside Save after a FITS frame was read (beside "Press Save to keep these values.") or a field was typed. It now clears as soon as the form differs from what was saved (`_unsaved_since_save`, on the tag refresh after any edit and after Read from a FITS frame). Test: `tests/test_setup.py` TestSavedNoteGoesStale | — | `04-fits-summary.png` shows it gone |
+| 15 | **Notes joined as ".;"** ("…carry no weight in the night mean.; Goal: …") in the nightly table, the notes line under it, the plan card and its CSV. `models.join_notes`: "; " between notes, a note's own closing full stop dropped there (the last keeps it). Test: `tests/test_export.py` TestJoinNotes | — | `06-night-tab*.png` |
+| 16 | **Sidebar widened on Credits and sources** (its bold "on" style is wider than the sidebar), shifting every page while Credits was open. The Credits button's "on" look is now the color only (`StepOnPlain.TButton`); the steps and History keep bold. Test: `tests/test_round4.py` test_sidebar_width_steady | — | `09-credits-page.png` |
+
+## Reshoot list (done 6 Dec 2026: see `_shots.md`, 1.5.0)
 
 Every shot with the sidebar version line (now **Version 1.5.0**, and the sidebar now has the **History** button), plus:
 
