@@ -6,6 +6,7 @@ and the exports turn them into the site's local clock time (see sky.py)."""
 from __future__ import annotations
 
 import dataclasses
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -44,8 +45,9 @@ BLOCK_STATUS = ("planned", "done", "partial", "clouded")
 STATUS_LABELS = {"planned": "Planned", "done": "Done", "partial": "Partial", "clouded": "Clouded out"}
 
 
-# a note may end in one of these: its full stop is part of the word, so it stays (Fable re-check, 1.5.0)
-_ABBREV_ENDINGS = ("et al.", "e.g.", "i.e.", "etc.", "approx.", "vs.", "min.", "hr.", "hrs.", "sec.", "no.", "deg.")
+# a note may end in one of these: its full stop is part of the word, so it stays (Fable re-check, 1.5.0); a whole
+# word only ("RVs." or "parsec." are sentences, not "vs." or "sec.")
+_ABBREV_END = re.compile(r"(?:^|[\s(~\d,])(?:et al|e\.g|i\.e|etc|approx|vs|min|hrs?|sec|no|deg)\.$")
 
 
 def join_notes(parts) -> str:
@@ -66,7 +68,7 @@ def join_notes(parts) -> str:
         if k < len(items) - 1:
             t = t.rstrip(";, ")
             low = t.lower()
-            if t.endswith(".") and not t.endswith("..") and not any(low.endswith(a) for a in _ABBREV_ENDINGS):
+            if t.endswith(".") and not t.endswith("..") and not _ABBREV_END.search(low):
                 t = t[:-1]
         out.append(t)
     return "; ".join(out)

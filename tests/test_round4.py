@@ -291,6 +291,8 @@ class TestRound4Page(Base):
         st = ttk.Style()
         for name in ("Step.TButton", "StepOn.TButton", "StepOnPlain.TButton"):
             self.assertEqual(st.lookup(name, "background", ["pressed"]), st_.STEP_PRESSED, name)
+            # a real click is pressed AND active: pressed must still win
+            self.assertEqual(st.lookup(name, "background", ["pressed", "active"]), st_.STEP_PRESSED, name)
 
     def test_transit_popup_cap_and_wheel(self):
         self.golden_home()

@@ -556,3 +556,8 @@ class TestJoinNotesEdges(unittest.TestCase):
         self.assertEqual(join_notes(["Use a comp, e.g.", "x"]), "Use a comp, e.g.; x")
         self.assertEqual(join_notes(["Clouds?", "x"]), "Clouds?; x")
         self.assertEqual(join_notes(["Done!", "x"]), "Done!; x")
+        # round 2: a whole word only (no ".;" for words that merely end like an abbreviation)
+        for sentence in ("Check the RVs.", "About 1 parsec.", "Ask Juno.", "Tell the admin."):
+            self.assertEqual(join_notes([sentence, "x"]), sentence[:-1] + "; x")
+        self.assertEqual(join_notes(["Exposure 30 sec.", "x"]), "Exposure 30 sec.; x")
+        self.assertEqual(join_notes(["Run (~3 hr.)", "x"]), "Run (~3 hr.); x")
