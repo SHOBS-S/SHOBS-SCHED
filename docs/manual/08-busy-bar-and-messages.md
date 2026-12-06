@@ -27,6 +27,7 @@ You see it while SHOBS-SCHED is:
 | Checking transit ephemerides (at startup, and when you tick or keep a transit) | *Checking transit ephemerides at the NASA Exoplanet Archive…* |
 | Drawing the night plots for the printed card | *Drawing the night plots for the plan card… 3 of 7* |
 | Checking comparison stars (Edit dialog, **Check comps**) | *Asking APASS (VizieR) for comparison stars…* (in the dialog's own busy bar) |
+| Reading a night's frames (mark window, **Read frames**; 1.5.0) | *Reading the frames' headers… 250 of 612* (in the window's own busy bar) |
 
 Some things to know:
 
@@ -146,6 +147,12 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *✖ … overlaps … Unlock, remove or move that block first, or pick other times.* | **Edit times…** clashes with a block that stays put. | Choose other times, or free the other block. |
 | *✖ … is outside the night (sunset … to sunrise …).* | **Edit times…** outside the night. | Choose times between sunset and sunrise. |
 | *✖ Still didn't fit: ….* | **Plan this instead** could not make room. | Read the reason; try another night. |
+| *✔ … Done: 20:14–02:22, 612 frames (from the frames).* / *✔ … Done, as planned.* / *✔ … Clouded out.* | A mark saved (1.5.0), with what was recorded. | Nothing to do. |
+| *✖ Type the start and end as HH:MM on the site clock, e.g. 20:14.* / *✖ The end must come after the start.* / *✖ Exposure is a number of seconds and Frames a whole number (or leave them empty).* | In the mark window: a value it cannot read. | Correct the box, then **Save**. |
+| *No frames of … found in this folder. Pick another folder, or type the values.* | **Read frames** found no light frame of the target (by name or position) in the folder. | **Browse…** to the night's Lights folder, or type the values. |
+| *The frames could not be read: the folder is not there.* (or *… there are no FITS frames in it.*) | **Read frames** on a folder that is missing or empty. | Pick the right folder. |
+| *… blocks on past nights were never marked (…). Unmarked blocks go to the history as not marked (not Done). Mark them now, or go on anyway?* | A question when you press **Re-review schedule** (1.5.0: any unmarked block, locked or not). | **Mark them now**, **Go on anyway** or **Cancel**. |
+| *✖ The schedule changed while the window was open: select the block and mark it again.* | Rare: the block moved while its mark window was open. | Select it and mark it again. |
 
 ### OBSPlan
 

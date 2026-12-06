@@ -81,6 +81,10 @@ CREDITS = [
          "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-FLUX: Shiloh Hill Observatory Optical System "
          "Characterization, Zenodo, doi:10.5281/zenodo.24115980 (all versions).",
          "https://github.com/SHOBS-S/SHOBS-FLUX"),
+        ("SHOBS-DATA", "1.5.0: the mark window's Lights folder is filled in from SHOBS-DATA's library (its night "
+         "folders), read through the shared shobs_data_link.py; SCHED only reads it and works without it.",
+         "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-DATA: Shiloh Hill Observatory Data Ingest and "
+         "Library, Zenodo, doi:10.5281/zenodo.24841136 (all versions).", "https://github.com/SHOBS-S/SHOBS-DATA"),
         ("SHOBS-P", "SCHED's sky arithmetic (Sun, Moon, twilight, altitude, meridian, the most precise ephemeris) "
          "started from SHOBS-P's transit planner; SCHED reads SHOBS-P's settings when SHOBS-P is installed.",
          "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-P: Shiloh Hill Observatory Photometry, Zenodo, "

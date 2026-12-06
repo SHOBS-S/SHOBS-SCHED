@@ -54,6 +54,24 @@ All times are shown on your **site's clock**, whatever time zone the computer is
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
 camera angle), and every Setup value is tagged with where it came from: *from SHOBS-P*, *from FITS* or *set here*.
 
+## New in 1.5.0
+
+* **What really happened** (GitHub issue #8). Marking a block **Done** or **Partial** opens a small window: the
+  night's **Lights folder** (filled in from SHOBS-DATA's library when SHOBS-DATA is installed, else the last folder
+  used), **Read frames** to take the actual start, end, exposure and frame count from the frames' headers (by
+  `OBJECT`, else by position within 10′; it only reads), the values to type over, and a one-line **Note**.
+  **Clouded out** asks only for the note. **Edit mark…** opens it again.
+* **History**, a new sidebar button under the steps: every past block, planned and what happened, with the recorded
+  times, exposure, frames and note; a summary (nights, clear nights, hours observed, not marked; per target; by week);
+  **Sort by** Night or Target or any column; **Export CSV…** on the site's clock. A never-marked block that overlaps a
+  Done or Partial block that night is shown as *Replaced* and not counted.
+* **Re-review** now asks about every block on a past night that was never marked, not only locked ones: **Mark them
+  now** or **Go on anyway**.
+* **Installers**: SHOBS-P's start files (Windows, Mac and Linux), with ready-made packages only and every Python
+  tried in turn; on Linux `./run_linux.sh` and `./run_selftest.sh` replace `start_linux.sh`; the self-test says how
+  it went. Also from part 1: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
+  period on the Targets page, and an empty VizieR answer read as "no star".
+
 ## New in 1.4.1
 
 * **The exposure names the bound that decided it** (GitHub issue #6). Best precision and Longest safe keep inside
@@ -120,18 +138,19 @@ any new packages, e.g. matplotlib for the night plot).
    Certificates.command*). On Linux, a Python 3.11 or newer with Tkinter (e.g. the `python3-tk` package) will do.
 2. Unzip SHOBS-SCHED anywhere.
 3. **Mac:** double-click **Start SHOBS-SCHED.command** (the first time macOS may refuse: Control-click it, choose
-   Open, then Open again). **Linux:** `bash start_linux.sh`.
+   Open, then Open again; on macOS 15 and newer: System Settings → Privacy & Security → Open Anyway).
+   **Linux:** `./run_linux.sh` in a terminal in that folder (`./run_linux.sh --desktop` adds a menu entry).
    The first start gives SHOBS-SCHED its own environment (`~/Library/Application Support/SHOBS-SCHED` on a Mac,
    `~/.local/share/SHOBS-SCHED` on Linux) and installs the packages; it prefers Python 3.13, 3.12 or 3.11, whose
    packages come ready-made, so nothing has to be compiled.
-4. **Run self-test.command** (Mac) or `bash start_linux.sh selftest` checks the install.
+4. **Run self-test.command** (Mac) or `./run_selftest.sh` (Linux) checks the install.
 
 Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_targets.json` and the
 `.shobs_sched` folder (saved schedule, cache, log).
 
 ## Documentation
 
-**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.4.1) walks you through the program
+**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.0) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
 

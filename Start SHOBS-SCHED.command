@@ -12,6 +12,8 @@ code=$?
 echo ''
 if [ "$code" -ne 0 ]; then
     echo 'SHOBS-SCHED did not start, or stopped with an error. Copy the message above.'
+    echo 'The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program'"'"'s own log is'
+    echo '~/.shobs_sched/sched.log.'
     read -r -p 'Press Return to close this window. ' _
     exit "$code"
 fi

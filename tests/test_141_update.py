@@ -114,7 +114,7 @@ class Check(unittest.TestCase):
     def test_settings_default_on(self):
         self.assertTrue(settings.default_settings()["check_updates"])
         self.assertEqual(settings.REPO, "SHOBS-S/SHOBS-SCHED")
-        self.assertEqual(settings.APP_VERSION, "1.4.1")
+        self.assertEqual(settings.APP_VERSION, "1.5.0")
 
 
 @unittest.skipUnless(HAVE_TK, "needs a display: run under xvfb-run")

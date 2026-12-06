@@ -1,8 +1,12 @@
 # 11. Glossary
 
-Terms used in SHOBS-SCHED and in this manual, in alphabetical order (new in this edition: the words of the
-exposure by S/N, such as **verdict**, **zero point**, **noise budget** and **scintillation**). Words in **bold** inside an entry have their own
+Terms used in SHOBS-SCHED and in this manual, in alphabetical order (new in this edition: **actual**,
+**History** and **Replaced**). Words in **bold** inside an entry have their own
 entry.
+
+**Actual (recorded)** — What really happened on a marked **block** (new in 1.5.0): its start, end, exposure and number
+of frames, read from the night's light frames (**Read frames** in the mark window) or typed. Shown on the **History**
+page; a Done or Partial block with nothing recorded is shown *as planned*.
 
 **Airmass** — How much atmosphere a star's light passes through: 1 at the zenith, about 1.15 at 60° altitude, 2 at
 30°. Stars dim, redden and twinkle more with airmass, and the change is fastest low down. The night plot's left axis
@@ -96,6 +100,9 @@ when a full block fits there, otherwise it starts just before the meridian (see 
 **Goal** — A campaign's wanted number of **Done** nights a week (Monday to Sunday). A campaign behind its goal is
 planned one priority level higher.
 
+**History** — The page behind the sidebar button under the steps (new in 1.5.0): every block of every past night, what
+was planned and what happened (**actual**, note), with a summary and a CSV export. See **Replaced**.
+
 **Ingress** — The start of a transit, when the planet starts to cross the star's disk.
 
 **Instrument profile** — A **SHOBS-FLUX** file that describes one telescope-and-camera system with what was
@@ -185,6 +192,9 @@ which are **ExoClock** and **ExoFOP** priorities: which planets those projects w
 
 **Read noise** — The noise a camera adds each time it reads a frame, in electrons. It matters most for short
 exposures and faint stars.
+
+**Replaced** — On the **History** page: a block that was never marked and overlaps a Done or Partial block of the same
+night (you observed something else in its place). Shown grayed and not counted.
 
 **Rough estimate** — An **S/N** or **verdict** worked out without a measured **zero point** (no **SHOBS-FLUX**
 profile, or one that has not measured it yet). The verdict word then ends in "?" (*Detectable?*), and the S/N in

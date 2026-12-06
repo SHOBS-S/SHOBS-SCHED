@@ -5,9 +5,8 @@ else up. It takes a few minutes, most of it waiting for downloads.
 
 ## What you need
 
-- **Windows 10 or 11, Linux, or a Mac.** SHOBS-SCHED comes with start files for all three. The Linux start file
-  has been tested on Linux. The Mac start files are new in 1.2.0 and have not yet been tested on a Mac by a user
-  (see "Linux and the Mac" below).
+- **Windows 10 or 11, Linux, or a Mac.** SHOBS-SCHED comes with start files for all three. Since 1.5.0 they are the
+  same start files as SHOBS-P's (only the name differs), which are used on Windows, Linux and a Mac.
 - **Python 3.11 or newer, with Tkinter** (the window toolkit). Python from python.org includes it. On Windows,
   Anaconda or Miniconda also works.
 - **An internet connection**, for the install and later for target lookups and the weather.
@@ -33,18 +32,24 @@ you.
 2. Open the folder. It holds files such as `sched_app.py`, `Create shortcuts.bat`, `Run self-test.bat`,
    `run_windows.bat` and `README.md`.
 3. Double-click **Create shortcuts.bat**. A black window opens. The first time it:
-   - says `Looking for a Python that can run SHOBS-SCHED...` and lists each Python it tries, with `usable:` beside
-     the one that works, or `not usable:` and the reason for the others;
-   - sets up SHOBS-SCHED's own Python environment in `%LOCALAPPDATA%\SHOBS-SCHED\python-env` (made from that Python,
-     which is left untouched);
-   - says `Checking the Python packages SHOBS-SCHED needs (the first time this downloads them: a few minutes)...`
-     and installs NumPy, tzdata and Matplotlib;
-   - makes a **SHOBS-SCHED** icon on the Desktop and in the Start menu.
+   - says `Looking for a Python that can run SHOBS-SCHED...` and lists each Python it tries, with `usable:` and its
+     version beside the ones that work, or `not usable:` and the reason for the others;
+   - sets up SHOBS-SCHED's own Python environment in `%LOCALAPPDATA%\SHOBS-SCHED\python-env` (your own Python is
+     left untouched);
+   - says `Installing the Python packages SHOBS-SCHED needs...` and downloads them, one `getting …` line each (NumPy,
+     tzdata and Matplotlib). This takes a few minutes. It installs ready-made copies only, so it never has to compile
+     anything. When a Python has no ready-made copies of some packages (a brand-new Python often has none yet), it
+     says so and tries the next Python: 3.13, 3.12 and 3.11 first, then newer ones;
+   - ends with `✔ SHOBS-SCHED is set up with Python 3.13.x.` and makes a **SHOBS-SCHED** icon on the Desktop and in
+     the Start menu.
 4. When it says `Done. Start SHOBS-SCHED from the Desktop icon or the Start menu.`, press any key to close the window.
 
-If the window says `SHOBS-SCHED could not find a Python it can use`, every Python it tried is listed above that line
-with the reason. Install Python from python.org (tick **Add python.exe to PATH**) and run **Create shortcuts.bat**
-again. If it says `The shortcuts could not be made. Leave this window open and copy the message above.`, the lines
+If the window says `✖ SHOBS-SCHED could not find a Python it can use`, every Python it tried is listed above that
+line with the reason. If it says `✖ SHOBS-SCHED could not set up its packages with any Python on this computer`, each
+Python is listed with what went wrong. Either way, install Python 3.13 from python.org (tick **Add python.exe to
+PATH**) and run **Create shortcuts.bat** again; your other Pythons can stay. `✖ The packages could not be downloaded.
+Check the internet connection and try again.` means just that. pip, the tool that downloads the packages, writes its
+own words to `pip_log.txt` in `%LOCALAPPDATA%\SHOBS-SCHED`; attach it if you report a setup problem. If it says `The shortcuts could not be made. Leave this window open and copy the message above.`, the lines
 above it say why.
 
 ![Create shortcuts.bat finishing: the packages checked, the two shortcuts made, and "Done."](img/02-create-shortcuts.png)
@@ -61,12 +66,17 @@ If you ever move the SHOBS-SCHED folder, run **Create shortcuts.bat** again so t
 2. Wait for it to finish. It says `Running the SHOBS-SCHED self-test. It takes under a minute...`; on a slow
    computer the window test can take a little longer. A SHOBS-SCHED window may open and close by itself; that is
    part of the test.
-3. The last result line should read `ALL PASSED`.
+3. The test's own last line reads `ALL PASSED`, and the window then ends with `✔ Self-test passed.` and where the
+   log is. If a check failed, it ends with `✖ Self-test: N checks failed` instead (the `FAILED` line above it names
+   them); if the test itself crashed, with `✖ The self-test itself crashed (see CRASHED above)`; if setup failed, with
+   `✖ The self-test could not run` (the lines above say why).
 
 The test changes none of your settings, targets or schedule: it works in a temporary folder that it deletes at the
 end. It checks, in seven sections: your Python and its packages (Matplotlib and time zones included); the sky
 arithmetic (dark times, meridian times, transit times) against a known week of plans; the planner; the weather
-reader and the exports; the exposure by S/N (new in 1.4.0); the window itself (every page, a build and the ASIAIR list, with the network switched off);
+reader and the exports; the exposure by S/N (new in 1.4.0); the History page and reading a block's frames (new in
+1.5.0); the window itself (every page, a build, the ASIAIR list, marking a block and the History page, with the
+network switched off);
 and, for information only, whether the online services and the SIMBAD and VizieR mirrors answer.
 
 Each check is marked `PASS` or `FAIL`. In the last section a service that does not answer is marked `NOTE`, not a
@@ -92,50 +102,58 @@ and the window stays open with `The app did not start. Leave this window open an
 
 ### Linux and the Mac
 
-SHOBS-SCHED comes with start files for Linux and the Mac. They do the same job as **Create shortcuts.bat** on
-Windows: find a Python that can run SHOBS-SCHED, give SHOBS-SCHED its own Python environment, install the packages,
-and start the program. They do not make a Desktop icon.
-
-> **Note:** The Linux start file has been tested on Linux. The Mac start files are new and have not yet been tested
-> on a Mac by a user. If one does not work for you, please report it (chapter 10).
+SHOBS-SCHED comes with start files for Linux and the Mac. Since 1.5.0 they are SHOBS-P's start files with the name
+changed, so they behave exactly as SHOBS-P's do. They find a Python that can run SHOBS-SCHED, give SHOBS-SCHED its own
+Python environment, install the packages (ready-made copies only, so nothing is ever compiled) and start the program.
 
 **Install Python.**
 
-- **Mac:** install Python 3.13 from [python.org/downloads](https://www.python.org/downloads/). When it has
-  installed, run **Install Certificates.command** in its folder under Applications (the lookups need it).
-- **Linux:** Python 3.11 or newer with Tkinter will do. On Debian or Ubuntu, install Tkinter with
-  `sudo apt install python3-tk`.
+- **Mac:** install Python 3.13 or 3.14 from [python.org/downloads/macos](https://www.python.org/downloads/macos/)
+  (it includes Tk, the window toolkit). A brand-new Python often has no ready-made copies of the packages yet, so do
+  not pick the newest one just because it is offered.
+- **Linux:** Python 3.13, 3.12 or 3.11 with Tkinter. Add Tkinter (and, on Debian-based systems, the venv package)
+  with your package manager: Debian, Ubuntu, Mint `sudo apt install python3-tk python3-venv`; Fedora
+  `sudo dnf install python3-tkinter`; Arch `sudo pacman -S tk`.
 
 **Start SHOBS-SCHED.**
 
 1. Unzip SHOBS-SCHED where you want to keep it.
 2. Start it:
-   - **Mac:** double-click **Start SHOBS-SCHED.command**. The first time, macOS may refuse to open it. Then
-     Control-click (or right-click) it, choose **Open**, and **Open** again.
-   - **Linux:** in a terminal, in the SHOBS-SCHED folder, type `bash start_linux.sh`.
-3. The first time, it says `Setting up SHOBS-SCHED's own Python environment (one time; a few minutes)…`, then
-   `Trying` and the path of each Python it tries. A Python that cannot run SHOBS-SCHED is marked `not usable:` with
-   the reason. When one works it says `✔ Using` and that Python's path, and SHOBS-SCHED opens. Later starts skip all
-   this.
+   - **Mac:** double-click **Start SHOBS-SCHED.command**. The first time, macOS may refuse to open a file from a
+     downloaded zip. Then right-click (or Control-click) it, choose **Open**, and **Open** again. On macOS 15 and
+     newer there may be no **Open**: go to System Settings → Privacy & Security and press **Open Anyway**. Keep the
+     Terminal window open while SHOBS-SCHED runs; closing it closes the program.
+   - **Linux:** open a terminal in the SHOBS-SCHED folder and type `./run_linux.sh`. For an entry in your
+     applications menu (and an icon on your Desktop, if you have one), type `./run_linux.sh --desktop` once; it
+     needs no `sudo`. Run it again if you move the folder.
+3. The first start says what it is doing. It looks like this (your paths and versions will differ):
 
-It tries Python 3.13 first, then 3.12, then 3.11, then any newer one. Python 3.13, 3.12 and 3.11 have
-ready-made copies of NumPy and Matplotlib, and it never compiles a package: a brand-new Python may have none yet. When the packages will not install on one Python, the next one
-is tried, and a line says why (for example `A package has no ready-made copy for this Python and would have to be
-compiled. Trying an older Python.`).
+        Looking for a Python that can run SHOBS-SCHED...
+          Trying /Library/Frameworks/Python.framework/Versions/3.13/bin/python3...
+            usable: Python 3.13.1
 
-If it ends with `✖ No Python on this computer can run SHOBS-SCHED yet.`, install Python 3.13 from python.org (on a
-Mac, then run its **Install Certificates.command**) and start again. On the Mac, a window that fails stays open with
-`SHOBS-SCHED did not start. Leave this window open and copy the message above.` and names the two logs to send with a
-report: `The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program's own log is
-~/.shobs_sched/sched.log.`
+        Setting up SHOBS-SCHED's own Python environment with Python 3.13.1 (/Library/Frameworks/...)
+        ...
+        Installing the Python packages SHOBS-SCHED needs...
+            getting numpy
+            ...
+        ✔ SHOBS-SCHED is set up with Python 3.13.1.
 
-The Terminal window stays open while SHOBS-SCHED runs. Leave it open until you have closed SHOBS-SCHED.
+   Then SHOBS-SCHED opens. Later starts skip all this.
 
-**The self-test.** On a Mac, double-click **Run self-test.command**. On Linux, type
-`bash start_linux.sh selftest`. It is the same test as on Windows (above); the log goes to `selftest_log.txt` in the
-SHOBS-SCHED folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your Downloads folder. On the Mac the window says
-so when it is done. If no Python could be set up, the test never ran and there is no log: the window then says
-`The self-test did not pass or could not run. Leave this window open and copy the message above.`
+Pythons are tried in the order 3.13, 3.12, 3.11, then newer ones. A Python that cannot run SHOBS-SCHED (no Tkinter, a
+Tk older than 8.6, older than 3.11) is marked `not usable:` with the reason. A Python with no ready-made copies of
+some packages says so and the next one is tried; that is not an error.
+
+If it ends with `✖ SHOBS-SCHED could not find a Python it can use` or `✖ SHOBS-SCHED could not set up its packages
+with any Python on this computer`, install Python as above and start again. pip's own words are in `pip_log.txt`:
+`~/Library/Application Support/SHOBS-SCHED/pip_log.txt` on a Mac, `~/.local/share/SHOBS-SCHED/pip_log.txt` on Linux.
+Attach it if you report a setup problem.
+
+**The self-test.** On a Mac, double-click **Run self-test.command**. On Linux, type `./run_selftest.sh`. It is the
+same test as on Windows (above), and ends the same way (`✔ Self-test passed.` and where the log is); the log goes to
+`selftest_log.txt` in the SHOBS-SCHED folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your Downloads folder.
+On Linux with no screen it runs the window test on a hidden screen when `xvfb-run` is installed.
 
 Times, settings files and exports work the same way as on Windows. Buttons that open a file or folder use the
 system's own opener (`xdg-open` on Linux, `open` on the Mac); **Open in Notepad** opens your default text editor
@@ -183,8 +201,8 @@ release instead: on the GitHub page, **Watch** → **Custom** → **Releases** (
 1. Unzip the new version, over the old folder or beside it.
 2. On Windows, double-click **Create shortcuts.bat** in the new folder. It points the shortcuts at it and installs
    any new packages the new version needs. The Python environment is shared by every SHOBS-SCHED version, so this is
-   quick. On Linux or a Mac, just start the new version with its start file: it checks the packages each time and
-   sets the environment up again if one is missing.
+   quick. On Linux or a Mac, just start the new version with its start file: it checks the packages and installs
+   what a new version needs. (Upgrading from 1.4.1 or older on Linux: `start_linux.sh` is gone; use `./run_linux.sh`.)
 
 Your settings, targets and schedule stay where they are, in your user folder.
 

@@ -1,9 +1,9 @@
-# SHOBS-SCHED User's Manual (version 1.4.1)
+# SHOBS-SCHED User's Manual (version 1.5.0)
 
 **Shiloh Hill Observatory Photometry Scheduler (SHOBS-SCHED)**
 *Plans each night's photometry: transits, variable stars and campaigns.*
 
-> Fifth edition, November 2026. Written for SHOBS-SCHED 1.4.1 and checked against the program; the screenshots
+> Sixth edition, December 2026. Written for SHOBS-SCHED 1.5.0 and checked against the program; the screenshots
 > are real captures from SHOBS-SCHED on Windows, using a made-up example site. Each chapter is its own file in this
 > folder; this page is the table of contents. A PDF of the whole manual is built with
 > `python tools/build_manual_pdf.py`.
@@ -13,7 +13,7 @@
 1. **[What SHOBS-SCHED is](01-what-it-is.md)**: a photometry scheduler (and what it is not), the four pages, how it
    works with SHOBS-P, the site's clock.
 2. **[Installing and starting](02-installing.md)**: Python, **Create shortcuts.bat**, the self-test,
-   **run_windows.bat**, the Mac and Linux launchers, where your settings, targets and schedule are kept, updating.
+   **run_windows.bat**, the Mac and Linux launchers (SHOBS-P's, since 1.5.0), where your settings, targets and schedule are kept, updating.
 3. **[Your first night, step by step](03-first-night.md)**: Setup, a transit and a variable star, Build schedule,
    the plan card, and the night's list for ASIAIR.
 
@@ -33,7 +33,9 @@
 6. **[Schedule](06-schedule.md)**: building, the night tabs, the night plot, the nightly table (exposures by S/N, the
    verdict in the notes), locking and moving
    blocks, the meridian flip, flats and darks, what didn't fit and **Plan this instead**, free time, weather and dew, marking **Done**,
-   **Partial** and **Clouded out**, **Re-review**, weekly goals, the out-of-date warning.
+   **Partial** and **Clouded out** (new in 1.5.0: what really happened, read from the night's frames, and a note),
+   **Re-review** (now asking about every unmarked block), the new **History** page (with its CSV), weekly goals,
+   the out-of-date warning.
 7. **[OBSPlan: the plan card, ASIAIR and NINA](07-obsplan.md)**: printing (with or without the night plots, the
    verdict under each exposure),
    **Export to ASIAIR**, **Copy ASIAIR list**, **Export to NINA**, the camera angle.

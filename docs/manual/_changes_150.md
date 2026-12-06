@@ -13,10 +13,29 @@ History) after the weekly usage reset. Every shot that shows the sidebar version
 | 4 | **shobs_profile.py**: checked byte-identical to SHOBS-FLUX 1.2.0's (SHOBS_PROFILE_VERSION 1.2.0); no change needed | — | — |
 | 5 | **Stray "✔ Removed DY Peg."** in `img/03-targets-two.png`: retaken from a fresh settings folder in the 1.5.0 reshoot (no white-box patch) | — | RESHOOT `img/03-targets-two.png` |
 
-## Part 2: GitHub #8, History (after the reset)
+## Part 2: GitHub #8, History, and the installers (6 Dec)
 
-Calls (John, 5 Dec): see the handoff. Sketch shown in chat 5 Dec 10:20.
+Calls (John, 5 Dec 11:22 and 17:16): see the handoff and `SCHED 1.5.0 History build plan.md` section 9.
+
+| # | Change | Manual | Shots |
+|---|--------|--------|-------|
+| 6 | **Mark window**: Done / Partial open it (Lights folder pre-filled from SHOBS-DATA's library via the shared `shobs_data_link.py` 1.1.0, else the last folder; Browse…, Read frames, Start / End / Exposure / Frames, Note; Save unchanged = as planned); Clouded out = note only; Cancel keeps the old mark; **Edit mark…** button (grayed while unmarked); clearing a mark clears its record and note | ch 6 (Change a block; After the night; What really happened), ch 8 (messages, busy bar row), ch 11 (Actual) | NEW `img/06-mark-window.png` (Done, after Read frames: the ✔ line, the four boxes, a note), NEW `img/06-mark-clouded.png` (note-only), RESHOOT `img/06-night-tab.png` (Edit mark… button; a row's Recorded / Your note line) |
+| 7 | **History page** (sidebar under the steps): Night, Target, Mode, Status, Planned, Actual, Exposure, Frames, Note; Replaced (timed overlap, or same night for old records); Sort by Night / Target + heading sort (▲▼); summary, per target, clear nights by week; Export CSV… (site clock) | ch 6 (History), README (TOC), ch 11 (History, Replaced) | NEW `img/06-history.png` (a few weeks of real marks, one Replaced row, a note) |
+| 8 | **Re-review** asks about EVERY unmarked block on past nights: Mark them now / Go on anyway / Cancel | ch 6 (Re-review), ch 8 | — (a question box; no shot) |
+| 9 | **One history record helper** (planner.history_record) for build / running / roll-forward; old schedule files load unchanged | — | — |
+| 10 | **Installers = SHOBS-P 2.3.5 (#83)**: setup_python.ps1 (every usable Python, ready-made only, `getting …` lines, ✔/✖ endings, self-test result line); shobs_setup.sh (P's, without the SHOBS-P.app docking), run_linux.sh, run_selftest.sh, Start/Run .command, Run self-test.bat, run_windows.bat; Tk 8.6 check (--tk86); selftest.py exits 0 / 10 / 11; start_linux.sh removed | ch 2 (Windows steps, self-test, Linux and the Mac rewritten), ch 10 (self-test, Linux row), README | RESHOOT `img/02-create-shortcuts.png` (new wording: `getting …`, `✔ SHOBS-SCHED is set up with Python …`) |
+| 11 | **Stray root `SHOBS-SCHED Users Manual 1.4.1.html` removed** (F6) | — | — |
+| 12 | **Credits**: SHOBS-DATA added under Design and code (concept DOI 10.5281/zenodo.24841136) | ch 9 | (already in the 09-credits reshoot) |
+| 13 | **Self-test**: section 4d (History, actuals, link version); the window test marks a block and opens History | ch 2, ch 10 | — |
 
 ## Reshoot list
 
-All shots with the sidebar version line (1.5.0), plus the ones above; the new History page and the mark window.
+Every shot with the sidebar version line (now **Version 1.5.0**, and the sidebar now has the **History** button), plus:
+
+- `img/03-targets-two.png` from a fresh settings folder (item 5)
+- `img/05-targets-page.png` (a campaign showing its VSX type, item 2)
+- `img/09-credits-page.png` (citation form, SHOBS-DATA entry)
+- `img/02-create-shortcuts.png` (new installer wording, item 10)
+- `img/06-night-tab.png` and `img/06-night-tab-lower.png` (Edit mark… on the button row, Recorded / Your note line, item 6)
+- NEW `img/06-mark-window.png`, `img/06-mark-clouded.png`, `img/06-history.png` (items 6, 7): add them to ch 6 with
+  alt text when shot
