@@ -591,7 +591,7 @@ class TestAppWithFakes(Base):
         self.assertIn("Kepler-9 c", [t.name for t in app.targets])
         page.add("RR Lyr")
         self.pump()
-        self.assertTrue(page.add_ind.var.get().startswith("⚠ RR Lyr is already"))
+        self.assertTrue(page.add_ind.var.get().startswith("RR Lyr is already in the list (selected below)"))
         page.find_suggested()
         self.pump()
         w2 = next(t for t in app.targets if t.name == "WASP-2 b")
@@ -909,7 +909,7 @@ class TestAppWithFakes(Base):
                     "(HTTP 503)", "hours": [], "summary": "No forecast"} for k in range(n)}
         src.fetch = no_hours
         self.build(n=1)
-        self.assertTrue(page.msg_var.get().startswith("⚠ Built 1 night"))
+        self.assertTrue(page.msg_var.get().startswith("✔ Built 1 night"))     # Fable SCHED-5/S-7: plain note
         self.assertIn("built without weather", page.msg_var.get())
 
         def partial(self_, site, start, n, options=None):
@@ -919,7 +919,9 @@ class TestAppWithFakes(Base):
             return out
         src.fetch = partial
         self.build(n=1)
-        self.assertIn("Forecast: using the forecast from 5 h ago", page.msg_var.get())
+        self.assertIn("Using the forecast from 5 h ago.", page.msg_var.get())
+        self.assertNotIn("Forecast: ", page.msg_var.get())
+        self.assertTrue(page.msg_var.get().startswith("✔ Built"))
         self.assertNotIn("without weather", page.msg_var.get())
         src.fetch = real
 
@@ -1175,7 +1177,7 @@ class TestAppWithFakes(Base):
             v.set(False)
         self.assertIn("Tick one or more nights", page.card_text())
         page.copy_csv()
-        self.assertTrue(page.msg_var.get().startswith("⚠ Tick one or more nights"))
+        self.assertTrue(page.msg_var.get().startswith("Tick one or more nights"))
 
     def test_no_dark_site_and_missing_module(self):
         s = settings.default_settings()
@@ -1304,14 +1306,14 @@ class TestAppWithFakes(Base):
         page = app.pages[1]
         page.add("WASP-9 b")
         self.pump()
-        self.assertTrue(page.add_ind.var.get().startswith("⚠ Added WASP-9 b (NEA). The Archive did not answer"),
+        self.assertTrue(page.add_ind.var.get().startswith("✔ Added WASP-9 b (NEA). The Archive did not answer"),
                         page.add_ind.var.get())
         self.calls["catalog_note"] = "the catalog did not answer; using the saved copy from 9 days ago"
         page.find_suggested()
         self.pump()
         self.assertIn("Planet list: The catalog did not answer; using the saved copy from 9 days ago.",
                       page.find_ind.var.get())
-        self.assertTrue(page.find_ind.var.get().startswith("⚠"))
+        self.assertTrue(page.find_ind.var.get().startswith("✔"))     # Fable S-7: a saved copy is fine to plan with
         # a saved copy within its week is normal, not a caution (John 24 Oct)
         self.calls["catalog_note"] = "saved copy from 2 days ago"
         page.find_suggested()
@@ -1510,7 +1512,7 @@ class TestPlanetHosts(Base):
         self.assertTrue(dlg.nt_ind.var.get().startswith("✖ HD 219134 d: does not transit"), dlg.nt_ind.var.get())
         dlg.nt_name.set("HD219134 b")
         dlg._nt_add()
-        self.assertTrue(dlg.nt_ind.var.get().startswith("⚠ HD219134 b is already"), dlg.nt_ind.var.get())
+        self.assertTrue(dlg.nt_ind.var.get().startswith("HD219134 b is already"), dlg.nt_ind.var.get())
         dlg.nt_list.selection_set(0)
         dlg._nt_remove()
         self.assertFalse(dlg.pl_vars["HD 219134 b"].get())
@@ -1697,7 +1699,7 @@ class TestPlanetHosts(Base):
                                           "from 3 days ago", matched="position"))
             self.settle(0.2)
             self.assertGreaterEqual(dlg.sb.canvas.winfo_width(), body.winfo_reqwidth())
-            self.assertTrue(dlg.pl_ind.var.get().startswith("⚠ 3 known planets"))
+            self.assertTrue(dlg.pl_ind.var.get().startswith("✔ 3 known planets"))
             self.assertIn("found by position as HD 219134", dlg.pl_ind.var.get())
             dlg.win.destroy()
 

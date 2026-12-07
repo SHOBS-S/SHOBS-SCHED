@@ -316,9 +316,10 @@ class TestDialog(AppBase):
         self.assertEqual((o["suggest_exoclock_levels"], o["suggest_exofop_max"]), (["alert", "high"], 3))
         self.assertEqual(seen["opts"], (["alert", "high"], 3))
         msg = page.find_ind.var.get()
-        self.assertTrue(msg.startswith("⚠ "), msg)
+        self.assertTrue(msg.startswith("✔ "), msg)      # Fable S-7: a service that did not answer is information
         self.assertIn("Used priorities from ExoClock Alert/High (12 planets)", msg)
-        self.assertIn("⚠ ExoFOP did not answer", msg)
+        self.assertIn(" ExoFOP did not answer", msg)
+        self.assertNotIn("⚠", msg)
         # the choices come back next time; "Don't use" clears ExoFOP
         dlg = page.ask_transit_search()
         self.assertEqual(dlg.priority_values(), (["alert", "high"], 3))

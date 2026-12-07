@@ -152,12 +152,13 @@ def _ord(iso: str) -> int:
         return 0
 
 
-def night_words(iso: str) -> str:
+def night_words(iso: str, style="dmy") -> str:
+    """The History table's night, in Setup's Dates choice with the year (Fable SCHED-8)."""
     try:
         d = date.fromisoformat(iso)
     except ValueError:
         return iso
-    return f"{d.day} {d:%b %Y}"
+    return sky.day_text(d, style, year=True)
 
 
 def _num(x) -> str:
@@ -166,7 +167,7 @@ def _num(x) -> str:
     return f"{x:g}" if x != int(x) else str(int(x))
 
 
-def cells(r: Row, tz: str) -> dict:
+def cells(r: Row, tz: str, style="dmy") -> dict:
     """The table's text for a row (site clock)."""
     planned = (f"{sky.hhmm(r.start, tz)}–{sky.hhmm(r.end, tz)}" if r.start is not None and r.end is not None
                else f"{r.minutes:.0f} min")
@@ -185,7 +186,7 @@ def cells(r: Row, tz: str) -> dict:
         fr = r.actual_frames if r.recorded() else r.frames
     else:
         exp = fr = None
-    return {"night": night_words(r.night), "target": r.name, "mode": r.mode or "—", "status": r.word,
+    return {"night": night_words(r.night, style), "target": r.name, "mode": r.mode or "—", "status": r.word,
             "planned": planned, "actual": actual, "exposure": f"{_num(exp)} s" if exp else "—",
             "frames": str(fr) if fr else "—", "note": r.note}
 

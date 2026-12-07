@@ -48,7 +48,7 @@ import sky  # noqa: E402
 import style  # noqa: E402
 from models import (PRIORITIES, STATUS_LABELS, join_notes, Block, NightPlan, Optics, Planet,  # noqa: E402
                     Schedule, Site, Target, TYPE_NAMES, ACTUAL_FIELDS, block_type_code, clear_actuals,
-                    serious_night,
+                    serious_night, caution_shown,
                     type_name)
 from style import px  # noqa: E402
 
@@ -196,6 +196,26 @@ def fmt_num(v, digits: int = 6) -> str:
     return (f"%.{digits}f" % f).rstrip("0").rstrip(".") if f != int(f) else str(int(f))
 
 
+def range_words(label: str, lo=None, hi=None) -> str:
+    """"Aperture must be at least 0.001", "… between −180 and 180", "… at most 5" (Fable SCHED-b1: never "between 0
+    and ."). Negative numbers get a true minus sign, as the manual writes them."""
+    def n(x):
+        return fmt_num(x).replace("-", "−")
+    if lo is not None and hi is not None:
+        return f"{label} must be between {n(lo)} and {n(hi)}"
+    if lo is not None:
+        return f"{label} must be at least {n(lo)}"
+    return f"{label} must be at most {n(hi)}"
+
+
+def finite_float(text: str) -> float:
+    """float(text), but "nan", "inf" and the like are not numbers (Fable SCHED-b2): ValueError."""
+    x = float(text)
+    if not math.isfinite(x):
+        raise ValueError(text)
+    return x
+
+
 def fmt_radec(ra, dec) -> str:
     if ra is None or dec is None:
         return "—"
@@ -207,8 +227,7 @@ def night_label(iso: str, site=None) -> str:
         d = date.fromisoformat(iso)
     except (TypeError, ValueError):
         return str(iso)
-    fmt = (getattr(site, "date_format", "") or "%a %d %b")
-    return d.strftime(fmt)
+    return sky.day_text(d, site)
 
 
 def span_text(a, b, tz) -> str:
@@ -601,7 +620,7 @@ class NewVersionWindow:
         self.win, body = _dialog(app, "New version")
         when = note.get("published") or ""
         try:
-            when = date.fromisoformat(when).strftime("%d %b %Y") if when else ""
+            when = sky.day_text(date.fromisoformat(when), app.site, year=True) if when else ""
         except ValueError:
             pass
         ttk.Label(body, text=f"{note.get('app') or settings.APP_NAME} {note.get('version') or note.get('tag')} is "
@@ -810,10 +829,19 @@ def parse_hhmm(text: str):
     return h, m
 
 
-def night_clock_jd(night_date: date, hh: int, mm: int, tz: str) -> float:
-    """A site clock time on the night that starts on night_date (morning hours belong to the next date)."""
+def night_clock_jd(night_date: date, hh: int, mm: int, tz: str, near: float | None = None) -> float:
+    """A site clock time on the night that starts on night_date (morning hours belong to the next date). On the
+    night the clocks go back, a doubled time (01:30) is the one nearest `near` (Fable SCHED-9)."""
     d = night_date if hh >= 12 else night_date + timedelta(days=1)
-    return sky.local_jd(d, hh, mm, tz)
+    return sky.local_jd_near(d, hh, mm, tz, near)
+
+
+def held_clock_jd(night_date: date, text: str, hh: int, mm: int, tz: str, held: float | None) -> float:
+    """A typed HH:MM that still reads as the value the box held is that value, to the second; otherwise the
+    typed time, the doubled-hour occurrence nearest the held one (Fable SCHED-9)."""
+    if held is not None and text == sky.hhmm(held, tz):
+        return float(held)
+    return night_clock_jd(night_date, hh, mm, tz, held)
 
 
 # ---- the app --------------------------------------------------------------------------------------------------------
@@ -849,9 +877,11 @@ class App(tk.Tk):
                       "head": tkfont.Font(self, font=style.font(10, "bold")),
                       "body": tkfont.Font(self, font=style.font(10))}
         self.jobs = Jobs(self)
+        self.gates = style.Gates(self)                 # Fable S-1: gray buttons with the reason on hover
         self._info_cache: dict = {}
         self._info_lock = threading.Lock()
         self.load_all()
+        self.settings_ok = settings.settings_writable()   # Fable S-12: asked once; Setup says it, standing
         self._build()
         self._place_window()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -1513,6 +1543,8 @@ class SetupPage:
         self.vars["site.tz"].trace_add("write", lambda *_a: self._tz_hint())
         self._radios(box, 6, "Temperatures", "site.temp_unit", (("°C", "C"), ("°F", "F")))
         self._radios(box, 7, "Lengths", "site.length_unit", (("m", "m"), ("ft", "ft")))
+        # Fable SCHED-8: dates as a setting, like the units (every day label in the app follows it)
+        self._radios(box, 8, "Dates", "site.date_format", tuple((v, k) for k, v in sky.DATE_STYLES.items()))
         self.vars["site.temp_unit"].trace_add("write", lambda *_: self._units_changed())
         self.vars["site.length_unit"].trace_add("write", lambda *_: self._units_changed())
         return box
@@ -1549,7 +1581,8 @@ class SetupPage:
             f = ttk.Frame(box, style="Card.TFrame")
             f.grid(row=row, column=0, columnspan=2, sticky="w", pady=px(self.app, 1))
             ttk.Checkbutton(f, text=label, variable=var, style="Card.TCheckbutton").pack(side=tk.LEFT)
-            warn = ttk.Label(f, text="⚠ estimate", style="Warn.TLabel")
+            # Fable S-7: a spec-sheet value is fine to plan with: a plain gray word, not a ⚠
+            warn = ttk.Label(f, text="(an estimate)", style="Hint.TLabel")
             var.trace_add("write", lambda *_a, v=var, w=warn: self._est_tag(v, w))
             self._est_tag(var, warn)
         self._entry(box, 13, "Per-frame overhead\n(download/save, all targets)", "optics.frame_overhead_s",
@@ -1848,6 +1881,7 @@ class SetupPage:
         tu = site.get("temp_unit") or "C"
         v["site.length_unit"].set(lu)
         v["site.temp_unit"].set(tu)
+        v["site.date_format"].set(sky.date_style(site.get("date_format")))
         self._shown_len, self._shown_temp = lu, tu
         elev = float(site.get("elevation_m") or 0.0)
         v["site.elevation_m"].set(fmt_num(elev / 0.3048 if lu == "ft" else elev, 1))
@@ -1993,17 +2027,23 @@ class SetupPage:
             bits.append("Camera values read from a FITS frame.")
         if finder:
             bits.append("The minimum altitude, darkness and the “Suggestions and darks” filter started from "
-                        "SHOBS-P's Tonight's-transits finder (once; later changes there do not move them).")
+                        "an older SHOBS-P's Tonight's-transits finder (before 2.3.0; taken once, never again).")
         if bits:
             text = "✔ " + " ".join(bits) + " Tags: from SHOBS-P, from FITS, set here."
         else:
             text = ("Enter your site and equipment once (or read the camera from a FITS frame). SHOBS-P, if you add "
                     "it later, can share these.")
+        pnote = settings.shobs_p_note                    # Fable SCHED-7 / X-9: said in plain words, once per read
+        if pnote:
+            text = f"{text} {pnote}"
+        if not getattr(app, "settings_ok", True):
+            text = (f"✖ SHOBS-SCHED cannot write its settings file ({settings.settings_path()}): changes last only "
+                    "until it is closed. Check that the folder can be written to. " + text.lstrip("✔ "))
         cleared = getattr(app, "site_name_note", "")
         if cleared:
             text = (f"⚠ Site name cleared: it was SHOBS-P's telescope name (“{cleared}”); type your observatory's "
                     f"name. " + text.lstrip("✔ "))
-        if text.startswith(("✔", "⚠")):
+        if text.startswith(("✔", "⚠", "✖")):
             set_msg(self.prov_var, self.prov, text)
         else:
             self.prov_var.set(text)
@@ -2158,12 +2198,12 @@ class SetupPage:
                     errors.append(f"{label} is empty{(': ' + what) if what else ''}.")
                 return None
             try:
-                x = float(text)
+                x = finite_float(text)
             except ValueError:
                 errors.append(f"{label} must be a number{(' ' + what) if what else ''} (you typed “{text}”).")
                 return None
             if (lo is not None and x < lo) or (hi is not None and x > hi):
-                errors.append(f"{label} must be between {fmt_num(lo)} and {fmt_num(hi)}{(' ' + what) if what else ''}.")
+                errors.append(f"{range_words(label, lo, hi)}{(' ' + what) if what else ''}.")
                 return None
             return int(round(x)) if integer else x
 
@@ -2183,6 +2223,7 @@ class SetupPage:
                           "(e.g. America/New_York).")
         site["tz"] = tz
         site["temp_unit"], site["length_unit"] = (v["site.temp_unit"].get() or "C"), lu
+        site["date_format"] = sky.date_style(v["site.date_format"].get())
         for k, label in (("aperture_mm", "Aperture"), ("focal_mm", "Focal length"), ("pixel_um", "Pixel size")):
             op[k] = num(f"optics.{k}", label, 0.001, None, required=False)
         op["binning"] = int(v["optics.binning"].get() or 1)
@@ -2347,6 +2388,19 @@ class SetupPage:
         self.app.site_name_note = ""                      # said; the user has seen the page and saved
         self._tz_guessed = False
         self._tz_hint()
+        # Fable SCHED-b4: a box left empty was saved as its default: show that value now, as the manual says
+        typed = {k: str(var.get()) for k, var in self.vars.items() if isinstance(var, tk.StringVar)}
+        if any(not t.strip() for t in typed.values()):
+            fits_lines = getattr(self, "_fits_lines", None)
+            self.load_form()
+            self._loading = True
+            try:
+                for k, t in typed.items():
+                    if t.strip():
+                        self.vars[k].set(t)
+            finally:
+                self._loading = False
+            self._fits_lines = fits_lines
         self._loaded_text = {k: str(var.get()).strip() for k, var in self.vars.items()}
         self._show_provenance()
         if getattr(self, "_fits_lines", None) and self.fits_var.get():
@@ -2548,7 +2602,9 @@ class TargetsPage:
         e = ttk.Entry(top, textvariable=self.add_var, width=28)
         e.pack(side=tk.LEFT, padx=px(app, 8))
         e.bind("<Return>", lambda _e: self.add())
-        style.green_button(top, "Add", self.add).pack(side=tk.LEFT)
+        app.gates.add(style.green_button(top, "Add", self.add),
+                      lambda: "" if self.add_var.get().strip() else
+                      "Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.").pack(side=tk.LEFT)
         self.add_ind = JobIndicator(top)
         self.add_ind.pack(side=tk.LEFT, padx=px(app, 10))
         ttk.Label(top, text="a planet (WASP-12 b), a variable (DY Peg) or any star", style="Hint.TLabel").pack(
@@ -2574,10 +2630,17 @@ class TargetsPage:
 
         bottom = ttk.Frame(self.frame, style="Card.TFrame")
         bottom.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(app, 6), 0))
-        ttk.Button(bottom, text="Edit…", command=self.edit_selected).pack(side=tk.LEFT)
-        ttk.Button(bottom, text="Remove", command=self.remove_selected).pack(side=tk.LEFT, padx=px(app, 6))
-        ttk.Button(bottom, text="Keep (a suggestion stays when you Find again)", command=self.keep_selected).pack(
-            side=tk.LEFT)
+        # Fable S-1 / SCHED-b6: gray until a fitting row is selected (the reason on hover), never a scold
+        app.gates.add(ttk.Button(bottom, text="Edit…", command=self.edit_selected),
+                      lambda: "" if len(self.selected_targets()) == 1 else "Select one target in the lists to edit "
+                      "it.").pack(side=tk.LEFT)
+        app.gates.add(ttk.Button(bottom, text="Remove", command=self.remove_selected),
+                      lambda: "" if self.selected_targets() else "Select one or more targets in the lists to "
+                      "remove them.").pack(side=tk.LEFT, padx=px(app, 6))
+        app.gates.add(ttk.Button(bottom, text="Keep (a suggestion stays when you Find again)",
+                                 command=self.keep_selected),
+                      lambda: "" if any(t.suggested for t in self.selected_targets()) else
+                      "Select a suggested transit or variable (one a Find added) to keep it.").pack(side=tk.LEFT)
         style.green_button(bottom, "Find suggested transits…", self.ask_transit_search).pack(side=tk.RIGHT)
         style.green_button(bottom, "Find suggested variables…", self.ask_variable_search).pack(
             side=tk.RIGHT, padx=(0, px(app, 8)))
@@ -3213,7 +3276,7 @@ class TargetsPage:
             elif pick:
                 self.add(pick)
             else:
-                self.add_ind.finish("⚠ Not added.")
+                self.add_ind.finish("Not added.")       # your own Cancel: a plain note (Fable S-7)
             return
         self.add_ind.finish(f"✖ {exc}" if str(exc) else f"✖ Could not add {name} ({exc.__class__.__name__}).")
 
@@ -3304,7 +3367,7 @@ class TargetsPage:
             pick = ask_choice(self.app, "What kind of target?", question, choices, "Add")
         km = kind_mode_of(pick) if pick else None
         if not km:
-            self.add_ind.finish("⚠ Not added.")
+            self.add_ind.finish("Not added.")       # your own Cancel: a plain note (Fable S-7)
             return
         kind, mode = km
         # the position's real source: resolve_star falls back to the Archive's host position when SIMBAD fails
@@ -3334,8 +3397,11 @@ class TargetsPage:
                                             "length and rules, e.g. no data while its planets transit.")
 
     def accept(self, t: Target):
-        if any(x.name.strip().lower() == t.name.strip().lower() and not x.suggested for x in self.app.targets):
-            self.add_ind.finish(f"⚠ {t.name} is already in the list.")
+        same = [x for x in self.app.targets if x.name.strip().lower() == t.name.strip().lower() and not x.suggested]
+        if same:
+            # Fable S-7: nothing to do, so a plain note, and the row is shown selected
+            self.select_target(same[0].id)
+            self.add_ind.finish(f"{same[0].name} is already in the list (selected below).")
             return
         # a suggested copy becomes the user's own
         self.app.targets = [x for x in self.app.targets
@@ -3356,14 +3422,15 @@ class TargetsPage:
         note = str(getattr(t, "lookup_note", "") or "").strip()
         src = re.sub(r"\s*\((.*)\)\s*$", r", \1", str(t.source or "").strip())   # no nested brackets (fix 11)
         done = f"Added {t.name}" + (f" ({src})" if src else "") + "."
-        self.add_ind.finish(f"⚠ {done} {note[:1].upper() + note[1:].rstrip('.')}." if note else "✔ " + done,
+        # Fable S-7: a saved copy used or a position from the Archive is fine for planning: ✔ with a plain note
+        self.add_ind.finish(f"✔ {done} {note[:1].upper() + note[1:].rstrip('.')}." if note else "✔ " + done,
                             linger_ms=0 if note else 6000)
 
     # ---- remove / keep / edit ----
     def remove_selected(self):
         ts = self.selected_targets()
         if not ts:
-            set_msg(self.msg_var, self.msg, "⚠ Select one or more targets first.")
+            set_msg(self.msg_var, self.msg, "Select one or more targets first.")      # backstop (gray button)
             return
         names = ", ".join(t.name for t in ts)
         if not ask_yes_no(self.app, "Remove targets", f"Remove {names} from the list? Blocks already planned "
@@ -3405,7 +3472,7 @@ class TargetsPage:
     def keep_selected(self):
         ts = [t for t in self.selected_targets() if t.suggested]
         if not ts:
-            set_msg(self.msg_var, self.msg, "⚠ Select a suggested transit or variable to keep.")
+            set_msg(self.msg_var, self.msg, "Select a suggested transit or variable to keep.")   # backstop
             return
         for t in ts:
             t.suggested = False
@@ -3421,7 +3488,7 @@ class TargetsPage:
     def edit_selected(self):
         ts = self.selected_targets()
         if len(ts) != 1:
-            set_msg(self.msg_var, self.msg, "⚠ Select one target to edit.")
+            set_msg(self.msg_var, self.msg, "Select one target to edit.")      # backstop (gray button)
             return
         self.edit(ts[0].id)
 
@@ -3454,6 +3521,8 @@ class TargetsPage:
         nights = app.plan_nights()
         tonight = app.tonight()
         self._span_dates = [tonight + timedelta(days=k) for k in range(14)]
+        if nights[0] not in self._span_dates:          # Fable SCHED-b5: a typed first night further ahead is listed
+            self._span_dates.append(nights[0])
         labels = [night_label(d.isoformat(), app.site) + (" (tonight)" if k == 0 else "")
                   for k, d in enumerate(self._span_dates)]
         self.span_start_box.configure(values=labels)
@@ -3574,11 +3643,11 @@ class TargetsPage:
         if summary:
             text += f" Used {summary}."
         if warns:
-            text += "".join(f" ⚠ {w[:1].upper() + w[1:]}." for w in warns)
+            text += "".join(f" {w[:1].upper() + w[1:]}." for w in warns)     # Fable S-7: information, plain
         if "did not answer" in note:
-            self.find_ind.finish(f"⚠ {text} Planet list: {note[:1].upper() + note[1:]}.", linger_ms=0)
+            self.find_ind.finish(f"✔ {text} Planet list: {note[:1].upper() + note[1:]}.", linger_ms=0)
         elif warns:
-            self.find_ind.finish(f"⚠ {text}", linger_ms=0)
+            self.find_ind.finish(f"✔ {text}", linger_ms=0)
         elif summary:
             extra = (f" (planet list: {note}; refreshed weekly)" if note.startswith("saved copy") else "")
             self.find_ind.finish("✔ " + text + extra, linger_ms=0)
@@ -3647,7 +3716,7 @@ class TargetsPage:
         set_msg(self.msg_var, self.msg, f"Suggested variables: {info}." if info else "")
         note = str(note or "").strip().rstrip(".")
         if note:
-            self.find_ind.finish(f"⚠ {text} VSX: {note[:1].upper() + note[1:]}.", linger_ms=0)
+            self.find_ind.finish(f"✔ {text} VSX: {note[:1].upper() + note[1:]}.", linger_ms=0)   # S-7: plain
         else:
             self.find_ind.finish("✔ " + text, linger_ms=0)
 
@@ -3721,7 +3790,7 @@ class TransitSearchDialog:
         self.app.options["suggest_exofop_max"] = fmax
         self.app.options["suggest_hide_out_of_reach"] = bool(self.hide_var.get())
         if not settings.save_settings(self.app.settings):
-            self.app.set_status("⚠ The search settings could not be saved (the settings file is not writable).")
+            settings.log("search settings not saved (the settings file is not writable)")   # Setup says it (S-12)
         self.win.destroy()
         self.page.find_suggested()
         return True
@@ -3868,11 +3937,11 @@ class VarSearchDialog:
                     return None
                 raise ValueError(f"{text} is empty.")
             try:
-                x = float(v[k])
+                x = finite_float(v[k])
             except ValueError:
                 raise ValueError(f"{text} must be a number (you typed “{v[k]}”).") from None
             if not (lo <= x <= hi):
-                raise ValueError(f"{text} must be between {fmt_num(lo)} and {fmt_num(hi)}.")
+                raise ValueError(f"{range_words(text, lo, hi)}.")
             return x
         try:
             fams = [k for k, var in self.fam_vars.items() if var.get()]
@@ -3901,7 +3970,7 @@ class VarSearchDialog:
             return False
         self.app.options["var_search"] = p               # remembered for next time
         if not settings.save_settings(self.app.settings):
-            self.app.set_status("⚠ The search settings could not be saved (the settings file is not writable).")
+            settings.log("search settings not saved (the settings file is not writable)")   # Setup says it (S-12)
         settings.log(f"variable search: {p}")
         self.win.destroy()
         self.page.find_variables(p)
@@ -4283,7 +4352,7 @@ class EditTargetDialog:
         own = None
         if how == "own":
             try:
-                own = float(self.vars["exposure_s"].get().replace(",", ".")) or None
+                own = finite_float(self.vars["exposure_s"].get().replace(",", ".")) or None
             except ValueError:
                 own = None
         site = app.site
@@ -4532,7 +4601,7 @@ class EditTargetDialog:
                 return
             data, note = res
             self.comp_var.set(tg.comp_check_text(t.vmag, t.ra, t.dec, data))
-            self.comp_ind.finish(f"⚠ {note[:1].upper() + note[1:]}." if note else "✔ Checked with APASS.",
+            self.comp_ind.finish(f"✔ {note[:1].upper() + note[1:]}." if note else "✔ Checked with APASS.",
                                  linger_ms=0 if note else 6000)
             self._readout_later()                     # the comp candidates now join the saturation check (#6)
         self.app.jobs.run(lambda: tg.comp_stars(t.ra, t.dec, rad, t.vmag, refresh=True), done, self.comp_ind,
@@ -4692,7 +4761,7 @@ class EditTargetDialog:
         if added:
             text += f" Ticked {and_list(added)}: Save keeps {'it' if len(added) == 1 else 'them'}."
         note = str(info.get("note") or "").strip().rstrip(".")
-        self.pl_ind.finish(f"⚠ {text} {note[:1].upper() + note[1:]}." if note else "✔ " + text, linger_ms=0)
+        self.pl_ind.finish(f"✔ {text} {note[:1].upper() + note[1:]}." if note else "✔ " + text, linger_ms=0)
         self._fit()
 
     def _pad(self) -> float:
@@ -4724,7 +4793,7 @@ class EditTargetDialog:
             self.nt_ind.finish("✖ Type the planet's name (e.g. HD 219134 c), or just its letter (c).")
             return
         try:
-            pad = float(self.nt_pad.get() or 0)
+            pad = finite_float(self.nt_pad.get() or 0)
         except ValueError:
             self.nt_ind.finish("✖ The margin must be a number of minutes.")
             return
@@ -4735,7 +4804,7 @@ class EditTargetDialog:
                     if re.search(rf"[\s\-]{letter}$", p["name"])]
             name = hits[0]["name"] if hits else f"{star} {letter}"
         if planet_key(name) in self._nt_names():
-            self.nt_ind.finish(f"⚠ {name} is already in the list.")
+            self.nt_ind.finish(f"{name} is already in the list.")      # nothing to do: plain (Fable S-7)
             return
         p = self._looked_up(name)
         if p is not None:                           # already looked up with the star: no second lookup
@@ -4773,7 +4842,7 @@ class EditTargetDialog:
                 self.nt_ind.finish(f"✖ No ephemeris found for {name}.")
                 return
             if planet_key(pl.get("name") or name) in self._nt_names():
-                self.nt_ind.finish(f"⚠ {pl.get('name') or name} is already in the list.")
+                self.nt_ind.finish(f"{pl.get('name') or name} is already in the list.")
                 return
             self.add_no_transit(pl, pad)
             self._sync_ticks()
@@ -4876,11 +4945,11 @@ class EditTargetDialog:
             if not v.get(key):
                 return None
             try:
-                x = float(v[key].replace(",", "."))
+                x = finite_float(v[key].replace(",", "."))
             except ValueError:
-                raise ValueError(f"{label} must be a number (you typed “{v[key]}”).")
+                raise ValueError(f"{label} must be a number (you typed “{v[key]}”).") from None
             if (lo is not None and x < lo) or (hi is not None and x > hi):
-                raise ValueError(f"{label} must be between {fmt_num(lo)} and {fmt_num(hi)}.")
+                raise ValueError(f"{range_words(label, lo, hi)}.")
             return x
         try:
             if not v["name"]:
@@ -5003,6 +5072,12 @@ class EditTargetDialog:
                         pl["period_err"] = None
                     if before.get("t0") != pl.get("t0"):
                         pl["t0_err"] = None
+                # Fable SCHED-b3: a transit that HAD its period and Tc never loses them to an emptied box behind a ✔
+                cleared = was == "transit" and before.get("period") and before.get("t0") and \
+                    not (pl.get("period") and pl.get("t0"))
+                if cleared:
+                    raise ValueError("A transit target needs its period and Tc: type them under Ephemeris, or "
+                                     "Cancel to keep the ones it had.")
                 if was != "transit" and not (pl.get("period") and pl.get("t0")):
                     names = self._transiting_names()
                     raise ValueError("A transit target needs its period and Tc (type them under Ephemeris)"
@@ -5070,7 +5145,7 @@ class SchedulePage:
     title = "Schedule"
     subtitle = ("One tab per night, on the site's clock. Lock a block to keep it through rebuilds; "
                 "mark what happened (Done, Partial, Clouded out) and Re-review to roll the week forward.")
-    BUSY = "⚠ Wait for the build to finish."
+    BUSY = "Wait for the build to finish."         # a backstop only: the buttons are gray while it runs (S-1)
     STALE = ("⚠ Setup or targets changed since this schedule was built: press Build schedule (or Re-review) to "
              "rebuild it with the changes.")
 
@@ -5095,9 +5170,11 @@ class SchedulePage:
         self.start_box = ttk.Combobox(ctl, textvariable=self.start_var, width=20)
         self.start_box.pack(side=tk.LEFT, padx=(px(app, 4), px(app, 12)))
         self.start_box.bind("<<ComboboxSelected>>", lambda _e: self._start_changed())
-        self.build_btn = style.green_button(ctl, "Build schedule", self.build)
+        # Fable S-1: gray with the reason on hover (a build running, no site, nothing ticked), never a scold
+        self.build_btn = app.gates.add(style.green_button(ctl, "Build schedule", self.build), self._why_build)
         self.build_btn.pack(side=tk.LEFT)
-        self.review_btn = style.green_button(ctl, "Re-review schedule", self.rereview)
+        self.review_btn = app.gates.add(style.green_button(ctl, "Re-review schedule", self.rereview),
+                                        self._why_review)
         self.review_btn.pack(side=tk.LEFT, padx=px(app, 8))
         self.ind = JobIndicator(ctl)
         self.ind.pack(side=tk.LEFT, padx=px(app, 6))
@@ -5159,7 +5236,7 @@ class SchedulePage:
                 self.start_var.set(labels[self._start_dates.index(nights[0])])
 
     def _label(self, d: date, tonight: bool = False) -> str:
-        return f"{night_label(d.isoformat(), self.app.site)} {d.year}" + (" (tonight)" if tonight else "")
+        return sky.day_text(d, self.app.site, year=True) + (" (tonight)" if tonight else "")
 
     def chosen_start(self) -> date | None:
         """The first night from the box: one of the listed nights, or a typed date (2026-11-03, 3 Nov 2026,
@@ -5171,7 +5248,9 @@ class SchedulePage:
         if not text:
             return self.app.tonight()
         t = text.replace("(tonight)", "").strip()
-        for fmt in ("%Y-%m-%d", "%a %d %b %Y", "%d %b %Y", "%d %B %Y", "%a %d %b", "%d %b", "%d %B"):
+        t = t.replace(",", " ").replace("  ", " ")
+        for fmt in ("%Y-%m-%d", "%a %Y-%m-%d", "%a %d %b %Y", "%d %b %Y", "%d %B %Y", "%a %b %d %Y", "%b %d %Y",
+                    "%B %d %Y", "%a %d %b", "%d %b", "%d %B", "%a %b %d", "%b %d", "%B %d"):
             try:
                 d = datetime.strptime(t, fmt).date()
             except ValueError:
@@ -5199,11 +5278,12 @@ class SchedulePage:
                 self.msg_var.get().startswith("✖ Enter your site"):
             nights = app.schedule.nights
             if nights and nights[0].get("date", "") < app.tonight().isoformat():
+                # Fable S-7: a routine morning step, said plainly
                 set_msg(self.msg_var, self.msg,
-                        f"⚠ The schedule starts on {night_label(nights[0]['date'], app.site)}, before tonight. "
+                        f"The schedule starts on {night_label(nights[0]['date'], app.site)}, before tonight. "
                         "Mark what happened and press Re-review schedule to roll it forward.")
             elif not app.planner_targets():
-                set_msg(self.msg_var, self.msg, "⚠ No targets are ticked to plan (☑ on the Targets page).")
+                set_msg(self.msg_var, self.msg, "No targets are ticked to plan (☑ on the Targets page).")
             else:
                 set_msg(self.msg_var, self.msg, "")
         key = tuple(self.past_flags())
@@ -5248,13 +5328,24 @@ class SchedulePage:
         self._tab_changed()
 
     # ---- busy ----
+    def _why_review(self) -> str:
+        if self.busy:
+            return "A build is running."
+        if not self.app.site.complete():
+            return "Enter your site on the Setup page first (latitude, longitude, time zone)."
+        return ""
+
+    def _why_build(self) -> str:
+        why = self._why_review()
+        if why:
+            return why
+        if not self.app.planner_targets():
+            return "No targets are ticked to plan: tick ☑ one or more on the Targets page."
+        return ""
+
     def set_busy(self, on: bool):
         self.busy = on
-        for b in (self.build_btn, self.review_btn):
-            try:
-                b.state(["disabled"] if on else ["!disabled"])
-            except tk.TclError:
-                pass
+        self.app.gates.refresh()             # Build, Re-review and the block buttons gray / come back with the job
 
     def refuse_if_busy(self, show=None) -> bool:
         """True (and says so) while a build or rebuild runs: edits then would be lost."""
@@ -5278,22 +5369,24 @@ class SchedulePage:
         return True
 
     @staticmethod
-    def _prefetch_comps(targets, optics, step):
+    def _prefetch_comps(targets, optics, step) -> str:
         """1.4.1 (#6): ask APASS once for the comp candidates of ticked targets with no SHOBS-P series and no saved
         comp check, so the exposure's saturation bound can judge them (soft-fail: a target the catalog did not
-        answer for is planned on itself, with a plain note)."""
+        answer for is planned on itself, with a plain note). Returns a plain note for the result line when APASS
+        did not answer for some ("" otherwise). Fable S-12 (house rule 11): only the catalog not answering is soft;
+        any other error is a real fault and reaches the build's ✖ line, not just the log."""
         cm = mod("comps")
-        if cm is None:
-            return
-        try:
-            tgm = mod("targets")
-            if tgm is None:
-                return
-            res = cm.prefetch(targets, optics, step, tg=tgm)
-            if res.get("asked") or res.get("failed"):
-                settings.log(f"comp check before the build: {res}")
-        except Exception as exc:
-            settings.log(f"comp check before the build failed: {exc!r}")
+        tgm = mod("targets")
+        if cm is None or tgm is None:
+            return ""
+        res = cm.prefetch(targets, optics, step, tg=tgm)
+        if res.get("asked") or res.get("failed"):
+            settings.log(f"comp check before the build: {res}")
+        nf = int(res.get("failed") or 0)
+        if nf:
+            return (f"Comp stars not checked for {nf} target{'s' if nf != 1 else ''} (APASS did not answer); "
+                    "their exposures are judged on the target alone.")
+        return ""
 
     def _prefetch_info(self, sch: Schedule):
         for n in sch.nights:
@@ -5318,23 +5411,36 @@ class SchedulePage:
         if start is None:
             self.ind.finish("✖ Type the first night as a date, e.g. 2026-11-03 or 3 Nov.")
             return
+        tonight = app.tonight()
         n = int(n or self.n_var.get() or 1)
-        if start >= app.tonight():
+        pl = mod("planner")
+        prior = Schedule.from_dict(app.schedule.to_dict())
+        # Fable SCHED-3: locked / set-by-you / marked blocks on nights the new span leaves out are never dropped
+        # without asking
+        if hasattr(pl, "left_out_kept"):
+            out = pl.left_out_kept(prior, start, n, tonight)
+            if out:
+                span = self._widened(start, n, [d for d, _b in out])
+                if span is None:
+                    return
+                start, n = span
+        if start >= tonight:
             app.plan_start = start                      # the Targets page follows the built nights
         site, optics, opts = app.site, app.optics, dict(app.options)
         app.ask_stale_hand_set(start)
         # every target goes to the planner (it plans only the ticked ones): a kept hand-set block of an unticked
         # target then says "not ticked to plan", not "no longer in your list" (1.3.0)
         targets = [Target.from_dict(t.to_dict()) for t in app.targets]
-        pl = mod("planner")
-        prior = Schedule.from_dict(app.schedule.to_dict())
-        if hasattr(pl, "roll_forward") and any(nd.get("date", "") < start.isoformat() for nd in prior.nights):
-            prior = pl.roll_forward(prior, start)      # nights before the new start go to the history, marks kept
+        # Fable SCHED-1: nights before the first night go to the history (marks kept), but never a night that has
+        # not happened yet: the cut is tonight at the latest
+        cut = min(start, tonight)
+        if hasattr(pl, "roll_forward") and any(nd.get("date", "") < cut.isoformat() for nd in prior.nights):
+            prior = pl.roll_forward(prior, cut)
 
         nn = f"{n} night{'s' if n > 1 else ''}"
 
         def work(step):
-            self._prefetch_comps(targets, optics, step)
+            self._comp_note = self._prefetch_comps(targets, optics, step)
             step(f"Getting the forecast from {opts.get('weather_source') or 'Open-Meteo'}")
             wx, note = app.fetch_weather(start, n)
             step(f"Building {nn}")
@@ -5345,6 +5451,34 @@ class SchedulePage:
             return sch, wx, note
         settings.log(f"build schedule {start} × {n}, {len(targets)} targets")
         self._run(work, lambda r, e: self._built(r, e, prior), f"Building {nn}", steps=True)
+
+    def _widened(self, start: date, n: int, dates: list[str]):
+        """Fable SCHED-3: the nights `dates` hold locked, set-by-you or marked blocks and fall outside the span
+        (start, n). Ask: keep them (the span grows to cover them, when that stays within 7 nights) or drop them.
+        Returns the (start, n) to build, or None when the user cancels."""
+        app = self.app
+        ds = sorted({date.fromisoformat(d) for d in dates})
+        names = ", ".join(night_label(d.isoformat(), app.site) for d in ds[:4]) + (", …" if len(ds) > 4 else "")
+        s2 = min([start] + ds)
+        e2 = max([start + timedelta(days=n - 1)] + ds)
+        n2 = (e2 - s2).days + 1
+        what = (f"{names} {'has' if len(ds) == 1 else 'have'} blocks you locked, set or marked, and "
+                f"{'it is' if len(ds) == 1 else 'they are'} outside the nights you are building.")
+        if n2 <= 7:
+            ans = ask_two(app, "Build", f"{what} Keep {'it' if len(ds) == 1 else 'them'} (build {n2} nights from "
+                          f"{night_label(s2.isoformat(), app.site)}), or drop {'it' if len(ds) == 1 else 'them'}?",
+                          "Keep them", "Drop them")
+            if ans is None:
+                return None
+            if ans == "first":
+                self.n_var.set(str(n2))
+                app.set_plan_span(n=n2, source=self)
+                return s2, n2
+            return start, n
+        if not ask_yes_no(app, "Build", f"{what} Building now drops {'it' if len(ds) == 1 else 'them'} "
+                          "(keeping them all would take more than 7 nights).", "Drop them and build"):
+            return None
+        return start, n
 
     def review_start(self) -> date:
         """Re-review rolls the schedule forward to tonight; a schedule that starts later keeps its first night (no
@@ -5387,7 +5521,7 @@ class SchedulePage:
         prior = Schedule.from_dict(app.schedule.to_dict())
 
         def work(step):
-            self._prefetch_comps(targets, optics, step)
+            self._comp_note = self._prefetch_comps(targets, optics, step)
             step(f"Getting the forecast from {opts.get('weather_source') or 'Open-Meteo'}")
             wx, note = app.fetch_weather(today, n)
             step(f"Re-reviewing {n} night{'s' if n > 1 else ''}")
@@ -5475,11 +5609,19 @@ class SchedulePage:
         if nofit:
             text += f"; {nofit} target{'s' if nofit != 1 else ''} didn't fit (see each night)"
         text += "."
+        comp_note = getattr(self, "_comp_note", "")
+        self._comp_note = ""
+        if comp_note:
+            text += f" {comp_note}"                     # Fable S-12: said on the result line, plainly
         any_hours = any((n.weather or {}).get("hours") for n in nights)
+        # Fable SCHED-5 / S-7 (house rule 6): the forecast's age, a saved copy used, or no forecast at all are
+        # plain notes after the ✔: nothing failed and nothing needs the user now (build again later for weather)
+        note = str(note or "").strip().rstrip(".")
         if not any_hours:
-            text = f"⚠ {text} No forecast" + (f" ({note})" if note else "") + ", so it was built without weather."
+            text = (f"✔ {text} No forecast" + (f" ({note})" if note else "") +
+                    ", so it was built without weather; build again later for the weather.")
         elif note:
-            text = f"⚠ {text} Forecast: {note.rstrip('.')}."
+            text = f"✔ {text} {note[:1].upper()}{note[1:]}."
         else:
             text = "✔ " + text
         set_msg(self.msg_var, self.msg, text)
@@ -5522,7 +5664,8 @@ class SchedulePage:
         ticked = {t.id for t in targets if t.enabled}       # "Plan this instead" never plans an unticked target
         # the history plus the earlier nights' blocks, exactly as build_schedule passes them (weekly-goal pacing)
         if hasattr(pl, "history_for_night"):
-            history = pl.history_for_night(Schedule.from_dict(app.schedule.to_dict()), night.date)
+            history = pl.history_for_night(Schedule.from_dict(app.schedule.to_dict()), night.date,
+                                           app.tonight().isoformat())
         else:
             history = list(app.schedule.history)
         date_iso = night.date
@@ -5787,7 +5930,11 @@ class MarkWindow:
             self._say("✖ Exposure is a number of seconds and Frames a whole number (or leave them empty).")
             return None
         d = date.fromisoformat(self.night.date)
-        a, b = night_clock_jd(d, sh, sm, self.tz), night_clock_jd(d, eh, em, self.tz)
+        bb = self.b
+        h0 = frames_rec["start"] if frames_rec else (bb.actual_start if bb.actual_start is not None else bb.start)
+        h1 = frames_rec["end"] if frames_rec else (bb.actual_end if bb.actual_end is not None else bb.end)
+        a = held_clock_jd(d, typed["start"], sh, sm, self.tz, h0)
+        b = held_clock_jd(d, typed["end"], eh, em, self.tz, h1)
         if b <= a:
             self._say("✖ The end must come after the start.")
             return None
@@ -6008,21 +6155,26 @@ class NightTab:
         follow_wrap(self.detail, inner, 2 * pad)
         act = ttk.Frame(inner, style="Card.TFrame")
         act.pack(fill=tk.X, padx=pad, pady=(px(app, 6), 0))
-        self.lock_btn = ttk.Button(act, text="Lock", command=self.lock_selected)
+        # Fable S-1 (house rules 7, 8): gray while there is nothing to act on or a build runs, the reason on hover
+        g = app.gates
+        self.lock_btn = g.add(ttk.Button(act, text="Lock", command=self.lock_selected), self._why_block)
         self.lock_btn.pack(side=tk.LEFT)
-        ttk.Button(act, text="Remove", command=self.remove_selected).pack(side=tk.LEFT, padx=px(app, 6))
-        self.move_btn = ttk.Button(act, text="Move to night…", command=self.move_selected)
+        g.add(ttk.Button(act, text="Remove", command=self.remove_selected), self._why_block).pack(
+            side=tk.LEFT, padx=px(app, 6))
+        self.move_btn = g.add(ttk.Button(act, text="Move to night…", command=self.move_selected), self._why_move)
         self.move_btn.pack(side=tk.LEFT)
-        ttk.Button(act, text="Edit times…", command=self.edit_times).pack(side=tk.LEFT, padx=px(app, 6))
+        g.add(ttk.Button(act, text="Edit times…", command=self.edit_times), self._why_block).pack(
+            side=tk.LEFT, padx=px(app, 6))
         ttk.Label(act, text="Status", style="Card.TLabel").pack(side=tk.LEFT, padx=(px(app, 12), px(app, 4)))
         self.status_var = tk.StringVar()
         self.status_box = ttk.Combobox(act, textvariable=self.status_var, values=STATUS_CHOICES, state="readonly",
                                        width=max(len(s) for s in STATUS_CHOICES) + 2)
         self.status_box.pack(side=tk.LEFT)
+        g.add(self.status_box, self._why_block)
         self.status_box.bind("<<ComboboxSelected>>", lambda _e: self.set_status(STATUS_KEY.get(self.status_var.get(),
                                                                                                  "planned")))
         # 1.5.0 (#8): the mark window again for a marked block (greyed while the block is not marked)
-        self.mark_btn = ttk.Button(act, text="Edit mark…", command=self.edit_mark)
+        self.mark_btn = g.add(ttk.Button(act, text="Edit mark…", command=self.edit_mark), self._why_mark)
         self.mark_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
         # the action's message on its own row, wrapping
         self.act_var = tk.StringVar()
@@ -6130,9 +6282,9 @@ class NightTab:
         allpast = self.page.all_past()
         if past:
             text = self.page.past_note() if allpast else (
-                f"⚠ {night_label(night.get('date', ''), app.site)} has passed: this tab is the record of that night "
-                "(mark what happened, then Re-review schedule).")
-            self.past_lbl.configure(text=text)
+                f"{night_label(night.get('date', ''), app.site)} has passed: this tab is the record of that night "
+                "(mark what happened, then Re-review schedule).")          # Fable S-7: a plain heading, daily
+            self.past_lbl.configure(text=text, style=style.status_style(style.kind_of(text)))
             if not self.past_lbl.winfo_manager():
                 self.past_lbl.pack(anchor="w", fill=tk.X, padx=pad, pady=(px(app, 4), 0), before=self.plot_box)
         else:
@@ -6283,11 +6435,11 @@ class NightTab:
             self.detail.configure(style="Hint.TLabel")
             self.status_var.set("")
             self.lock_btn.configure(text="Lock")
-            self._grey(self.mark_btn, True)
+            self.app.gates.refresh()
             return
         _i, b = s
         lines = [f"{b.name}: " + (join_notes(b.notes) if b.notes else "no notes")]
-        lines += [str(c) if str(c).startswith("⚠") else f"⚠ {c}" for c in b.cautions]
+        lines += [caution_shown(c) for c in b.cautions]           # Fable S-7: information stays plain
         rec = recorded_words(b, self.app.site.tz)
         if rec:
             lines.append(rec)
@@ -6297,8 +6449,35 @@ class NightTab:
         self.detail.configure(style="Card.TLabel")
         self.status_var.set("" if b.status in ("", "planned", None) else STATUS_LABELS.get(b.status, ""))
         self.lock_btn.configure(text="Unlock" if (b.locked or b.set_by_user) else "Lock")
-        self._grey(self.move_btn, b.fixed)
-        self._grey(self.mark_btn, (b.status or "planned") == "planned")
+        self.app.gates.refresh()
+
+    # ---- why a block button is gray (Fable S-1): "" = it can work ----
+    def _why_block(self) -> str:
+        if getattr(self.page, "busy", False):
+            return "Wait for the build to finish: a change now would be lost."
+        if self.selected() is None:
+            return "Select a block in the table first."
+        return ""
+
+    def _why_move(self) -> str:
+        why = self._why_block()
+        if why:
+            return why
+        _i, b = self.selected()
+        if b.fixed:
+            return fixed_move_refusal(b.name).lstrip("✖ ")
+        if len(self.app.schedule.nights) < 2:
+            return "There is no other night in the schedule: build more nights first."
+        return ""
+
+    def _why_mark(self) -> str:
+        why = self._why_block()
+        if why:
+            return why
+        _i, b = self.selected()
+        if (b.status or "planned") == "planned":
+            return "Set the block's Status first (Done, Partial or Clouded out); then its mark can be edited."
+        return ""
 
     @staticmethod
     def _grey(btn, off: bool):
@@ -6319,7 +6498,7 @@ class NightTab:
             return None
         s = self.selected()
         if s is None:
-            self._act("⚠ Select a block in the table first.")
+            self._act("Select a block in the table first.")            # backstop: the buttons are gray then
         return s
 
     def select_block(self, i: int):
@@ -6368,7 +6547,7 @@ class NightTab:
         nights = self.app.schedule.nights
         others = [(k, night_label(n["date"], self.app.site)) for k, n in enumerate(nights) if k != self.idx]
         if not others:
-            self._act("⚠ There is no other night in the schedule. Build more nights first.")
+            self._act("There is no other night in the schedule. Build more nights first.")   # backstop (gray)
             return
         pick = ask_choice(self.app, "Move to night", f"Move {b.name} to which night? It keeps its place in the sky, "
                                                      "so it starts about 4 minutes earlier on the clock for each "
@@ -6452,7 +6631,12 @@ class NightTab:
             self._act("✖ Type the times as HH:MM on the site clock, e.g. 22:15.")
             return False
         d = date.fromisoformat(night.date)
-        s, e = night_clock_jd(d, sh, sm, tz), night_clock_jd(d, eh, em, tz)
+        try:
+            held = night.blocks_obj()[i]
+            h0, h1 = held.start, held.end
+        except (IndexError, TypeError):
+            h0 = h1 = None
+        s, e = held_clock_jd(d, start_text.strip(), sh, sm, tz, h0), held_clock_jd(d, end_text.strip(), eh, em, tz, h1)
         if e <= s:
             self._act("✖ The end must come after the start.")
             return False
@@ -6829,7 +7013,8 @@ class ExportPage:
         self.night_vars: dict[str, tk.BooleanVar] = {}
         bar = ttk.Frame(self.frame, style="Card.TFrame")
         bar.pack(fill=tk.X, pady=(0, px(app, 4)))
-        self.print_btn = style.green_button(bar, "Print plan card", self.print_card)
+        # Fable S-1: gray while no night is ticked or the plots are still drawing, the reason on hover
+        self.print_btn = app.gates.add(style.green_button(bar, "Print plan card", self.print_card), self._why_print)
         self.print_btn.pack(side=tk.LEFT)
         self.plots_var = tk.BooleanVar(value=bool(app.settings.get("card_plots", True)))
         ttk.Checkbutton(bar, text="Include night plots", variable=self.plots_var, style="Card.TCheckbutton",
@@ -7356,7 +7541,7 @@ class ExportPage:
         nights = [self.night_of(iso)] if iso else self.chosen()[:1]
         nights = [n for n in nights if n is not None]
         if not nights:
-            self._msg("⚠ Tick one or more nights first.")
+            self._msg("Tick one or more nights first.")      # backstop (Print is gray then)
             return None
         try:
             return ex.asiair_csv(nights, self.app.targets_by_id(), self.app.site, optics=self.app.optics)
@@ -7465,13 +7650,13 @@ class ExportPage:
             return None
         nights = self.chosen()
         if not nights:
-            self._msg("⚠ Tick one or more nights first.")
+            self._msg("Tick one or more nights first.")      # backstop (Print is gray then)
             return None
         self.last_card_path = None
         if not self.plots_var.get() or mod("nightplot") is None:
             return self._make_card(ex, nights, None, open_browser)
         if getattr(self, "_drawing", False):
-            self._msg("⚠ Still drawing the night plots for the plan card: it opens when they are done.")
+            self._msg("Still drawing the night plots for the plan card: it opens when they are done.")
             return None
         self._drawing = True
         self._set_print_enabled(False)
@@ -7493,11 +7678,15 @@ class ExportPage:
         self.app.jobs.run(work, done, None, "Drawing the night plots for the plan card", counted=True)
         return None
 
+    def _why_print(self) -> str:
+        if getattr(self, "_drawing", False):
+            return "Still drawing the night plots for the plan card: it opens when they are done."
+        if not self.chosen():
+            return "Tick one or more nights above first."
+        return ""
+
     def _set_print_enabled(self, on: bool):
-        try:
-            self.print_btn.state(["!disabled"] if on else ["disabled"])
-        except (tk.TclError, AttributeError):
-            pass
+        self.app.gates.refresh()                        # the gate reads _drawing and the ticks
 
     def _make_card(self, ex, nights, plots, open_browser: bool) -> str | None:
         try:
@@ -7720,7 +7909,7 @@ class HistoryPage:
             mark = (" ▼" if self.reverse else " ▲") if c == self.column else ""
             t.heading(c, text=h + mark)
         for k, r in enumerate(self.shown):
-            c = hs.cells(r, tz)
+            c = hs.cells(r, tz, self.app.site)
             tag = ("replaced",) if r.replaced else (("unmarked",) if r.status == "planned" else ())
             t.insert("", tk.END, iid=str(k), tags=tag, values=tuple(c[col] for col, _h in self.COLS))
         fit_columns(t, self.headings, cap=260, stretch="note")

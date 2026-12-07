@@ -81,7 +81,10 @@ def clock_window(rule: Rule, night_date, tz: str) -> tuple[float, float] | None:
         return None
     da = night_date if ah >= 12 else night_date + timedelta(days=1)
     db = night_date if bh >= 12 else night_date + timedelta(days=1)
-    s, e = sky.local_jd(da, ah, am, tz), sky.local_jd(db, bh, bm, tz)
+    # Fable SCHED-9: on the night the clocks go back, a doubled hour gives the widest window (the first 01:xx for
+    # the start, the second for the end)
+    s = sky.local_jd(da, ah, am, tz)
+    e = sky.local_jd_near(db, bh, bm, tz, near=s + 2.0)
     if e <= s:
         e += 1.0
     return s, e

@@ -682,8 +682,7 @@ class NightPlot:
 
     def _title(self):
         fig, look, site = self.fig, self.look, self.site
-        fmt = site.date_format or "%a %d %b"
-        when = f"{self.d.strftime(fmt)} {self.d.year}"
+        when = sky.day_text(self.d, site, year=True)
         bits = [when] + ([site.name] if site.name else []) + [f"Moon {self.illum * 100:.0f} %  (dashed gold; "
                                                                "thicker = fuller)"]
         self.title = fig.text(0.01, 0.99, "  ·  ".join(bits), fontsize=11, fontweight="bold", color=look["text"],

@@ -1362,11 +1362,11 @@ def tc_sigma_minutes(planet, when_jd: float) -> float | None:
 
 def _fmt_day(jd: float, site) -> str:
     """The app's day style ("Wed 04 Nov"; fix list 16), on the site's clock."""
-    return sky.to_local(jd, site.tz).strftime("%a %d %b")
+    return sky.day_text(sky.to_local(jd, site.tz).date(), site)
 
 
 def _night_label(d: date, site) -> str:
-    return f"{d.strftime('%a')} {d.day} {d.strftime('%b')}"
+    return sky.day_text(d, site)
 
 
 COMPOSITE_REF = "Archive composite (planet list)"

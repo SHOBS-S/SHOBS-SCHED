@@ -44,7 +44,9 @@ MODE_COLORS = {
 # ---- actions and status --------------------------------------------------------------------------------------------
 GREEN = "#2e7d32"
 GREEN_HOVER = "#256628"
-GREEN_DIM = "#8dbb8f"     # briefly after a press
+BUTTON = "#e7eef2"         # a plain (secondary) button
+BUTTON_OFF_BG = "#eceff1"  # a plain button that cannot be pressed now (gray, house rule 8)
+BUTTON_OFF_FG = "#a3adb3"
 BAD = "#b00020"           # ✖
 WARN_FG = "#8a5a00"       # ⚠ (dark amber text on pale yellow: yellow text on white is unreadable)
 WARN_BG = "#fff3c4"
@@ -168,16 +170,17 @@ def setup(root) -> ttk.Style:
     st.configure("SideHead.TLabel", background=SIDE, foreground=SIDE_HINT, font=font(8, "bold"))
     st.configure("Step.TButton", anchor="w", padding=(s(12), s(8)), background=STEP, foreground=SIDE_TEXT,
                  borderwidth=0)
-    st.map("Step.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)],
-           foreground=[("active", "#ffffff")])
+    # Fable X-13 (house rule 8): EVERY button darkens and looks pressed in when pressed (one helper, as SHOBS-P
+    # and SHOBS-DATA), and a button that cannot be pressed looks gray
+    st.map("Step.TButton", **button_map(STEP, STEP_ACTIVE, SIDE_TEXT, disabled_bg=STEP,
+                                        disabled_fg=mix(STEP, SIDE_TEXT, 0.35)))
     st.configure("StepOn.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE, foreground="#ffffff",
                  font=font(10, "bold"), borderwidth=0)
-    # house rule: every button darkens when pressed, the lit step too (Fable re-check, 1.5.0)
-    st.map("StepOn.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)])
+    st.map("StepOn.TButton", **button_map(STEP_ACTIVE, STEP_ACTIVE, "#ffffff"))
     # the same "on" look without the bold: for the long Credits and sources button, so it never widens the sidebar
     st.configure("StepOnPlain.TButton", anchor="w", padding=(s(12), s(8)), background=STEP_ACTIVE,
                  foreground="#ffffff", borderwidth=0)
-    st.map("StepOnPlain.TButton", background=[("pressed", STEP_PRESSED), ("active", STEP_ACTIVE)])
+    st.map("StepOnPlain.TButton", **button_map(STEP_ACTIVE, STEP_ACTIVE, "#ffffff"))
     for key, m in MODE_COLORS.items():
         st.configure(f"Mode{key}.TLabel", background=m["light"], foreground="#ffffff", font=font(9, "bold"),
                      padding=(s(8), s(2)))
@@ -188,15 +191,14 @@ def setup(root) -> ttk.Style:
     st.configure("StatusOk.TLabel", background=STATUS_BG, foreground="#d5e0e6")
     # 1.4.1 (#5): the new-version note, a link on the navy strip (as SHOBS-FLUX's)
     st.configure("StatusLink.TLabel", background=STATUS_BG, foreground="#9fd3ff", font=font(10, "underline"))
-    # final-action buttons: GREEN, dim briefly when pressed (see green_button)
+    # final-action buttons: GREEN, darker and pressed in while pressed, gray when they cannot be pressed
     st.configure("Green.TButton", padding=(s(12), s(5)), background=GREEN, foreground="#ffffff",
                  font=font(10, "bold"), bordercolor=GREEN_HOVER, focuscolor="#ffffff")
-    st.map("Green.TButton", background=[("disabled", "#b9c9ba"), ("pressed", GREEN_DIM), ("active", GREEN_HOVER)],
-           foreground=[("disabled", "#eef3ee"), ("active", "#ffffff")])
-    st.configure("GreenDim.TButton", padding=(s(12), s(5)), background=GREEN_DIM, foreground="#ffffff",
-                 font=font(10, "bold"), bordercolor=GREEN_DIM)
-    st.map("GreenDim.TButton", background=[("active", GREEN_DIM)])
-    st.configure("TButton", padding=(s(10), s(4)))
+    st.map("Green.TButton", **button_map(GREEN, GREEN_HOVER, "#ffffff", disabled_bg="#b9c9ba",
+                                         disabled_fg="#eef3ee", disabled_border="#b9c9ba"))
+    st.configure("TButton", padding=(s(10), s(4)), background=BUTTON, foreground=TEXT, bordercolor=LINE)
+    st.map("TButton", **button_map(BUTTON, mix(BUTTON, "#000000", 0.06), TEXT, disabled_bg=BUTTON_OFF_BG,
+                                   disabled_fg=BUTTON_OFF_FG, disabled_border=LINE))
     # forms and containers
     st.configure("TEntry", fieldbackground="#ffffff")
     st.configure("TCombobox", fieldbackground="#ffffff")
@@ -209,7 +211,9 @@ def setup(root) -> ttk.Style:
     st.configure("TNotebook", background=CARD, bordercolor=LINE)
     st.configure("TNotebook.Tab", padding=(s(12), s(5)), font=font(10))
     st.map("TNotebook.Tab", background=[("selected", CARD)], foreground=[("selected", SIDE)])
-    st.configure("Card.Horizontal.TProgressbar", background=OK, troughcolor="#e6edf2", bordercolor=LINE)
+    # Fable X-14: the dialogs' busy bar is the house green too (one busy-bar look)
+    st.configure("Card.Horizontal.TProgressbar", background=BUSY_GREEN, troughcolor="#e6edf2", bordercolor=LINE,
+                 lightcolor=BUSY_GREEN, darkcolor=BUSY_GREEN)
     # the busy bar on the dark status strip
     st.configure("Status.Horizontal.TProgressbar", background=BUSY_GREEN,
                  troughcolor=mix(STATUS_BG, "#ffffff", 0.18), bordercolor=STATUS_BG, lightcolor=BUSY_GREEN,
@@ -223,27 +227,150 @@ def setup(root) -> ttk.Style:
     return st
 
 
-def green_button(parent, text: str, command, **kw) -> ttk.Button:
-    """A final-action button (Build, Add, Copy, Print, Save…): green, dims briefly when pressed, then runs."""
-    btn = ttk.Button(parent, text=text, style="Green.TButton", **kw)
+def button_map(base: str, hover: str, fg: str, disabled_bg: str | None = None, disabled_fg: str | None = None,
+               disabled_border: str | None = None) -> dict:
+    """The ttk style.map options for a button whose normal color is `base` (the same helper as SHOBS-P's
+    button_state_map and SHOBS-DATA's button_map; Fable X-13): disabled looks disabled (when colors are given),
+    pressed is clearly darker than hover with a real inset, so every click shows at once. Order matters: disabled
+    wins over pressed, pressed over hover."""
+    pressed = mix(base, "#000000", 0.35)
+    bg, fgs, border = [], [], [("pressed", mix(base, "#000000", 0.6))]
+    if disabled_bg:
+        bg.append(("disabled", disabled_bg))
+    if disabled_fg:
+        fgs.append(("disabled", disabled_fg))
+    if disabled_border:
+        border.insert(0, ("disabled", disabled_border))
+    bg += [("pressed", pressed), ("active", hover)]
+    fgs += [("pressed", fg), ("active", fg)]
+    return {"background": bg, "foreground": fgs, "bordercolor": border,
+            "lightcolor": [("pressed", mix(base, "#000000", 0.55))],
+            "darkcolor": [("pressed", mix(base, "#ffffff", 0.25))]}
 
-    def run():
+
+def green_button(parent, text: str, command, **kw) -> ttk.Button:
+    """A final-action button (Build, Add, Copy, Print, Save…): green; darker while pressed (style map)."""
+    return ttk.Button(parent, text=text, style="Green.TButton", command=command, **kw)
+
+
+class HoverTip:
+    """A small note shown while the pointer rests on a widget (after a short pause; gone when it leaves).
+    `text` is words or a function giving them ("" = nothing to show). Used for the reason a button is gray."""
+
+    DELAY_MS = 450
+
+    def __init__(self, widget, text):
+        self.widget, self.text = widget, text
+        self.tip = None
+        self.job = None
+        widget.bind("<Enter>", self._enter, add="+")
+        widget.bind("<Leave>", self._leave, add="+")
+        widget.bind("<ButtonPress>", self._leave, add="+")
+
+    def words(self) -> str:
         try:
-            btn.configure(style="GreenDim.TButton")
-            btn.after(220, lambda: _restore(btn))
+            return str((self.text() if callable(self.text) else self.text) or "")
+        except Exception:
+            return ""
+
+    def _enter(self, _e=None):
+        self._cancel()
+        try:
+            self.job = self.widget.after(self.DELAY_MS, self._show)
         except tk.TclError:
             pass
-        command()
 
-    btn.configure(command=run)
-    return btn
+    def _leave(self, _e=None):
+        self._cancel()
+        if self.tip is not None:
+            try:
+                self.tip.destroy()
+            except tk.TclError:
+                pass
+            self.tip = None
+
+    def _cancel(self):
+        if self.job is not None:
+            try:
+                self.widget.after_cancel(self.job)
+            except tk.TclError:
+                pass
+            self.job = None
+
+    def _show(self):
+        self.job = None
+        text = self.words()
+        if not text:
+            return
+        try:
+            x = self.widget.winfo_rootx() + px(self.widget, 12)
+            y = self.widget.winfo_rooty() + self.widget.winfo_height() + px(self.widget, 4)
+            self.tip = tw = tk.Toplevel(self.widget)
+            tw.wm_overrideredirect(True)
+            tw.wm_geometry(f"+{x}+{y}")
+            tk.Label(tw, text=text, justify=tk.LEFT, background="#fffde7", foreground=TEXT, relief=tk.SOLID,
+                     borderwidth=1, wraplength=px(self.widget, 360), font=font(9),
+                     padx=px(self.widget, 6), pady=px(self.widget, 3)).pack()
+        except tk.TclError:
+            self.tip = None
 
 
-def _restore(btn):
-    try:
-        btn.configure(style="Green.TButton")
-    except tk.TclError:
-        pass
+class Gates:
+    """Fable S-1 / D7 (house rules 7 and 8): a button that cannot work now is GRAY, with the reason on hover,
+    instead of a live button that scolds after the click. add(widget, why): why() returns "" when the widget can
+    work, else the reason in plain words. refresh() re-judges every gated widget; the app calls it on its own
+    after every change (selection, tab, job start and end) and also every REFRESH_MS as a backstop, so a button is
+    never left gray after the thing it waits for has happened."""
+
+    REFRESH_MS = 300
+
+    def __init__(self, root):
+        self.root = root
+        self.items: list[tuple] = []          # (widget, why, tip)
+        self._job = None
+
+    def add(self, widget, why, tip=None):
+        ht = HoverTip(widget, lambda w=widget, f=why, t=tip: self.reason_of(f) or
+                      ((t() if callable(t) else t) or ""))
+        self.items.append((widget, why, ht))
+        self._judge(widget, why)
+        return widget
+
+    @staticmethod
+    def reason_of(why) -> str:
+        try:
+            return str(why() or "")
+        except Exception:
+            return ""
+
+    def reason(self, widget) -> str:
+        for w, why, _t in self.items:
+            if w is widget:
+                return self.reason_of(why)
+        return ""
+
+    def _judge(self, widget, why):
+        try:
+            if not widget.winfo_exists():
+                return False
+            off = bool(self.reason_of(why))
+            if off != widget.instate(["disabled"]):
+                widget.state(["disabled"] if off else ["!disabled"])
+            return True
+        except tk.TclError:
+            return False
+
+    def refresh(self):
+        self.items = [it for it in self.items if self._judge(it[0], it[1])]
+
+    def start(self):
+        def tick():
+            self.refresh()
+            try:
+                self._job = self.root.after(self.REFRESH_MS, tick)
+            except tk.TclError:
+                self._job = None
+        tick()
 
 
 def status_style(kind: str) -> str:
@@ -299,6 +426,11 @@ class BusyBar(ttk.Frame):
     def __init__(self, parent, label_style: str = "Card.TLabel", frame_style: str = "Card.TFrame",
                  bar_style: str = "Card.Horizontal.TProgressbar"):
         super().__init__(parent, style=frame_style)
+        # Fable X-15: a 1-px spacer that always stays packed. Tk keeps a frame at its last size when everything
+        # packed in it goes away, so without it the status words beside the bar stayed pushed right after a job
+        # (the same fix as SHOBS-FLUX and SHOBS-DATA)
+        self._spacer = ttk.Frame(self, style=frame_style, width=1, height=1)
+        self._spacer.pack(side=tk.LEFT)
         self.bar = ttk.Progressbar(self, mode="indeterminate", length=px(parent, 110), style=bar_style)
         self.var = tk.StringVar()
         self.label = ttk.Label(self, textvariable=self.var, style=label_style)

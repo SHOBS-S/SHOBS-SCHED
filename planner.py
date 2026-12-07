@@ -112,9 +112,9 @@ def no_dark_note(lowest, sun_alt) -> str:
     return "✖ " + why[0].upper() + why[1:]
 
 
-def _fmt_day(d: date) -> str:
-    """The app's day style everywhere ("Wed 04 Nov"; fix list 16)."""
-    return d.strftime("%a %d %b")
+def _fmt_day(d: date, site=None) -> str:
+    """The app's day style everywhere ("Wed 04 Nov"; fix list 16), in Setup's Dates choice (Fable SCHED-8)."""
+    return sky.day_text(d, site)
 
 
 def _is_fixed(t: Target) -> bool:
@@ -1125,7 +1125,7 @@ class _Night:
         nd = self.next_chance(t)
         if nd is None:
             return "", f"no chance in the next {SEARCH_NIGHTS} nights"
-        return nd.isoformat(), f"next chance {_fmt_day(nd)}"
+        return nd.isoformat(), f"next chance {_fmt_day(nd, self.site)}"
 
     def didnt_fit(self, t: Target, reason: str, with_next: bool = True):
         iso, txt = self.next_text(t) if with_next else ("", "")
@@ -1253,9 +1253,9 @@ class _Night:
                 if q.start < p.end and p.start < q.end:
                     p.cautions.append(f"⚠ Overlaps your block {q.name} ({self.hh(q.start)}–{self.hh(q.end)})")
             if t is None:
-                p.cautions.append("⚠ This target is no longer in your list")
+                p.cautions.append("This target is no longer in your list")
             elif not t.enabled and t.id not in self.prefer:
-                p.cautions.append("⚠ This target is not ticked to plan")
+                p.cautions.append("This target is not ticked to plan")
             if t is not None and t.ra is not None:
                 jd = np.linspace(b.start, b.end, max(3, int(b.minutes() / 2) + 1))
                 up = sky.up_mask(t.ra, t.dec, self.site, jd, _rule_min_alt(t))
@@ -1898,12 +1898,20 @@ class _Night:
             notes.append(f"Baseline {max(0.0, (b.t1 - b.start) * 1440):.0f} min before ingress, "
                          f"{max(0.0, (b.end - b.t4) * 1440):.0f} min after egress")
             if b.tc_sigma_min is not None and b.tc_sigma_min > float(o["tc_sigma_warn_min"]):
-                cautions.append(f"⚠ Ephemeris uncertain: mid-time ± {b.tc_sigma_min:.0f} min")
+                # Fable S-7: information, unless the uncertainty is longer than the shorter baseline: then the
+                # block may miss ingress or egress, which needs the user (lengthen the block, or skip it)
+                base = min(max(0.0, (b.t1 - b.start) * 1440), max(0.0, (b.end - b.t4) * 1440))
+                if b.tc_sigma_min > base:
+                    cautions.append(f"⚠ Mid-time uncertain by ± {b.tc_sigma_min:.0f} min, longer than the "
+                                    f"{base:.0f} min baseline: the block may miss ingress or egress (Edit times… "
+                                    "to lengthen it, or skip it)")
+                else:
+                    cautions.append(f"Ephemeris uncertain: mid-time ± {b.tc_sigma_min:.0f} min")
         elif p.kind == "event" and ev:
             word = "Minimum" if ev.get("kind") == "min" else "Maximum"
             notes.append(f"{word} at {self.hh(ev['t'])}")
         if p.trimmed_by:
-            cautions.append(f"⚠ Baseline trimmed (next to {', '.join(dict.fromkeys(p.trimmed_by))})")
+            cautions.append(f"Baseline trimmed (next to {', '.join(dict.fromkeys(p.trimmed_by))})")
 
         # meridian and flips
         flip = False
@@ -2114,16 +2122,20 @@ def build_schedule(start: date, n_nights: int, site, optics, targets, options, p
     return Schedule(nights=nights, history=history, built=datetime.now(timezone.utc).isoformat(timespec="seconds"))
 
 
-def running_records(nights, before_iso: str) -> list[dict]:
+def running_records(nights, before_iso: str, tonight_iso: str = "") -> list[dict]:
     """The records build_schedule passes on for the nights planned before `before_iso` in the same schedule (each
     block with its status and minutes, scheduled=True), so rebuilding ONE night paces weekly goals exactly as the
-    full build did."""
+    full build did. A never-marked block on a night before `tonight_iso` is left out (Fable SCHED-10): Re-review
+    files it as a plain history record, which does not count either, so a one-night rebuild and a Re-review pace a
+    weekly goal the same way."""
     out = []
     for n in nights or []:
         n = n if isinstance(n, NightPlan) else NightPlan.from_dict(n)
         if not n.date or n.date >= before_iso:
             continue
         for b in n.blocks_obj():
+            if tonight_iso and n.date < tonight_iso and (b.status or "planned") == "planned":
+                continue
             out.append(history_record(n.date, b, scheduled=True))
     return out
 
@@ -2144,28 +2156,73 @@ def history_record(night_iso: str, b: Block, scheduled: bool = False) -> dict:
     return rec
 
 
-def history_for_night(schedule: Schedule, iso: str) -> list:
+def history_for_night(schedule: Schedule, iso: str, tonight_iso: str = "") -> list:
     """history + running records: what build_night needs to rebuild night `iso` of `schedule` alone."""
-    return list(schedule.history) + running_records(schedule.nights, iso)
+    return list(schedule.history) + running_records(schedule.nights, iso, tonight_iso)
+
+
+def _record_key(r: dict) -> tuple:
+    try:
+        st = round(float(r.get("start") or 0), 6)
+    except (TypeError, ValueError):
+        st = 0.0
+    return (r.get("date", ""), r.get("target_id", ""), st)
 
 
 def roll_forward(schedule: Schedule, today: date) -> Schedule:
     """Nights before `today` go into the history (one record per block with its status and minutes); the others
     are kept as they are. Used by rereview and by a Build that starts later than the saved schedule (so marks on
-    past nights are kept, not discarded)."""
+    past nights are kept, not discarded). Callers pass today = tonight at the latest: a night that has not happened
+    is never filed (Fable SCHED-1).
+    A night already in the history (it was built again from a typed past first night) is never filed twice (Fable
+    SCHED-2): its newer plan replaces the older never-marked records, and a mark (Done / Partial / Clouded out) is
+    never lost: an older marked record stays, and a never-marked block in its slot is not filed again."""
     history = list(schedule.history)
-    keep = []
-    for n in schedule.nights_obj():
-        try:
-            nd = date.fromisoformat(n.date)
-        except ValueError:
-            continue
-        if nd < today:
-            for b in n.blocks_obj():
-                history.append(history_record(n.date, b))
-        else:
-            keep.append(n.to_dict())
+    rolled = [n for n in schedule.nights_obj() if _night_before(n.date, today)]
+    keep = [n.to_dict() for n in schedule.nights_obj() if n.date and not _night_before(n.date, today)
+            and _iso_ok(n.date)]
+    again = {n.date for n in rolled} & {r.get("date") for r in history if isinstance(r, dict)}
+    if again:
+        history = [r for r in history if not (isinstance(r, dict) and r.get("date") in again
+                                              and (r.get("status") or "planned") == "planned")]
+    marked = {_record_key(r) for r in history if isinstance(r, dict) and r.get("date") in again}
+    for n in rolled:
+        for b in n.blocks_obj():
+            rec = history_record(n.date, b)
+            k = _record_key(rec)
+            if k in marked:
+                if (rec["status"] or "planned") == "planned":
+                    continue                            # the older record holds the mark
+                history = [r for r in history if not (isinstance(r, dict) and _record_key(r) == k)]
+            history.append(rec)
     return Schedule(nights=keep, history=history, built=schedule.built)
+
+
+def _iso_ok(iso: str) -> bool:
+    try:
+        date.fromisoformat(iso)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _night_before(iso: str, today: date) -> bool:
+    try:
+        return date.fromisoformat(iso) < today
+    except (TypeError, ValueError):
+        return False
+
+
+def left_out_kept(schedule: Schedule, start: date, n_nights: int, tonight: date) -> list[tuple[str, Block]]:
+    """(night, block) for every locked / set-by-you / marked block on a night from tonight on that a Build of
+    n_nights from `start` would leave out of the schedule (Fable SCHED-3): the app asks before dropping them."""
+    first, last = start.isoformat(), (start + timedelta(days=max(1, int(n_nights or 1)) - 1)).isoformat()
+    out = []
+    for n in schedule.nights_obj():
+        if not n.date or n.date < tonight.isoformat() or first <= n.date <= last:
+            continue
+        out += [(n.date, b) for b in _kept_blocks(n)]
+    return out
 
 
 def rereview(schedule: Schedule, today: date, site, optics, targets, options,

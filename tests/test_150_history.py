@@ -168,7 +168,7 @@ class PageModel(unittest.TestCase):
         self.assertEqual([r.night for r in rows], ["2026-12-04", "2026-12-03", "2026-12-02"])
         c = H.cells(rows[0], TZ)
         self.assertEqual((c["night"], c["planned"], c["actual"], c["exposure"], c["frames"]),
-                         ("4 Dec 2026", "20:10–02:30", "20:14–02:22 (368 min)", "30 s", "612"))
+                         ("Fri 04 Dec 2026", "20:10–02:30", "20:14–02:22 (368 min)", "30 s", "612"))
         c = H.cells(rows[1], TZ)
         self.assertEqual((c["actual"], c["frames"]), ("as planned (360 min)", "300"))
         self.assertEqual(H.cells(rows[2], TZ)["actual"], "—")
