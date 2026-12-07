@@ -29,8 +29,10 @@ temporary folder and deletes it at the end.
 
 The sections:
 
-- **1. Environment**: your Python, NumPy, Matplotlib (with its Tk part, for the night plot), Tk, the time zones, and the
-  time-zone guess.
+- **1. Environment**: your Python, NumPy, Matplotlib (with its Tk part, for the night plot), Tk, the time zones, the
+  time-zone guess, and (new in 1.5.0) *shared files match shared_manifest.json*: the files SHOBS-SCHED shares with the
+  other SHOBS apps (the start files and the shared `.py` files) are the ones it was released with. A `FAIL` there
+  names the file; unzip SHOBS-SCHED again.
 - **2. Sky and events**: dark times, transit times, a no-transit window and a meridian time, against a known week of
   hand-made plans (each within a few minutes).
 - **3. Planner**: those five nights built again (every target placed, no overlaps), and a seven-night build.
@@ -61,7 +63,7 @@ Each check is `PASS` or `FAIL`. If the last line says `RESULT: N FAILED: …`, i
 lines marked `FAIL` above it give the detail.
 
 **The log** goes to `selftest_log.txt` in the program folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your
-Downloads folder. Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
+Downloads folder (your home folder if there is none). Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
 window open and copy the message above.*; on a Mac or Linux: `✖ The self-test could not run (setup failed, see the
 lines above).`), the test never ran and there is no log: copy the message instead.
 
@@ -78,8 +80,8 @@ If something goes wrong inside the window, the status strip says *✖ Something 
 The folder name starts with a dot. On Windows, type `%USERPROFILE%\.shobs_sched` into the Explorer address bar to
 open it. On Linux or a Mac it is `~/.shobs_sched`.
 
-**On a Mac, when SHOBS-SCHED does not start.** If **Start SHOBS-SCHED.command** fails, its Terminal window stays
-open and says *SHOBS-SCHED did not start, or stopped with an error. Copy the message above.* It then names the two
+**On a Mac, when SHOBS-SCHED does not start.** If **Start SHOBS-SCHED.command** (or the SHOBS-SCHED app made by
+**Create shortcut.command**) fails, its Terminal window stays open and says *SHOBS-SCHED did not start, or stopped with an error. Copy the message above.* It then names the two
 logs: *The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program's own log is
 ~/.shobs_sched/sched.log.* Send both with your report. (In Finder, **Go → Go to Folder…** and paste the path.)
 
@@ -102,7 +104,7 @@ If the message instead says *matplotlib is installed but its Tk backend does not
 a window with this Python. Do the step above first; if the message stays:
 
 - **Windows:** reinstall Python from python.org with **tcl/tk and IDLE** ticked.
-- **Mac:** install Python 3.13 from python.org (it includes Tk).
+- **Mac:** install Python 3.14 from python.org (it includes Tk).
 - **Linux:** install your Python's Tkinter package (e.g. `python3-tk`).
 
 If the message reads *⚠ Night plot needs matplotlib (nightplot.py did not load): install SHOBS-SCHED again*, a
@@ -190,6 +192,7 @@ The latest printed card, `plan_card.html`, is kept in the same folder.
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| *✖ SHOBS-SCHED is being set up in another window.* | A second start (or a second double-click of **Create shortcuts.bat**) while the first setup was still running. | Wait for that window to finish, then start again. A setup that was cut off (window closed, computer restarted) frees its lock by itself. |
 | All times are off by some hours. | The time zone on the Setup page is wrong (or still the guess from a computer in another zone). | Pick your site's zone and **Save**. |
 | Times are right, but the target is in the wrong part of the sky. | Longitude has the wrong sign. | West longitudes are negative (`-100.0`). |
 | A transit you expected says *none in the next 7 nights*. | Not all of it is in the dark and above your limits on those nights. | Look at more nights, lower **Minimum altitude** if your sky allows, or check the horizon profile. |

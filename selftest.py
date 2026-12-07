@@ -100,6 +100,9 @@ def s1_environment():
     import settings
     check("settings point at the test folder", settings.settings_path().startswith(TMP))
     check("time-zone guess", bool(settings.guess_tz()), settings.guess_tz())
+    import shared_check   # shobs-build-kit: the shared files re-hashed against shared_manifest.json (as SHOBS-P's)
+    problems = shared_check.check()
+    check("shared files match shared_manifest.json", problems == [], "; ".join(problems))
 
 
 def s2_sky():

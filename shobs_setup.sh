@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# SHOBS-SCHED 1.5.0: SHOBS-P's script (2.3.5, GitHub SHOBS-P #83), the same in every SHOBS app; only the app's name,
-# its start file and its self-test line differ. Version numbers in the notes below (2.2.19, 2.3.5…) are SHOBS-P's.
+# Shared by every SHOBS app: only the app's values differ. The version numbers in the
+# notes below (SHOBS-P 2.2.19, 2.3.5 ...) are SHOBS-P's history, where this script began. Maintained centrally.
 # SHOBS-SCHED on Linux and macOS: finds a Python that can run SHOBS-SCHED, sets up SHOBS-SCHED's own private environment, then
-# does one job. The Linux and Mac twin of setup_python.ps1 (2.2.19, #23 and #33). Called by:
+# does one job. The Linux and Mac twin of setup_python.ps1 (SHOBS-P 2.2.19, #23 and #33). Called by:
 #   run_linux.sh              (run)       run_linux.sh --desktop  (desktop: menu icon, Linux only)
 #   run_selftest.sh           (selftest)
 #   "Start SHOBS-SCHED.command"   (run, Mac)  "Run self-test.command" (selftest, Mac)
@@ -12,7 +12,7 @@
 # ~/Library/Application Support/SHOBS-SCHED/python-env on a Mac; python.txt next to it records the Python that worked,
 # so the next start reuses it. Shared by every SHOBS-SCHED version; delete the SHOBS-SCHED folder there to start afresh.
 #
-# 2.2.20 (#33), after the first real Mac test (27 Oct 2026: python.org 3.15 on an Intel Mac had no ready-made
+# SHOBS-P 2.2.20 (#33), after the first real Mac test (27 Oct 2026: python.org 3.15 on an Intel Mac had no ready-made
 # packages, so pip tried to compile and macOS asked for Apple's developer tools). Same rules as SHOBS-SCHED 1.2.0:
 #   - the Pythons found are tried in the order 3.13, 3.12, 3.11, then newer ones (3.14, 3.15...): a brand-new Python
 #     often has no ready-made packages yet;
@@ -45,7 +45,7 @@ esac
 
 if [ "$ACTION" = desktop ]; then
     if [ "$MAC" = 1 ]; then
-        echo 'The menu icon is for Linux. On a Mac, double-click "Start SHOBS-SCHED.command" (you can drag it to the Dock).'
+        echo 'The menu icon is for Linux. On a Mac, double-click "Create shortcut.command" for a SHOBS-SCHED app.'
         exit 6
     fi
     if [ "$PROFILE" != SHOBS-SCHED ]; then
@@ -72,8 +72,15 @@ if ! mkdir -p "$DATA_DIR"; then
     echo '  Check that your user folder is writable and the disk is not full, then try again.'
     exit 5
 fi
+# SHOBS-P 2.3.2 (run-through): the note SHOBS-SCHED.app leaves (the time, a moment before it opens Terminal) is read and removed
+# here, before anything can stop the setup, so a left-over note never docks a later start (used in "run" below).
+APP_NOTE=''
+if [ "$ACTION" = run ] && [ "$MAC" = 1 ] && [ -f "$DATA_DIR/app_minimize" ]; then
+    APP_NOTE=$(head -n 1 "$DATA_DIR/app_minimize" 2>/dev/null)
+    rm -f "$DATA_DIR/app_minimize"
+fi
 
-# 2.2.20 (#33): where to look, 3.13 3.12 3.11 first, then newer. A Python newer than this list is still found as
+# SHOBS-P 2.2.20 (#33): where to look, 3.13 3.12 3.11 first, then newer. A Python newer than this list is still found as
 # plain "python3". The order the Pythons are TRIED in is set by version afterwards (python_rank), whatever folder
 # each was found in.
 VERSIONS="3.13 3.12 3.11 3.14 3.15 3.16"
@@ -212,7 +219,7 @@ add_pyenv_pythons() {
 }
 
 
-# 2.2.20 (#33): the order the usable Pythons are tried in. 3.13, 3.12 and 3.11 first: every SHOBS-SCHED package has
+# SHOBS-P 2.2.20 (#33): the order the usable Pythons are tried in. 3.13, 3.12 and 3.11 first: every SHOBS-SCHED package has
 # ready-made copies for them on Windows, Mac (Intel and Apple silicon) and Linux. Then newer ones, oldest first
 # (3.14 before 3.15). Prints a number: smaller is tried sooner.
 python_rank() {
@@ -333,7 +340,7 @@ stop_no_python() {
     echo 'It needs Python 3.11 or newer with Tkinter (the window toolkit).'
     tk_advice
     if [ "$MAC" = 1 ]; then
-        # 2.2.20 (#33): name the version that has ready-made copies of every package. 2.3.2 (item 12): 3.14, since
+        # SHOBS-P 2.2.20 (#33): name the version that has ready-made copies of every package. SHOBS-P 2.3.2 (item 12): 3.14, since
         # python.org has no macOS installers for 3.13 after 3.13.17 (7 Nov 2026 Mac test: 3.14.10, all wheels).
         echo 'Install Python 3.14 from https://www.python.org/downloads/macos/ (it includes Tk), then double-click again.'
         echo '(Python 3.13.17, the last 3.13 with a Mac installer, works too.)'
@@ -360,7 +367,7 @@ LOCK="$DATA_DIR/setup.lock"
 drop_lock() { rm -f "$LOCK/pid" 2>/dev/null; rmdir "$LOCK" 2>/dev/null; }
 # Only this setup's own lock (its process number in it): never another window's.
 release_lock() { [ "$(head -n 1 "$LOCK/pid" 2>/dev/null)" = "$$" ] && drop_lock; return 0; }
-# 2.3.5 (#83, s024-s026): the lock holds the setup's process number, so a lock left by a setup that was cut off
+# SHOBS-P 2.3.5 (#83, s024-s026): the lock holds the setup's process number, so a lock left by a setup that was cut off
 # (window closed, computer restarted) frees itself at once; no folder for the user to delete.
 lock_is_stale() {
     local pid
@@ -394,7 +401,7 @@ fingerprint() {
 
 
 # --- Installing the packages ----------------------------------------------------------------------------------------
-# 2.2.20 (#33): ready-made packages only (--only-binary=:all:), so pip never tries to compile and macOS never asks for
+# SHOBS-P 2.2.20 (#33): ready-made packages only (--only-binary=:all:), so pip never tries to compile and macOS never asks for
 # its developer tools. pip's own words go to pip_log.txt (a first install shows one line per package as progress).
 # install_packages <python> [user]: returns 0 when the packages installed and load; otherwise sets PIP_WHY to
 # "network", "nobuild" or "other" and returns 1.
@@ -410,12 +417,16 @@ install_packages() {
     start=$(wc -l < "$PIP_LOG" 2>/dev/null)
     start=$((${start:-0} + 1))
     # A newer pip knows more of the ready-made package names (e.g. for new macOS versions); a failure here is fine.
-    "$py" -m pip install --disable-pip-version-check --quiet --upgrade pip >> "$PIP_LOG" 2>&1
+    # SHOBS-P Fable review P1b-5 (as setup_python.ps1, review S10): only when a new environment is set up, and never in a
+    # Python whose packages belong to Anaconda (conda owns that pip).
+    if [ "$IS_NEW" = 1 ] && [ "$as_user" != user ]; then
+        "$py" -m pip install --disable-pip-version-check --quiet --upgrade pip >> "$PIP_LOG" 2>&1
+    fi
     set -- -m pip install --disable-pip-version-check --only-binary=:all:
     [ "$as_user" = user ] && set -- "$@" --user
     set -- "$@" -r "$REQUIREMENTS"
     # A python.org Mac Python has no certificates of its own until "Install Certificates.command" is run; certifi
-    # lets SHOBS-SCHED's catalog lookups work without that step (used below).
+    # lets SHOBS-SCHED's online lookups work without that step (used below).
     [ "$MAC" = 1 ] && set -- "$@" certifi
     if [ "$IS_NEW" = 1 ]; then
         # Progress on the screen: one line per package; everything else (and any error) goes to the log only.
@@ -506,7 +517,7 @@ if [ -n "$PY" ]; then
                 say_pip_why
                 exit 3
             fi
-            # 2.2.20 (#33): e.g. a new SHOBS-SCHED needs a package that has no ready-made copy for this Python: set up
+            # SHOBS-P 2.2.20 (#33): e.g. a new SHOBS-SCHED needs a package that has no ready-made copy for this Python: set up
             # afresh, which tries the other Pythons too.
             echo "  The packages could not be updated with $PY; setting SHOBS-SCHED up afresh."
             PY=""
@@ -515,7 +526,7 @@ if [ -n "$PY" ]; then
 fi
 
 # --- 2. Otherwise find one, and give SHOBS-SCHED its own private environment made from it --------------------------------
-# 2.2.20 (#33): every usable Python is tried in turn (3.13, 3.12, 3.11, then newer) until the packages install.
+# SHOBS-P 2.2.20 (#33): every usable Python is tried in turn (3.13, 3.12, 3.11, then newer) until the packages install.
 if [ -z "$PY" ]; then
     IS_NEW=1
     NOBUILD=""
@@ -605,7 +616,7 @@ fi
 echo "Using Python: $PY"
 printf '%s\n%s\n' "$PY" "$PRINT" > "$RECORD"
 
-# 2.2.19 (#33): no certificates for this Python's SSL (python.org Mac) -> point it at certifi's, if certifi is there.
+# SHOBS-P 2.2.19 (#33): no certificates for this Python's SSL (python.org Mac) -> point it at certifi's, if certifi is there.
 if [ -z "$SSL_CERT_FILE" ]; then
     cert=$("$PY" -c "
 import os, ssl
@@ -622,7 +633,7 @@ fi
 # Files from a downloaded zip carry the Mac's quarantine mark; once one launcher was allowed, clear it from SHOBS-SCHED's
 # own launchers only (named files, never the folder: it may be Downloads), and only at the first setup.
 if [ "$MAC" = 1 ] && [ "$IS_NEW" = 1 ] && [ -z "$SHOBS_TEST_PLATFORM" ] && command -v xattr >/dev/null 2>&1; then
-    for f in "$APP_DIR/Start SHOBS-SCHED.command" "$APP_DIR/Run self-test.command" \
+    for f in "$APP_DIR/Start SHOBS-SCHED.command" "$APP_DIR/Run self-test.command" "$APP_DIR/Create shortcut.command" \
              "$APP_DIR/shobs_setup.sh" \
              "$APP_DIR/run_linux.sh" "$APP_DIR/run_selftest.sh"; do
         [ -f "$f" ] && xattr -d com.apple.quarantine "$f" 2>/dev/null
@@ -645,7 +656,7 @@ desktop_quote() {
 }
 
 # Tk draws through X: on Wayland that needs XWayland (which sets DISPLAY).
-# 2.3.5 (#83, s062-s064): no screen stops here with ✖ (exit 8), so the hint is the last thing on the screen instead
+# SHOBS-P 2.3.5 (#83, s062-s064): no screen stops here with ✖ (exit 8), so the hint is the last thing on the screen instead
 # of a Tk traceback after it.
 no_screen_stop() {
     [ "$MAC" = 0 ] && [ -z "$DISPLAY" ] || return 0
@@ -661,8 +672,26 @@ no_screen_stop() {
 case "$ACTION" in
     run)
         no_screen_stop
+        # SHOBS-P 2.3.2 (run-through): started from SHOBS-SCHED.app (APP_NOTE, read above), this Terminal window goes to the Dock
+        # as SHOBS-SCHED starts and comes back up when SHOBS-SCHED closes (with the message if it stopped with an error), so
+        # no window is left behind in the Dock. A note older than 2 minutes is left over and is not used.
+        DOCKED=0
+        case "$APP_NOTE" in
+            ''|*[!0-9]*) APP_NOTE='' ;;
+        esac
+        if [ -n "$APP_NOTE" ] && [ -t 1 ]; then
+            age=$(( $(date +%s) - APP_NOTE ))
+            if [ "$age" -ge 0 ] && [ "$age" -le 120 ]; then
+                echo 'SHOBS-SCHED is starting; this Terminal window goes to the Dock while it runs and comes back when'
+                echo 'SHOBS-SCHED closes (with the message, if it stopped with an error).'
+                printf '\033[2t'
+                DOCKED=1
+            fi
+        fi
         "$PY" "$APP_DIR/sched_app.py"
-        exit $?
+        code=$?
+        [ "$DOCKED" = 1 ] && printf '\033[1t'
+        exit $code
         ;;
     selftest)
         echo 'Running the SHOBS-SCHED self-test. It takes about a minute, longer when online services are slow...'
@@ -678,6 +707,12 @@ case "$ACTION" in
         exit $?
         ;;
     desktop)
+        # SHOBS-P 2.4.0 beta: a beta copy adds no menu entry, so it cannot take over the one of the release you submit with.
+        if [ -f "$APP_DIR/BETA - NOT FOR SUBMISSION.txt" ]; then
+            echo 'This is a SHOBS-SCHED beta copy: it adds no menu entry, so your SHOBS-SCHED icon stays on the release.'
+            echo 'Start the beta with ./run_linux.sh in this folder.'
+            exit 6
+        fi
         apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
         file="$apps/shobs-sched.desktop"
         mkdir -p "$apps" || exit 4
@@ -695,7 +730,7 @@ case "$ACTION" in
             echo "Icon=$(printf '%s' "$APP_DIR/shobs_sched.png" | sed -e 's/\\/\\\\/g')"
             echo 'Terminal=false'
             echo 'Categories=Science;Astronomy;Education;'
-            echo 'StartupWMClass=sched_app'
+            echo 'StartupWMClass=SHOBS-SCHED'
         } > "$file" || { echo "The menu entry $file could not be written."; exit 4; }
         chmod 755 "$file"
         echo "Created $file"

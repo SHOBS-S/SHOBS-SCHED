@@ -8,7 +8,6 @@
 - Re-review asks about EVERY unmarked block on past nights."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -53,11 +52,8 @@ def fits(path, **cards):
 
 class LinkCopy(unittest.TestCase):
     def test_shared_link_110(self):
-        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.1.0")     # raise with a new copy from SHOBS-DATA
-        here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shobs_data_link.py")
-        with open(here, "rb") as fh:
-            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(),
-                             "427c741a848b4f2539264bba8e13f4411d4ef00d84fa5df9138af4e2e7e03ebc")
+        # the version SCHED's code was written against; the file's bytes are checked by shared_check (test_150_kit)
+        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.1.0")
 
 
 class OldFiles(unittest.TestCase):

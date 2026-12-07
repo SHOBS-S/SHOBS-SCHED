@@ -1,7 +1,6 @@
 """1.4.0 item 1 (GitHub issue #4) and item 2: the noise model (snr.py), the shared profile copy (shobs_profile.py),
 reading SHOBS-FLUX's profiles (instrument.py) and the planner's exposure by S/N (planner.exposure_plan)."""
 import copy
-import hashlib
 import json
 import math
 import os
@@ -29,8 +28,6 @@ SYS_ID = "14in-rc-2900mm__zwo-asi2600mc-air__g100__o50__bin1"
 GOLDEN_OPTICS = {"aperture_mm": 356, "focal_mm": 2900, "pixel_um": 3.76, "binning": 1, "camera": "ZWO ASI2600MC Air",
                  "telescope": "14in RC", "color_camera": True, "gain": 100, "e_per_adu": 0.243, "full_well_e": 50000,
                  "linear_limit_adu": 32000}
-# the shared file as copied from SHOBS-FLUX (master) at version 1.2.0: a stale or edited copy fails here
-PINNED_SHA256 = "e41405b94bed1c5dcf2fb870155e5085f8500c73fdbb8eae2e706774604e94c9"
 
 
 def optics(**kw):
@@ -83,22 +80,7 @@ class SharedCopy(unittest.TestCase):
         self.assertEqual(sp.SHOBS_PROFILE_VERSION, instrument.BUILT_AGAINST)
         self.assertEqual(sp.SHOBS_PROFILE_VERSION, "1.2.0")
 
-    def test_byte_identical_to_the_pinned_master(self):
-        with open(os.path.join(ROOT, "shobs_profile.py"), "rb") as fh:
-            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), PINNED_SHA256,
-                             "shobs_profile.py differs from SHOBS-FLUX's 1.2.0 master: copy it with SHOBS-FLUX's "
-                             "tools/sync_shared.py, never edit it here")
-
-    def test_same_as_a_sibling_flux_checkout(self):
-        master = os.path.join(os.path.dirname(ROOT), "SHOBS-FLUX", "shobs_profile.py")
-        if not os.path.exists(master):
-            self.skipTest("no SHOBS-FLUX checkout beside this one")
-        with open(master, "rb") as a, open(os.path.join(ROOT, "shobs_profile.py"), "rb") as b:
-            ma = a.read()
-        if b"SHOBS_PROFILE_VERSION = \"1.2.0\"" not in ma:
-            self.skipTest("the FLUX checkout has moved on from 1.2.0")
-        with open(os.path.join(ROOT, "shobs_profile.py"), "rb") as b:
-            self.assertEqual(ma, b.read())
+    # the file's bytes: shared_check against shared_manifest.json (test_150_kit), from shobs-build-kit
 
     def test_self_check(self):
         self.assertEqual(sp.self_check(), [])

@@ -6,7 +6,9 @@ and Linux launchers stay executable after unzipping.
 """
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -26,8 +28,27 @@ def refuse_reasons(ref: str = "HEAD") -> list[str]:
     git = ["git", "-C", top]                  # review R1-11: from the repository's root, wherever it is run from
     app_ext = (".py", ".bat", ".ps1", ".sh", ".command")
 
-    def is_app(f):
-        return "/" not in f and f.endswith(app_ext)
+    def is_app(f):   # shobs-build-kit: the manifest and every file it lists count as app files too
+        return ("/" not in f and f.endswith(app_ext)) or f == "shared_manifest.json" or f in carried
+    def show_bytes(path):
+        r = subprocess.run(git + ["show", f"{ref}:{path}"], capture_output=True)
+        return r.stdout if r.returncode == 0 else None
+    manifest = show_bytes("shared_manifest.json")
+    try:
+        rows = json.loads(manifest.decode("utf-8"))["files"] if manifest is not None else None
+    except (ValueError, KeyError, TypeError):
+        rows = None
+    carried = {str(r.get("file") or "") for r in rows or []}
+    if rows is None:
+        out.append(f"shared_manifest.json is missing or unreadable at {ref} (run the kit's sync_shared.py, commit)")
+    else:
+        # the shared_check gate on the commit the zip is made from (line endings folded, as shared_check does)
+        for r in rows:
+            data = show_bytes(str(r.get("file") or ""))
+            if data is None:
+                out.append(f"{r.get('file')} is listed in shared_manifest.json but not in {ref}")
+            elif hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != r.get("sha256"):
+                out.append(f"{r.get('file')} differs from shared_manifest.json at {ref} (run the kit's sync_shared.py)")
     untracked = [f for f in subprocess.run(git + ["ls-files", "-z", "--others", "--exclude-standard"], check=True,
                                            capture_output=True, text=True).stdout.split("\0") if f]
     app = [f for f in untracked if is_app(f)]

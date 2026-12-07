@@ -36,7 +36,7 @@ class Installers(unittest.TestCase):
         for text in ("--tk86", "--only-binary=:all:", "python_rank", '"$APP_DIR/sched_app.py"', "shobs-sched.desktop",
                      "shobs_sched.png"):
             self.assertIn(text, sh)
-        for text in ("clearv_app", "APP_NOTE", "Create shortcut.command", "photutils", "transit fits"):
+        for text in ("clearv_app", "photutils", "transit fits"):
             self.assertNotIn(text, sh)
         for name in ("run_linux.sh", "Run self-test.command"):
             text = read(name)
@@ -46,13 +46,14 @@ class Installers(unittest.TestCase):
         self.assertIn('exec bash "$here/run_linux.sh" --selftest', read("run_selftest.sh"))
         self.assertFalse(os.path.exists(os.path.join(HERE, "start_linux.sh")))
         modes = subprocess.run(["git", "-C", HERE, "ls-files", "-s", "run_linux.sh", "run_selftest.sh",
-                                "shobs_setup.sh", "Start SHOBS-SCHED.command", "Run self-test.command"],
+                                "shobs_setup.sh", "Start SHOBS-SCHED.command", "Run self-test.command",
+                                "Create shortcut.command"],
                                capture_output=True, text=True).stdout.split("\n")
         if any(modes):                                   # (a git checkout: the zip copies these modes)
             for line in filter(None, modes):
                 self.assertTrue(line.startswith("100755"), line)
         for name in ("shobs_setup.sh", "run_linux.sh", "run_selftest.sh", "Start SHOBS-SCHED.command",
-                     "Run self-test.command"):
+                     "Run self-test.command", "Create shortcut.command"):
             self.assertNotIn("\r", read(name), name)
             self.assertEqual(subprocess.run(["bash", "-n", os.path.join(HERE, name)]).returncode, 0, name)
 

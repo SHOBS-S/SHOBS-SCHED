@@ -959,7 +959,9 @@ class Tools(unittest.TestCase):
         import make_release_zip as m
         tmp = tempfile.mkdtemp()
         try:
-            for f in ("settings.py", "CITATION.cff"):
+            with open(os.path.join(HERE, "shared_manifest.json"), encoding="utf-8") as fh:
+                carried = [r["file"] for r in json.load(fh)["files"]]
+            for f in ["settings.py", "CITATION.cff", "shared_manifest.json"] + carried:
                 shutil.copy(os.path.join(HERE, f), tmp)
             os.makedirs(os.path.join(tmp, "tools"))
             git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
@@ -974,11 +976,20 @@ class Tools(unittest.TestCase):
                     fh.write("x = 1\n")
                 with open(os.path.join(tmp, "CITATION.cff"), "a") as fh:
                     fh.write("# edited\n")
+                with open(os.path.join(tmp, "shared_manifest.json"), "a") as fh:
+                    fh.write("\n")
                 got = m.refuse_reasons()
+                # a committed shared file that no longer matches the manifest is refused (shobs-build-kit gate)
+                with open(os.path.join(tmp, "shobs_update.py"), "a") as fh:
+                    fh.write("# a local edit\n")
+                subprocess.run(git + ["commit", "-qam", "y"], cwd=tmp, check=True)
+                got2 = m.refuse_reasons()
             finally:
                 os.chdir(old)
             self.assertTrue(any("new helper.py" in r for r in got), got)
             self.assertTrue(any("not committed" in r and "CITATION.cff" in r for r in got), got)
+            self.assertTrue(any("not committed" in r and "shared_manifest.json" in r for r in got), got)
+            self.assertTrue(any(r.startswith("shobs_update.py differs from shared_manifest.json") for r in got2), got2)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

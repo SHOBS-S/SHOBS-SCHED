@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts SHOBS-SCHED on Linux (as SHOBS-P 2.2.19, #23; SHOBS-SCHED 1.5.0). Run it from a terminal:   ./run_linux.sh
+# Starts SHOBS-SCHED on Linux (SHOBS-P 2.2.19, #23). Run it from a terminal:   ./run_linux.sh
 # The first time it finds a Python 3.11+ with Tkinter (SHOBS-P 2.2.20 (#33): 3.13, 3.12, 3.11 first, then newer, until the
 # packages install ready-made), gives SHOBS-SCHED its own environment in
 # ~/.local/share/SHOBS-SCHED/python-env and installs the packages there (a few minutes); later starts reuse it.
@@ -34,7 +34,8 @@ if [ "$action" = selftest ]; then
     exit "$code"
 fi
 if [ "$code" -ne 0 ]; then
-    [ "$code" = 8 ] && exit "$code"   # 2.3.5: no screen: the ✖ hint above is the last thing on the screen
+    [ "$code" = 8 ] && exit "$code"   # SHOBS-P 2.3.5: no screen: the ✖ hint above is the last thing on the screen
+    [ "$action" = desktop ] && [ "$code" = 6 ] && exit "$code"   # SHOBS-P beta N6: a beta copy said why above
     case "$action" in
         run) echo 'SHOBS-SCHED did not start, or stopped with an error. Copy the message above.' ;;
         desktop) echo 'The menu icon could not be made. Copy the message above.' ;;

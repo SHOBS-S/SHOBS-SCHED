@@ -67,10 +67,12 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   Done or Partial block that night is shown as *Replaced* and not counted.
 * **Re-review** now asks about every block on a past night that was never marked, not only locked ones: **Mark them
   now** or **Go on anyway**.
-* **Installers**: SHOBS-P's start files (Windows, Mac and Linux), with ready-made packages only and every Python
-  tried in turn; on Linux `./run_linux.sh` and `./run_selftest.sh` replace `start_linux.sh`; the self-test says how
-  it went. Also: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
-  period on the Targets page, and an empty VizieR answer read as "no star".
+* **Installers**: SHOBS-P's start files (Windows, Mac and Linux), now kept in one place for all SHOBS apps, with
+  ready-made packages only and every Python tried in turn; on a Mac, **Create shortcut.command** makes a SHOBS-SCHED
+  app with its icon; a second start while setup is still running waits instead of breaking it; the self-test checks
+  that the shared files are the ones released; on Linux `./run_linux.sh` and `./run_selftest.sh` replace
+  `start_linux.sh`; the self-test says how it went. Also: the citation form shared with SHOBS-P, -FLUX and -DATA,
+  the campaign stars' VSX type and period on the Targets page, and an empty VizieR answer read as "no star".
 * **After the Fable review**: a button that cannot work now is gray and says why when the pointer rests on it (no more
   "select … first" scolding), and every button darkens while pressed; ⚠ is kept for what is serious and needs you (a
   saved copy used, the forecast's age, a night's dew forecast or a target already in the list are plain notes);
@@ -138,7 +140,7 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 
 1. Unzip anywhere (for example `C:\Astro\shobs_sched`).
 2. Double-click **Create shortcuts.bat**. It finds a Python 3.11 or newer with Tkinter (python.org, Anaconda, …;
-   with no Python yet, install Python 3.13 from python.org first and tick *Add python.exe to PATH*),
+   with no Python yet, install Python 3.14 from python.org first and tick *Add python.exe to PATH*),
    gives SHOBS-SCHED its own environment in `%LOCALAPPDATA%\SHOBS-SCHED`, installs `numpy`, `tzdata` and
    `matplotlib`, and puts a SHOBS-SCHED icon on the Desktop and in the Start menu.
 3. **Run self-test.bat** checks the install; `run_windows.bat` starts the app with a console window beside it.
@@ -148,8 +150,9 @@ any new packages, e.g. matplotlib for the night plot).
 
 ## Install (Mac and Linux)
 
-1. Install Python 3.13 from [python.org](https://www.python.org/downloads/) (on a Mac, then run its *Install
-   Certificates.command*). On Linux, a Python 3.11 or newer with Tkinter (e.g. the `python3-tk` package) will do.
+1. On a Mac, install Python 3.14 from [python.org](https://www.python.org/downloads/macos/) (then run its *Install
+   Certificates.command*). On Linux, a Python 3.11 or newer with Tkinter (e.g. the `python3-tk` package) will do;
+   3.13 is the best choice.
 2. Unzip SHOBS-SCHED anywhere.
 3. **Mac:** double-click **Start SHOBS-SCHED.command** (the first time macOS may refuse: Control-click it, choose
    Open, then Open again; on macOS 15 and newer: System Settings → Privacy & Security → Open Anyway).
@@ -158,6 +161,8 @@ any new packages, e.g. matplotlib for the night plot).
    `~/.local/share/SHOBS-SCHED` on Linux) and installs the packages; it prefers Python 3.13, 3.12 or 3.11, whose
    packages come ready-made, so nothing has to be compiled.
 4. **Run self-test.command** (Mac) or `./run_selftest.sh` (Linux) checks the install.
+5. **Mac:** double-click **Create shortcut.command** once for a SHOBS-SCHED app with its icon in Applications and on
+   the Desktop (drag it to the Dock to keep it there).
 
 Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_targets.json` and the
 `.shobs_sched` folder (saved schedule, cache, log).

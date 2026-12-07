@@ -1,6 +1,6 @@
 #!/bin/bash
-# SHOBS-SCHED self-test on a Mac (as SHOBS-P 2.2.19, #33): double-click this file in Finder (the first time: right-click, Open).
-# Checks this copy of SHOBS-SCHED with the same Python "Start SHOBS-SCHED.command" uses (NumPy, Matplotlib, Tk).
+# SHOBS-SCHED self-test on a Mac (SHOBS-P 2.2.19, #33): double-click this file in Finder (the first time: right-click, Open).
+# Checks this copy of SHOBS-SCHED with the same Python "Start SHOBS-SCHED.command" uses (NumPy, Matplotlib, time zones, Tk).
 # It changes no data. The log goes to selftest_log.txt here and to ~/Downloads/SHOBS-SCHED_selftest_log.txt (when that
 # folder exists).
 cd "$(dirname "$0")" || exit 1

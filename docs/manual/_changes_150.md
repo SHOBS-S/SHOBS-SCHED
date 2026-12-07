@@ -27,6 +27,7 @@ Calls (John, 5 Dec 11:22 and 17:16): see the handoff and `SCHED 1.5.0 History bu
 | 11 | **Stray root `SHOBS-SCHED Users Manual 1.4.1.html` removed** (F6) | — | — |
 | 12 | **Credits**: SHOBS-DATA added under Design and code (concept DOI 10.5281/zenodo.24841136) | ch 9 | (already in the 09-credits reshoot) |
 | 13 | **Self-test**: section 4d (History, actuals, link version); the window test marks a block and opens History | ch 2, ch 10 | — |
+| 14 | **Shared files from shobs-build-kit 1.0.2 (first sync, 7 Dec)**: the shared `.py` files and every installer/launcher now come from the kit (`shared_manifest.json` + `shared_check.py`; self-test line *shared files match shared_manifest.json*; release zip refuses a shared file that differs from the manifest). User-facing: **Create shortcut.command** (Mac app with icon; Terminal to the Dock while it runs); `✖ … is being set up in another window` (one setup at a time, Windows too); Python 3.14 named for Windows and the Mac; the self-test log copy falls back to the home folder | ch 2 (What you need, Windows Python, the ✖ lines, the Mac app, self-test log, updating), ch 10 (Environment, log, Mac start, Tk row, Typical problems), README | — (no shot shows the changed text; `02-create-shortcuts.png`'s successful run reads the same) |
 
 ## Part 3: nits found in the reshoot session (6 Dec)
 
