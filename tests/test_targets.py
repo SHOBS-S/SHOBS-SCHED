@@ -691,7 +691,8 @@ class TestSuggest(Base):
         scores = [t.suggest_info["score"] for t in res]
         self.assertEqual(scores, sorted(scores, reverse=True))
         toi = next(t for t in res if t.name == "TOI-2046 b")
-        self.assertIn("⚠ Tc uncertain ±11 min", toi.notes)          # catalog ephemeris sigma > 10 min
+        self.assertIn("Tc uncertain ±11 min", toi.notes)
+        self.assertNotIn("⚠ Tc", toi.notes)          # catalog ephemeris sigma > 10 min
 
     def test_hat_p_23_full_on_23_oct(self):
         opts = dict(settings.DEFAULT_OPTIONS, suggest_moon_penalty_max=3.5)

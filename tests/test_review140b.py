@@ -405,7 +405,7 @@ class ManualTool(unittest.TestCase):
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
         self.assertEqual(m.VERSION, settings.APP_VERSION)
-        self.assertEqual(m.EDITION, "Sixth edition")           # read from docs/manual/README.md (1.5.0)
+        self.assertEqual(m.EDITION, f"{settings.APP_VERSION} edition")   # Fable X-22: "<version> edition"
 
 
 class AimClamp(unittest.TestCase):

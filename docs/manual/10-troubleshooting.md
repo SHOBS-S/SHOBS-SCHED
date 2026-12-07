@@ -19,10 +19,12 @@ temporary folder and deletes it at the end.
 1. Open the SHOBS-SCHED program folder.
 2. Double-click **Run self-test.bat** (on a Mac, **Run self-test.command**; on Linux, type `./run_selftest.sh` in a
    terminal in that folder). A console window opens.
-3. Wait for it to finish (usually under a minute).
-4. Read the last lines. The test's own last line should be `ALL PASSED`, and the window then says `✔ Self-test
-   passed.` and where the log is. `✖ Self-test: N checks failed` means some checks failed (the `FAILED` line names
-   them); `✖ The self-test itself crashed` means it did not get to the end; when setup failed, the test never ran
+3. Wait for it to finish (about a minute; longer when the online services are slow or not answering, because the
+   last section waits for each of them).
+4. Read the last lines. The test's own last line should be `RESULT: ALL PASSED`, and the window then says `✔
+   Self-test passed.` and where the log is. `✖ Self-test: N checks failed (the RESULT line above names them).`
+   means some checks failed: the test's last line then reads `RESULT: N FAILED: …` and names them. `✖ The
+   self-test itself crashed (see CRASHED above).` means it did not get to the end; when setup failed, the test never ran
    (below). The lines above say why. Send the log either way.
 
 The sections:
@@ -39,6 +41,9 @@ The sections:
   gives *Detectable?*; a saturating exposure says *Saturates?*; the Moon on a measured sky; on the cold start
   Longest safe is 1.3.0's rule; with a profile, Longest safe never says Saturates; a zero point typed in Setup gives Best precision and one peak model; the flip notes by
   type; SHOBS-P's DOI.
+- **4c. Exposure bounds and the new-version check** (new in 1.4.1): a short-period pulsator's exposure is capped by
+  its period (the cadence bound), an answer comes back even when the cap is shorter than the shortest exposure, and
+  the new-version note reads a release's highlights (without the network).
 - **4d. History and what happened** (new in 1.5.0): the History page's Replaced rule (a never-marked block on a
   night with a Done block is not counted), a block's actual times, exposure and frames read from a frame's header,
   and the shared SHOBS-DATA link file's version.
@@ -52,7 +57,8 @@ The sections:
   … TOIs (not FP/FA)`, or a `NOTE` ending `Find suggested transits searches without it`. (The ExoFOP table is large;
   this check can take a minute.)
 
-Each check is `PASS` or `FAIL`. If the end says `FAILED: N check(s): …`, the lines marked `FAIL` say which.
+Each check is `PASS` or `FAIL`. If the last line says `RESULT: N FAILED: …`, it names the failed checks, and the
+lines marked `FAIL` above it give the detail.
 
 **The log** goes to `selftest_log.txt` in the program folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your
 Downloads folder. Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
@@ -111,7 +117,7 @@ data, and SHOBS-SCHED asks them in turn:
 
 | Service | Used for | When it does not answer |
 |---|---|---|
-| NASA Exoplanet Archive | Planets, ephemerides, the transit list, a star's planets | The saved copy is used (with a ⚠ saying how old). A planet never looked up before cannot be added until it answers. |
+| NASA Exoplanet Archive | Planets, ephemerides, the transit list, a star's planets | The saved copy is used (a plain note after the ✔ says how old). A planet never looked up before cannot be added until it answers. |
 | AAVSO VSX | Variable stars | VizieR's copy of VSX is asked instead; if that fails too, the saved copy. |
 | VizieR (CDS) | VSX's copy; the variable-star search | VizieR's other service at CDS is asked, then its mirrors at the CfA and at IDIA (Cape Town); if none answers, the saved copy, if any. |
 | SIMBAD (CDS) | Positions of other stars | Its mirror at IDIA (Cape Town) is asked; if that fails too, the saved copy. With neither, a planet host star's position is taken from the NASA Exoplanet Archive. |
@@ -154,7 +160,7 @@ These two are asked only when you choose a **Priority** in **Find suggested tran
 is saved for a week.
 
 - **The server does not answer, or the list needs a login now.** The search goes on without that list and says so
-  with a ⚠ (*⚠ ExoFOP did not answer (…) — searched without its priorities.*). With a saved copy, that copy is used
+  in a plain note on its ✔ line (*✔ … ExoFOP did not answer (…) — searched without its priorities.*). With a saved copy, that copy is used
   (*…; using the saved copy from 3 days ago*). Nothing for you to fix: try again later. ExoFOP's table is large
   (about 4 MB) and its server can be slow; SHOBS-SCHED waits up to two minutes for it.
 - **✖ … answered, but its list is not in the form SCHED knows (a format change or a SCHED bug; please report it).**
@@ -174,7 +180,7 @@ Saved answers from the services are kept in `.shobs_sched\cache` in your user fo
 | The variable-star search | 1 day |
 | The forecast | 3 hours |
 
-An old copy is still used, with a ⚠, when a service does not answer. You can delete the cache folder at any time
+An old copy is still used, with a plain note saying so, when a service does not answer. You can delete the cache folder at any time
 (with SHOBS-SCHED closed): everything is fetched again when needed. Your targets keep the values they were added
 with; the cache only speeds up and backs up the lookups.
 
@@ -199,7 +205,7 @@ The latest printed card, `plan_card.html`, is kept in the same folder.
 | Setup changes "did not stick". | They were saved, but the schedule was built before. | Press **Build schedule** (the ⚠ line says so). |
 | **Find suggested transits…** finds few planets, or none. | The filters in Setup's **Suggestions and darks** box (host V range, depth, baseline, Moon-brightened sky) are tight for your nights, or **Hide out of reach** is ticked. The Find suggested transits pop-up shows the values it uses. | Widen them in Setup and **Save**, or untick **Hide out of reach**, then Find again. |
 | **Darks to shoot** lists exposures you already have. | **Darks you already have** in Setup's **Suggestions and darks** box is empty or missing them. | Type them there (for example `60, 120, 180`) and **Save**, then **Build schedule**. |
-| On untick, **Remove**, **Build schedule** or **Re-review schedule**, a question *Blocks set by hand* comes up. | A target that is no longer planned still has blocks you locked or set by hand; a rebuild keeps those. | **Remove** takes the blocks out too; **Cancel** keeps them in the schedule, with a note (*⚠ This target is not ticked to plan* or *⚠ This target is no longer in your list*) that does not mark the night's tab. |
+| On untick, **Remove**, **Build schedule** or **Re-review schedule**, a question *Blocks set by hand* comes up. | A target that is no longer planned still has blocks you locked or set by hand; a rebuild keeps those. | **Remove** takes the blocks out too; **Cancel** keeps them in the schedule, with a plain note (*This target is not ticked to plan* or *This target is no longer in your list*) that does not mark the night's tab. |
 | A target often says *Moon too close* in **Didn't fit**, even with the Moon well away from where you would worry. | Setup's **Moon distance at least** (by phase) is stricter than you need, or the target's own **Moon at least** is. The brackets name the limit used. | Lower the by-phase values (or choose **Fixed** or **Off**) in Setup, or give the target its own **Moon at least**, which wins. |
 | **Find suggested transits…** finds fewer planets than in 1.2.0. | 1.3.0 also keeps suggestions clear of the Moon by Setup's **Moon distance at least**; or a Priority is chosen, so only listed planets are searched. | Check the window's text (it names the Moon distance) and the Priority rows. |
 | Every equatorial block suddenly flips at its start. | **Tracks past the meridian** was saved as 0 by an older version (an empty field once saved 0). | Type your mount's real value (5 by default) and **Save**. Since 1.3.0 an empty field keeps the saved value. |
@@ -217,6 +223,10 @@ file in your user folder: `.shobs_sched_settings.json`, `.shobs_sched_targets.js
 Renaming keeps a copy in case you want it back.
 
 ## Reporting a problem
+
+Report problems as **GitHub Issues** on SHOBS-SCHED's page: <https://github.com/SHOBS-S/SHOBS-SCHED/issues>
+(press **New issue**; you need a GitHub account, which is free). Reports are not taken by email. You can drag the
+log files and screenshots into the issue.
 
 Include:
 

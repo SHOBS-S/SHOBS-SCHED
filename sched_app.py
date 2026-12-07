@@ -2780,8 +2780,8 @@ class TargetsPage:
         pl = t.planet_obj()
         if pl and t.kind == "transit":
             tc = self.tc_text(t, pl, when)
-            if tc.startswith("⚠"):
-                src += f"  ·  ⚠ Tc {tc[2:]}"
+            if tc.endswith("(uncertain)"):
+                src += f"  ·  Tc {tc}"                  # information, plain (Fable S-7; the block says ⚠ when it bites)
         return src
 
     def _night_text(self, d) -> str:
@@ -2982,7 +2982,7 @@ class TargetsPage:
         if sig is None:
             return "—"
         warn = sig > float(self.app.options.get("tc_sigma_warn_min", 10.0))
-        return f"{'⚠ ' if warn else ''}± {sig:.1f} min"
+        return f"± {sig:.1f} min" + (" (uncertain)" if warn else "")
 
     def _tc_sigma(self, pl: Planet, when: float):
         sig = None
@@ -7995,7 +7995,8 @@ class HistoryPage:
             line += f"   ·   Replaced {sm['replaced']} (not counted)"
         self.sum_var.set(line)
         per = "; ".join(f"{n}: {w}" for n, w in sm["per_target"])
-        weeks = ", ".join(f"{m.day} {m:%b} {c}/{n}" for m, c, n in sm["by_week"][:6])
+        # Fable review: the week's Monday in Setup's Dates choice (English names), like every other date
+        weeks = ", ".join(f"{sky.short_day(m, self.app.site)} {c}/{n}" for m, c, n in sm["by_week"][:6])
         self.per_var.set(f"Per target: {per}\nClear nights by week (from Monday): {weeks}")
 
     def _grey_export(self, off: bool):

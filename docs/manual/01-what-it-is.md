@@ -47,8 +47,8 @@ What it does **not** do:
 
 SHOBS-SCHED has one main window. The blue sidebar on the left reads **Shiloh Hill / Observatory / Photometry /
 Scheduler**, with **(SHOBS-SCHED)** under it and the line *Plans each night's photometry: transits, variable stars
-and campaigns*. Below that are the four steps, and at the bottom **Credits and sources** and the version number
-(**Version 1.5.0**).
+and campaigns*. Below that are the four steps, then **History** (what was planned and what happened on past
+nights; chapter 6), and at the bottom **Credits and sources** and the version number (**Version 1.5.0**).
 
 ![The SHOBS-SCHED window: sidebar with the four steps and History, the white page area with its title, and the status strip along the bottom](img/01-window-parts.png)
 
@@ -73,7 +73,8 @@ to 4.
 | 3 | **Schedule** | Build the nights. Each night gets a tab with a night plot, the nightly table, flats and darks, what didn't fit and why, and free time. Mark what happened afterwards. |
 | 4 | **OBSPlan** | The plan card on screen. Print it, or send one night at a time to ASIAIR or NINA. |
 
-Every page is covered in Part 2 of this manual.
+Every page is covered in Part 2 of this manual. The **History** button under the steps opens the record of past
+nights (chapter 6), and **Credits and sources** is covered in chapter 9.
 
 ## Colors
 
@@ -86,9 +87,13 @@ cells on the plan card:
 | **Variable** | navy |
 | **Campaign** | plum |
 
-Every final action button (**Build schedule**, **Add**, **Print plan card**, **Save** and so on) is green and
-dims briefly when you press it. Every message carries an icon as well as a color: **✔** blue for normal news,
-**⚠** dark amber on pale yellow for a caution, **✖** red when something did not work.
+Every final action button (**Build schedule**, **Add**, **Print plan card**, **Save** and so on) is green. Every
+button, green or plain, darkens and looks pressed in while you press it, so you can see that the click landed. A
+button that cannot work right now is gray; rest the pointer on it and a small note says why (chapter 8).
+
+A message that matters carries an icon as well as a color: **✔** blue for normal news, **⚠** dark amber on pale
+yellow for a caution that needs you to do something, **✖** red when something did not work. Plain information
+has no icon.
 
 ## The site's clock
 
@@ -111,9 +116,9 @@ night of FITS frames into a light curve or a transit fit. SHOBS-SCHED plans the 
   page and everything works.
 - **When SHOBS-P is installed on the same computer**, SHOBS-SCHED reads SHOBS-P's settings when it starts, so you
   type your site and equipment only once. It reads your latitude, longitude, elevation, time zone, aperture, focal
-  length, pixel size, telescope name, linear limit, mount type and observer code. It also takes the limits from
-  SHOBS-P's *Tonight's transits* finder (minimum altitude, darkness, and the baseline, brightness and depth filter)
-  as starting values, once.
+  length, pixel size, telescope name, linear limit, mount type and observer code. From an older SHOBS-P (before
+  2.3.0, which still had the *Tonight's transits* finder) it also takes that finder's limits (minimum altitude,
+  darkness, and the baseline, brightness and depth filter) as starting values, once.
 - **It never changes SHOBS-P's files.** Each program owns its own settings.
 - **Every Setup value shows where it came from**, with a small gray tag beside the field: *from SHOBS-P*, *from
   FITS* or *set here*. A value you type in SHOBS-SCHED wins over SHOBS-P's from then on. Chapter 4 explains the

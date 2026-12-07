@@ -115,8 +115,8 @@ came from the Archive, see "Add a target by name"), or **typed**. A suggestion s
 *suggested · VizieR VSX* until you tick it or press **Keep**; then it shows **✔ NEA** or **✔ VizieR VSX**. A transit
 found with a Priority list (see "Find suggested transits") adds its priority, for example *suggested · NEA · ExoClock
 high, SG1 2*; a TESS candidate that is not yet in the Archive shows *suggested · ExoFOP · SG1 1* (or *· ExoClock* for
-a planet only ExoClock lists). A transit whose predicted mid-time is uncertain by more than 10 minutes adds a **⚠ Tc ±**
-note (see "Ephemeris precision" below).
+a planet only ExoClock lists). A transit whose predicted mid-time is uncertain by more than 10 minutes adds a plain
+*Tc ± … min (uncertain)* note (see "Ephemeris precision" below).
 
 ### Details of the selected target
 
@@ -134,7 +134,8 @@ night)* instead.
 
 Under **Add a target** is the **Nights** row: **from** (tonight, or any of the next 13 nights) **for** (1 to 7
 nights; 1, tonight only, at first). The hint beside it says these nights are *searched by Find, shown in the lists
-below, and built on the Schedule page*. These are the nights that:
+below, and built on the Schedule page*. A first night typed on the Schedule page that is further ahead than 13
+nights is listed in the **from** box too. These are the nights that:
 
 - the event columns look at,
 - **Find suggested transits…** and **Find suggested variables…** search,
@@ -168,8 +169,8 @@ How the name is looked up:
    answer. When SIMBAD does not answer at all, or does not know the name, a planet host's position is taken from
    the **NASA Exoplanet Archive** instead. This also works with a planet's name: `V1298 Tau d` gives its star,
    V1298 Tau. A star added this way shows **✔ NASA Exoplanet Archive** as its Source, and the result line says where
-   the position came from with a ⚠, for example *⚠ Added V1298 Tau (NASA Exoplanet Archive). Position from the NASA
-   Exoplanet Archive (SIMBAD did not answer).* When the position is already known and only the star's planets are
+   the position came from in a plain note after the ✔, for example *✔ Added V1298 Tau (NASA Exoplanet Archive).
+   Position from the NASA Exoplanet Archive (SIMBAD did not answer).* When the position is already known and only the star's planets are
    still to be looked up, the busy bar says *Looking up V1298 Tau's known planets…* instead of *Looking up the star
    V1298 Tau…*.
 
@@ -185,7 +186,9 @@ Some results need a word from you:
   offered too, and a campaign or variable
   made from the star gets "no data while … transits" for each of them straight away.
 - **A planet that does not transit** is never added as an empty transit target. SHOBS-SCHED offers its star instead.
-- **A name already in the list** gives *⚠ DY Peg is already in the list.*
+- **A name already in the list** gives the plain note *DY Peg is already in the list (selected below).*, and its
+  row is selected so you can see it.
+- **Cancel** in one of these windows adds nothing; the line says *Not added.*
 - **A name nobody knows.** When SIMBAD answers that it does not know the name (and no other service knows it
   either), the result line says *✖ No planet, variable star or SIMBAD object is called Foo 123. Check the
   spelling.* When a star's position is looked up and neither SIMBAD nor the Archive knows the name, it says *✖ Could
@@ -194,7 +197,8 @@ Some results need a word from you:
   SIMBAD counts as SIMBAD not answering (next point), so a problem on SIMBAD's side is never reported as a wrong
   name.
 - **A service that does not answer.** If the name was looked up before, the saved copy is used, and the result
-  line says so with a ⚠: *⚠ Added DY Peg (VSX). AAVSO VSX did not answer (no answer within 10 s; VizieR's copy:
+  line says so in a plain note after the ✔ (a saved copy is fine to plan with): *✔ Added DY Peg (VSX). AAVSO VSX
+  did not answer (no answer within 10 s; VizieR's copy:
   service unavailable, HTTP 503); using the copy from 3 days ago.* (VSX is given 10 seconds, then VizieR's copy is
   tried; the saved copy is used only when both fail, so both reasons are named.)
   If not, it says so in plain words, for example *✖ The NASA Exoplanet Archive did not answer (service unavailable,
@@ -222,8 +226,7 @@ Some results need a word from you:
 - **Keep** (the button **Keep (a suggestion stays when you Find again)**). A search replaces every suggestion of its
   kind that is still a suggestion. Select one or more suggestions and press **Keep** to make them your own without
   ticking them: they stay in the list, and Source shows **✔ NEA** or **✔ VizieR VSX**. The line says, for example,
-  *✔ Kept DY Peg: a new Find no longer replaces it.* (Keep on a target that is not a suggestion says *⚠ Select a
-  suggested transit or variable to keep.*)
+  *✔ Kept DY Peg: a new Find no longer replaces it.* The button is gray unless a suggestion is selected.
 - **Remove** removes the selected targets. A window titled **Remove targets** asks *Remove DY Peg from the list?
   Blocks already planned stay until you rebuild.*; press **Remove** to go ahead, or **Cancel**. The line then says
   *✔ Removed DY Peg.*
@@ -231,6 +234,12 @@ Some results need a word from you:
   ![The Remove targets window: "Remove DY Peg from the list? Blocks already planned stay until you rebuild." with Remove and Cancel](img/05-remove-dialog.png)
 
 - **Edit…** (or double-click a row) opens the Edit dialog for one target.
+
+**Gray buttons.** A button that cannot work now is gray, and resting the pointer on it says why. **Add** is gray
+until you type a name (*Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.*). **Edit…** is
+gray unless exactly one target is selected (*Select one target in the lists to edit it.*), **Remove** until one or
+more are selected (*Select one or more targets in the lists to remove them.*), and **Keep** unless a suggestion is
+selected (*Select a suggested transit or variable (one a Find added) to keep it.*).
 
 ### Blocks you locked or set by hand
 
@@ -255,9 +264,9 @@ It asks:
 Press **Remove** to take the blocks out of the schedule; the line says, for example, *✔ DY Peg will not be planned;
 removed 2 blocks set by hand. Build the schedule to apply.* or *✔ Removed DY Peg and 2 blocks set by hand.* Press
 **Cancel** to keep them. Blocks you chose to keep are not asked about again until you restart SHOBS-SCHED. A kept
-block carries a note: *⚠ This target is no longer in your list* for a removed target, or *⚠ This target is not ticked
-to plan* for one still in the list but unticked. These notes are for your information only: they do not mark the
-night's tab with ⚠ (chapter 6).
+block carries a plain note: *This target is no longer in your list* for a removed target, or *This target is not
+ticked to plan* for one still in the list but unticked. These notes are for your information only: they carry no
+⚠ and do not mark the night's tab with one (chapter 6).
 
 If a build is running when you untick, the question waits until the next **Build schedule**, and the line says so.
 
@@ -405,7 +414,7 @@ flat on the right. The flat part is where longer frames no longer help; that is 
 brightness and color. The **Comps** line says what the last check found, for example *Comps: 3 within 1 mag (APASS,
 12′ around the target); 1 within 0.3 in B−V (the star's B−V 0.65).* Press **Check comps** to ask the APASS catalog
 (at VizieR, needs the internet). The dialog's green busy bar at its lower left says *Asking APASS (VizieR) for
-comparison stars…*, and the result shows under the line (*✔ Checked with APASS.*; *⚠ VizieR did not answer (…); using the copy from 3 days ago.* when it did not answer
+comparison stars…*, and the result shows under the line (*✔ Checked with APASS.*; *✔ VizieR did not answer (…); using the copy from 3 days ago.* when it did not answer
 and an earlier answer was saved; or *✖ Comps not checked: …*). The answer is kept, so the line shows again next time, even offline. A
 **damaged copy** of APASS is never used (1.4.1): when a VizieR mirror sends magnitudes APASS cannot hold (two stars
 brighter than V 4, or more than 10 brighter than V 6, in one field), SCHED asks the next mirror, and an answer like
@@ -413,9 +422,9 @@ that saved earlier counts as *not checked yet* (see chapter 10, "A damaged catal
 
 - *Comps: none within 1 mag of V 11.6 (APASS, 12′ around the target). Fainter or brighter comps add noise; expect a
   noisier ratio.*
-- *…; none within 0.3 in B−V (the star's B−V 0.65). Expect colour and extinction trends.* Comps of a different color
+- *…; none within 0.3 in B−V (the star's B−V 0.65). Expect color and extinction trends.* Comps of a different color
   dim differently as the star sinks.
-- *…; the star's own B−V is not in APASS, so colours are not compared.*
+- *…; the star's own B−V is not in APASS, so colors are not compared.*
 
 The search radius is half the shorter side of your camera's field (between 5′ and 30′). After a check, the readout
 works the saturation bound out again with the candidates it found.
@@ -452,6 +461,10 @@ says **Saturates** as soon as the predicted peak is over the linear limit.
 For a transit target: **Period** (days), **Tc (T0)** (mid-transit time, BJD_TDB), **Duration** (hours), **Depth**
 (%) and **Reference**. A changed ephemeris is marked as typed, and the uncertainty of a changed period or Tc is
 dropped (change both, and the details line shows *Tc —* until you add the planet again by name).
+
+A transit cannot be saved without its period and Tc. If you empty either box of a transit that had them, Save
+refuses: *✖ Not saved: A transit target needs its period and Tc: type them under Ephemeris, or Cancel to keep the
+ones it had.*
 
 ### No data while a planet transits
 
@@ -545,8 +558,9 @@ A planet with a 0.5 % transit, 2 hours long, on a V 13.0 star gives S/N ~9 with 
 
 The S/N is **optimistic**, on purpose kept simple:
 
-- **The target star alone.** The comparison stars add noise of their own (a little, with bright comps; more with
-  faint ones).
+- **The target star alone**, unless the target has a SHOBS-P series: then the noise of that series' comparison
+  stars is counted too (the readout says so). Otherwise the comparison stars add noise of their own that is not
+  in the number (a little, with bright comps; more with faint ones).
 - **No systematics.** Real light curves have more than random noise: changing transparency, the star drifting on the
   sensor, flat-field errors, the meridian flip, color trends as the star sinks. None of that is in the S/N, and at
   very high S/N it is what limits you. A light curve better than about 1 ppt per 10 minutes is rare from the ground.
@@ -613,8 +627,8 @@ defaults):
 Each planet appears once, on its best night. Planets already in your list (your own, kept or ticked) are not
 suggested again.
 
-> **Tip:** If SHOBS-P is installed, its *Tonight's transits* finder's V range, depth and baseline were taken as
-> these starting values, once (chapter 4).
+> **Tip:** If an older SHOBS-P (before 2.3.0) was installed, its *Tonight's transits* finder's V range, depth and
+> baseline were taken as these starting values, once (chapter 4).
 
 ### Priority: ExoClock and ExoFOP
 
@@ -648,9 +662,10 @@ How it works:
 
 When a list can't be had:
 
-- **⚠ Its server is down, or the list now needs a login.** The search goes on without that list and says so with a
-  ⚠, for example *⚠ ExoFOP did not answer (no answer within 120 s) — searched without its priorities.* or *⚠
-  ExoClock's list now needs a login (HTTP 403) — searched without its priorities.* When a saved copy exists it is
+- **Its server is down, or the list now needs a login.** The search goes on without that list and says so in a
+  plain note on the ✔ result line, for example *✔ 9 suggested transits found, soonest first. ExoFOP did not answer
+  (no answer within 120 s) — searched without its priorities.* or *… ExoClock's list now needs a login (HTTP 403)
+  — searched without its priorities.* When a saved copy exists it is
   used instead (*…; using the saved copy from 3 days ago*). When none of the lists you chose can be had, every planet
   is searched, as with no priority.
 - **✖ The list arrived in a form SCHED can't read.** The server answered, but not with the list SHOBS-SCHED expects
@@ -722,9 +737,11 @@ in the period, can be off by an hour today. That is why SHOBS-SCHED cares where 
   boxes says *✔ Most precise ephemeris now used for TOI-1234 b (was the Archive's planet-list value). Build the
   schedule to apply.*
 
-The predicted mid-time uncertainty (*Tc ± 1.4 min*) is shown in the target's details. Above 10 minutes it gets a
-**⚠** in the Source column and in the plan's notes (*⚠ Ephemeris uncertain: mid-time ± 25 min*). Such a transit is
-still worth observing (a new timing is valuable), but plan extra baseline: the transit may come early or late.
+The predicted mid-time uncertainty (*Tc ± 1.4 min*) is shown in the target's details. Above 10 minutes the Source column adds a
+plain *Tc ± … min (uncertain)*, and the block's cautions say *Ephemeris uncertain: mid-time ± 25 min*. Such a transit
+is still worth observing (a new timing is valuable), but plan extra baseline: the transit may come early or late.
+When the uncertainty is longer than the block's shorter baseline, the caution becomes a ⚠, because the block may
+miss ingress or egress (chapter 6).
 
 ---
 

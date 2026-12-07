@@ -7,8 +7,8 @@ else up. It takes a few minutes, most of it waiting for downloads.
 
 - **Windows 10 or 11, Linux, or a Mac.** SHOBS-SCHED comes with start files for all three. Since 1.5.0 they are the
   same start files as SHOBS-P's (only the name differs), which are used on Windows, Linux and a Mac.
-- **Python 3.11 or newer, with Tkinter** (the window toolkit). Python from python.org includes it. On Windows,
-  Anaconda or Miniconda also works.
+- **Python 3.11 or newer, with Tkinter** (the window toolkit). Python from python.org includes it. On Windows, install
+  Python 3.13 (below); Anaconda or Miniconda also works.
 - **An internet connection**, for the install and later for target lookups and the weather.
 
 SHOBS-SCHED uses only three packages on top of Python: **NumPy**, **tzdata** (the world's time zones, so your site's
@@ -17,7 +17,9 @@ you.
 
 ## Install Python (Windows)
 
-1. Go to [python.org/downloads](https://www.python.org/downloads/) and download the latest Python for Windows.
+1. Go to [python.org/downloads/windows](https://www.python.org/downloads/windows/) and download **Python 3.13**
+   for Windows. A brand-new Python often has no ready-made copies of the packages yet, so do not pick the newest
+   one just because it is offered.
 2. Run the installer. On the first screen, tick **Add python.exe to PATH**. The SHOBS-SCHED start files find Python
    this way.
 3. Click **Install Now** and wait for it to finish.
@@ -63,12 +65,13 @@ If you ever move the SHOBS-SCHED folder, run **Create shortcuts.bat** again so t
 
 1. In the SHOBS-SCHED folder, double-click **Run self-test.bat** (on Linux or a Mac, see "Linux and the Mac"
    below).
-2. Wait for it to finish. It says `Running the SHOBS-SCHED self-test. It takes under a minute...`; on a slow
-   computer the window test can take a little longer. A SHOBS-SCHED window may open and close by itself; that is
-   part of the test.
-3. The test's own last line reads `ALL PASSED`, and the window then ends with `✔ Self-test passed.` and where the
-   log is. If a check failed, it ends with `✖ Self-test: N checks failed` instead (the `FAILED` line above it names
-   them); if the test itself crashed, with `✖ The self-test itself crashed (see CRASHED above)`. If setup failed,
+2. Wait for it to finish. It says `Running the SHOBS-SCHED self-test. It takes about a minute, longer when online
+   services are slow...`. The last section waits for each online service, so the window is not stuck when one is
+   slow or not answering. A SHOBS-SCHED window may open and close by itself; that is part of the test.
+3. The test's own last line reads `RESULT: ALL PASSED`, and the window then ends with `✔ Self-test passed.` and
+   where the log is. If a check failed, the test's last line reads `RESULT: N FAILED: …` and names the checks, and
+   the window ends with `✖ Self-test: N checks failed (the RESULT line above names them).`; if the test itself
+   crashed, with `✖ The self-test itself crashed (see CRASHED above).` If setup failed,
    the test never runs: the window ends with setup's own ✖ line (as for **Create shortcuts.bat**, above) and
    `Leave this window open and copy the message above.`
 
@@ -93,13 +96,14 @@ console window, on the **Setup** page.
 
 The window fills most of the screen. You can resize it or maximize it like any other window.
 
-![SHOBS-SCHED on first start: the Setup page with empty fields, the line "Enter your site and equipment once", the time zone guessed from the computer's clock, the Photometry noise box with its estimate tags, and the New versions box at the bottom right](img/02-first-start.png)
+![SHOBS-SCHED on first start: the Setup page with empty fields, the line "Enter your site and equipment once", the time zone guessed from the computer's clock, and the Photometry noise box with its estimate tags](img/02-first-start.png)
 
 ### Other ways to start
 
 **run_windows.bat** starts SHOBS-SCHED with a black console window beside it, using the same Python as the shortcuts,
 and checks the packages first. Use it when the program will not start from its icon: the console shows the error,
-and the window stays open with `The app did not start. Leave this window open and copy the message above.`
+and the window stays open with `SHOBS-SCHED did not start, or stopped with an error. Leave this window open and
+copy the message above.`
 
 ### Linux and the Mac
 
@@ -157,8 +161,8 @@ same test as on Windows (above), and ends the same way (`✔ Self-test passed.` 
 On Linux with no screen it runs the window test on a hidden screen when `xvfb-run` is installed.
 
 Times, settings files and exports work the same way as on Windows. Buttons that open a file or folder use the
-system's own opener (`xdg-open` on Linux, `open` on the Mac); **Open in Notepad** opens your default text editor
-there.
+system's own opener (`xdg-open` on Linux, `open` on the Mac). **Open as text** opens the file in Notepad on
+Windows, in TextEdit on the Mac and in a text editor on Linux.
 
 ## Where SHOBS-SCHED keeps your things
 
@@ -195,7 +199,8 @@ the note says *… is available — see the release notes* and a click opens the
 
 SHOBS-SCHED never downloads or installs anything itself, and nothing about you is sent (only the program's name and
 version, which GitHub asks of every caller). With no internet, or when GitHub does not answer, it says nothing. To
-turn the check off: Setup → **New versions** → untick **Check for new versions at start**. For an email at each
+turn the check off: **Credits and sources** → untick **Check for new versions at start (asks GitHub once a day;
+never downloads anything)** at the bottom of the page (chapter 9). For an email at each
 release instead: on the GitHub page, **Watch** → **Custom** → **Releases** (or follow
 `https://github.com/SHOBS-S/SHOBS-SCHED/releases.atom` in a feed reader).
 

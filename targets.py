@@ -1572,7 +1572,7 @@ def suggest_transits(site, optics, options, nights: list, exclude_names=frozense
         note = (f"{_night_label(d, site)}: ingress {sky.hhmm(ev['t1'], site.tz)}, egress "
                 f"{sky.hhmm(ev['t4'], site.tz)}, {sky.local_label(site.tz, ev['t1'])}")
         if sig is not None and sig > warn:
-            note += f"; ⚠ Tc uncertain ±{sig:.0f} min"
+            note += f"; Tc uncertain ±{sig:.0f} min"          # information, plain (Fable S-7)
         src = p.get("source") or "NEA"
         note += priority_note(p)
         pl = Planet(name=p["name"], period=p["period"], period_err=p.get("period_err"), t0=p["t0"],

@@ -156,3 +156,33 @@ the real observatory's coordinates or name. Save as PNG in `docs/manual/img/` wi
 | `img/05-remove-dialog.png` | 5 | The app's own Remove targets window: "Remove DY Peg from the list? …" with Remove and Cancel. |
 | `img/06-night-tab-lower.png` | 6 | A second night: a block with "stop by … at the latest", a transit whose Meridian reads "(flip)", its "⚠ Meridian flip during the transit" caution, the Notes led by the verdict, the tab marked ⚠. |
 | `img/08-busy-bar-find.png` | 8 | The green busy bar during Find suggested transits, showing the stage and its count ("…: the best with their most precise ephemeris… 10 of 37"). |
+
+## 1.5.0 Fable fixes: reshoots
+
+The fixes after the Fable review changed what these shots show. No image was edited; each one below is to be shot
+again on the fixed build (example site, as before). "Seen" means the old image was looked at; "by the code" means
+the change follows from the code and the image's caption.
+
+| File | What no longer matches |
+|---|---|
+| `img/02-first-start.png` | Setup page: the Site box now has the **Dates** radio buttons (Wed 04 Nov / Wed Nov 04 / Wed 2026-11-04) and the **Observer code** field; the **New versions** box is gone from the right column; the Moon **Fixed** box is gray (By Moon phase is chosen). The caption no longer names the New versions box. (By the code.) |
+| `img/03-setup-saved.png` | Setup page, as above: **Dates**, **Observer code**, no **New versions** box, gray **Fixed** box; a ticked spec-sheet box now shows a gray *(an estimate)*, not *⚠ estimate*. (By the code.) |
+| `img/04-setup-page.png` | Setup page, as above (the caption no longer names the New versions box). Shoot it with **By Moon phase** chosen so the gray **Fixed** box and the four live phase boxes show. (By the code.) |
+| `img/04-fits-summary.png` | Only if the Site box, the Moon boxes, a spec-sheet tick (*⚠ estimate* → *(an estimate)*) or the New versions box is inside the crop: then as above. The FITS summary itself did not change. (By the code.) |
+| `img/01-window-parts.png` | Made from `05-targets-page.png`: **Add** is now gray while the name box is empty, and **Keep** is gray unless a suggestion is selected. Make it again from the new `05-targets-page.png`. (Seen.) |
+| `img/03-targets-two.png` | **Add** is green with an empty name box (now gray); **Keep (a suggestion stays when you Find again)** is live with DY Peg selected, which is not a suggestion (now gray). (Seen.) |
+| `img/05-targets-page.png` | The same two buttons: **Add** gray with the box empty, **Keep** gray with HAT-P-32 b (not a suggestion) selected. (Seen.) |
+| `img/03-night-tab.png` | The weather strip's legend reads *grey bars = cloud %*; it now reads *gray bars*. (The buttons are right as they are: a transit is selected, so Move to night… and Edit mark… are gray.) (Seen.) |
+| `img/06-night-tab.png` | The *has passed: this tab is the record of that night* line is now a plain line, not a ⚠ line on yellow (the caption says so now); the weather strip's legend reads *gray bars*. Keep a block selected, so the buttons under the table are live. (By the code.) |
+| `img/06-night-tab-lower.png` | If the upper part of the tab is in the crop: the plain *has passed* line and *gray bars*, as above. Any *Baseline trimmed*, *Ephemeris uncertain*, *This target is not ticked to plan* or *This target is no longer in your list* caution in the notes now has no ⚠. (By the code.) |
+| `img/06-history.png` | The **Night** column now follows Setup's Dates style with the weekday and year (*Sat 05 Dec 2026*, was *5 Dec 2026*). (By the code.) |
+| `img/07-obsplan-page.png` | The button under the ASIAIR result line reads **Open as text** (was **Open in Notepad**). (Seen.) |
+| `img/07-plan-card-print.png` | Only if the night plot's weather strip legend is readable in the shot: *grey bars* is now *gray bars*. (By the code.) |
+| `img/09-credits-page.png` | The bottom row now holds the tick **Check for new versions at start (asks GitHub once a day; never downloads anything)** between **Save credits as text…** and **Back**; the Methods entries read *A Sun-like star's colors* and *Precession … for meridian times*; the SHOBS-P entry says *started from the transit planner of SHOBS-P before 2.3.0*. Scroll so the bottom row shows. (By the code.) |
+
+Not changed, and fine to keep: `02-create-shortcuts.png`, `04-photometry-noise.png` (the box alone), `05-edit-dialog.png`
+and `06-mark-window.png` (both seen), `05-edit-exposure.png`, `05-find-transits.png`, `05-find-variables.png`,
+`05-remove-dialog.png`, `06-mark-clouded.png`, `08-busy-bar.png`, `08-busy-bar-find.png`.
+
+Worth a new shot if there is time (no chapter needs one yet): a gray button with its hover note (for chapter 8's
+"Gray buttons"), and the **Build** question with **Keep them** / **Drop them** (chapter 6).

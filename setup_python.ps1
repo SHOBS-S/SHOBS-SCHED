@@ -392,7 +392,7 @@ switch ($Action) {
         exit $LASTEXITCODE
     }
     'selftest' {
-        Write-Host 'Running the SHOBS-SCHED self-test. It takes under a minute...'
+        Write-Host 'Running the SHOBS-SCHED self-test. It takes about a minute, longer when online services are slow...'
         & $py (Join-Path $AppDir 'selftest.py')
         $code = $LASTEXITCODE
         # SHOBS-P 2.3.5 (#83): say how it went (selftest.py exits 0 passed, 10 checks failed, 11 crashed).

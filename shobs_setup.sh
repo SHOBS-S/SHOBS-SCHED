@@ -665,7 +665,7 @@ case "$ACTION" in
         exit $?
         ;;
     selftest)
-        echo 'Running the SHOBS-SCHED self-test. It takes under a minute...'
+        echo 'Running the SHOBS-SCHED self-test. It takes about a minute, longer when online services are slow...'
         if [ "$MAC" = 0 ] && [ -z "$DISPLAY" ]; then
             if command -v xvfb-run >/dev/null 2>&1; then
                 echo '(no screen found, so the window test runs on a hidden screen: xvfb-run)'

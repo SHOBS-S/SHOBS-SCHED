@@ -137,6 +137,10 @@ class DateStyle(unittest.TestCase):
         self.assertEqual(sky.date_style("%a %d %b"), "dmy")
         self.assertEqual(sky.date_style(Site(date_format="mdy")), "mdy")
 
+    def test_short_day(self):
+        d = date(2026, 11, 30)
+        self.assertEqual([sky.short_day(d, st) for st in ("dmy", "mdy", "iso")], ["30 Nov", "Nov 30", "11-30"])
+
     def test_everywhere(self):
         import history as H
         import targets as TG

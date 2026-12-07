@@ -24,19 +24,26 @@ used.
    - **LIBRARIES**: Python and Tk, NumPy, Matplotlib, and tzdata (the IANA Time Zone Database).
    - **METHODS**: the Sun and Moon positions (the Astronomical Almanac's low-precision formulas), the moonlit sky
      brightness (Krisciunas & Schaefer 1991; now also used for the S/N), **Scintillation** (Young 1967; Osborn et al.
-     2015, new in 1.4.0: the scintillation part of the noise budget), **A Sun-like star's colours** (Willmer 2018, new
-     in 1.4.0: carrying a target's V into another band), precession (IAU 1976), and the transit-timing uncertainty.
+     2015, new in 1.4.0: the scintillation part of the noise budget), **A Sun-like star's colors** (Willmer 2018, new
+     in 1.4.0: carrying a target's V into another band), precession (IAU 1976, for meridian times), and the
+     transit-timing uncertainty.
 
    For each source the page says what SHOBS-SCHED uses it for and gives the reference. Sentences in quotes are the
    acknowledgements each source asks for, in its own words.
 4. To keep a copy, click **Save credits as text…**. It offers `SHOBS-SCHED_credits.txt` in your Downloads folder.
+5. At the bottom of the page, beside **Back**, is one tick box: **Check for new versions at start (asks GitHub
+   once a day; never downloads anything)**. It is on by default. With it on, SHOBS-SCHED asks GitHub once a day
+   whether a newer version is out and says so on the status strip (chapter 2, "Updating to a new version"). The
+   tick is saved as soon as you change it; unticking clears a note already on the strip. (Before 1.5.0 this tick
+   was on the Setup page; it is in the same place in every SHOBS program now.)
 
-![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and the Save credits as text… and Back buttons](img/09-credits-page.png)
+![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and at the bottom Save credits as text…, the Check for new versions at start tick and Back](img/09-credits-page.png)
 
 The saved text starts with the same citation (*How to cite SHOBS-SCHED:*) before the list.
 
 The second line of the status strip is a short version of the same credits, always on screen (it names the main
-data sources: the NASA Exoplanet Archive, AAVSO VSX, CDS, Open-Meteo, ExoClock and ExoFOP).
+data sources: the NASA Exoplanet Archive, AAVSO VSX, CDS (VizieR, SIMBAD), Open-Meteo, ExoClock, ExoFOP and
+APASS).
 
 ## The night plot and TAPIR
 
@@ -90,14 +97,14 @@ cite themselves and each other the same way.
 The version in it is always the one you are running (it is also at the bottom of the sidebar).
 
 The program folder also has a **CITATION.cff** file, the standard citation file that GitHub and reference managers
-read. It holds the same details: title, version, authors (John William Armbrust and Shiloh Hill Observatory), the
-license, the code's home (<https://github.com/SHOBS-S/shobs-sched>) and the DOI.
+read. It holds the same details: title, version, the date of the release, authors (John W. Armbrust and Shiloh
+Hill Observatory), the license, the code's home (<https://github.com/SHOBS-S/SHOBS-SCHED>) and the DOI.
 
 For a reference list in BibTeX, for example:
 
 ```bibtex
 @software{shobs_sched,
-  author    = {Armbrust, John William and {Shiloh Hill Observatory}},
+  author    = {Armbrust, John W. and {Shiloh Hill Observatory}},
   title     = {{SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler}},
   version   = {1.5.0},
   publisher = {Zenodo},
@@ -128,7 +135,9 @@ SHOBS-SCHED was designed at Shiloh Hill Observatory and checked against the obse
 self-test still compares it with one of those weeks). Most of the code was written with the help of an AI assistant
 (Anthropic's Claude), working to the observatory's specifications.
 
-Bug reports, questions and ideas are welcome (see [10. Troubleshooting](10-troubleshooting.md)).
+Bug reports, questions and ideas are welcome, as GitHub Issues at
+<https://github.com/SHOBS-S/SHOBS-SCHED/issues> (see [10. Troubleshooting](10-troubleshooting.md), "Reporting a
+problem").
 
 ---
 

@@ -92,6 +92,15 @@ def day_text(d, style="dmy", year: bool = False) -> str:
     return f"{dow} {d.day:02d} {mon}" + (f" {d.year}" if year else "")
 
 
+def short_day(d, style="dmy") -> str:
+    """A day without its weekday, in the Dates choice: "30 Nov", "Nov 30" or "11-30" (iso)."""
+    st = date_style(style)
+    mon = _MON[d.month - 1]
+    if st == "iso":
+        return f"{d.month:02d}-{d.day:02d}"
+    return f"{mon} {d.day:02d}" if st == "mdy" else f"{d.day:02d} {mon}"
+
+
 def utc_offset_text(tz_name: str, jd: float | None = None) -> str:
     """'UTC−4', 'UTC+5:30', 'UTC+0' for the site zone at that moment (now when jd is None). Daylight saving included.
     An unknown or empty zone reads 'UTC' (times are then shown in UTC)."""

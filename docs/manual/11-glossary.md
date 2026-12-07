@@ -184,7 +184,8 @@ the depths of shallow transits are often given in ppt.
 
 **Precision per 10-minute bin** — The scatter you can expect in the average of 10 minutes of frames, in **ppt**.
 SHOBS-SCHED gives every precision this way, so short and long exposures can be compared fairly. It is for the target
-star alone (the **comparison stars** add a little more).
+star alone (the **comparison stars** add a little more), unless the target has a SHOBS-P series: then that series'
+comps are counted too.
 
 **Priority** — **High**, **Normal** or **Low**. Decides the order flexible targets are placed in, and which of two
 colliding fixed-time targets wins. Not to be confused with the **Priority** rows of **Find suggested transits…**,
@@ -211,8 +212,8 @@ photometry) gives a **TOI** in **ExoFOP**'s table. SHOBS-SCHED reads its SG1B co
 transits…**, **ExoFOP SG1 priority 1–2** searches the TOIs of priority 1 or 2.
 
 **SHOBS-FLUX** — The SHOBS program that measures your telescope and camera (zero point, extinction, sky, seeing,
-scintillation, read noise, gain, linear limit) and keeps the results in **instrument profiles** in the `.shobs`
-folder. SHOBS-SCHED reads those profiles for the **S/N** (tag *from FLUX*) and never writes them.
+scintillation, read noise, gain, linear limit) and keeps the results in **instrument profiles** in the SHOBS
+data folder (`.shobs` in your user folder). SHOBS-SCHED reads those profiles for the **S/N** (tag *from FLUX*) and never writes them.
 
 **Signal-to-noise (S/N)** — How clearly a signal stands out from the noise. For a transit, its **depth** divided by
 the noise of the whole transit (the **precision per 10-minute bin** ÷ √(bins in transit)); for a variable, its VSX

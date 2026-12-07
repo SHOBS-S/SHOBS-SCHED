@@ -69,8 +69,16 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   now** or **Go on anyway**.
 * **Installers**: SHOBS-P's start files (Windows, Mac and Linux), with ready-made packages only and every Python
   tried in turn; on Linux `./run_linux.sh` and `./run_selftest.sh` replace `start_linux.sh`; the self-test says how
-  it went. Also from part 1: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
+  it went. Also: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
   period on the Targets page, and an empty VizieR answer read as "no star".
+* **After the Fable review**: a button that cannot work now is gray and says why when the pointer rests on it
+  (no more "select … first" scolding), and every button darkens while pressed; ⚠ is kept for what is serious and
+  needs you (a saved copy used, the forecast's age or a target already in the list are plain notes); **Build** never
+  files a night that has not happened in the history and asks (**Keep them** / **Drop them**) before leaving out
+  nights with blocks you locked, set or marked; Setup has **Dates** (Wed 04 Nov / Wed Nov 04 / Wed 2026-11-04) and
+  an **Observer code** field; **Open in Notepad** is now **Open as text** (TextEdit on a Mac); the self-test's last
+  line is `RESULT: ALL PASSED` or `RESULT: N FAILED: …`; the new-version tick moved from Setup to **Credits and
+  sources**.
 * **Small fixes**: Setup's *✔ Saved.* goes away as soon as a field is changed or a FITS frame is read (it no longer
   sits beside *Press Save to keep these values.*); a block's notes no longer read *".;"* after a full sentence; opening
   **Credits and sources** no longer widens the sidebar.
@@ -90,8 +98,9 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   30 s and longer). A SHOBS-P series' comps now count in the 10-minute precision.
 * **New-version check** (#5): at start, once a day and in the background, SHOBS-SCHED asks GitHub whether a newer
   version is out and says so on the status strip, with the release's highlights a click away. It never downloads
-  anything; Setup → New versions turns it off. Want an email for each release? On GitHub: **Watch → Custom →
-  Releases** (or the feed `https://github.com/SHOBS-S/SHOBS-SCHED/releases.atom`).
+  anything; the tick at the bottom of **Credits and sources** turns it off (it was on Setup before 1.5.0). Want an
+  email for each release? On GitHub: **Watch → Custom → Releases** (or the feed
+  `https://github.com/SHOBS-S/SHOBS-SCHED/releases.atom`).
 * The precision plot's *over linear* / *saturated* words are no longer clipped, and a CDS server that does not
   answer is skipped for 10 minutes (the mirrors are asked at once).
 
@@ -109,7 +118,7 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   bins and the S/N with a verdict word: **Detectable** (S/N 10 or more, green), **Marginal** (5–10, yellow), **Out of
   reach** (plain, with the reason) or **Saturates** (the predicted peak is over your linear limit, whatever the S/N).
   A small plot of precision against exposure (the over-linear and saturated ranges shaded) picks another exposure with
-  a click, and **Check comps** asks APASS for comparison stars near the target's V and colour.
+  a click, and **Check comps** asks APASS for comparison stars near the target's V and color.
 * The verdict shows on the **Targets** lists (a Verdict column), in **Find suggested transits** (with **Hide out of
   reach**), on the **Schedule** (Exposure "120 s (S/N)", Notes lead with the verdict) and on the **OBSPlan** card.
 * **Works without SHOBS-FLUX.** With a SHOBS-FLUX instrument profile for your telescope and camera (found by name,
@@ -127,7 +136,8 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 ## Install (Windows)
 
 1. Unzip anywhere (for example `C:\Astro\shobs_sched`).
-2. Double-click **Create shortcuts.bat**. It finds a Python 3.11 or newer with Tkinter (python.org, Anaconda, …),
+2. Double-click **Create shortcuts.bat**. It finds a Python 3.11 or newer with Tkinter (python.org, Anaconda, …;
+   with no Python yet, install Python 3.13 from python.org first and tick *Add python.exe to PATH*),
    gives SHOBS-SCHED its own environment in `%LOCALAPPDATA%\SHOBS-SCHED`, installs `numpy`, `tzdata` and
    `matplotlib`, and puts a SHOBS-SCHED icon on the Desktop and in the Start menu.
 3. **Run self-test.bat** checks the install; `run_windows.bat` starts the app with a console window beside it.
@@ -156,6 +166,9 @@ Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_t
 **[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.0) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
+
+Problems and ideas: please open a GitHub Issue at <https://github.com/SHOBS-S/SHOBS-SCHED/issues>, with the
+self-test log (manual chapter 10, "Reporting a problem").
 
 ## Data sources
 
