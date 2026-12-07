@@ -370,18 +370,25 @@ SHOBS_P_FORMAT_VERSION = 1
 SHOBS_P_SITE_KEYS = ("site_lat", "site_lon", "site_tz")
 # a plain note about the last read of SHOBS-P's file ("" = nothing to say); the Setup page shows it
 shobs_p_note = ""
+# the site keys a SHOBS-P file that has others lacks ("site_lat", ...): Setup says so only when its own box is empty
+shobs_p_missing: list = []
 
 
 def read_shobs_p() -> dict | None:
     """SHOBS-P's saved settings, or None when SHOBS-P is not installed (no file) or its file can't be used now.
     Never writes, and never leaves a file beside SHOBS-P's (Fable X-9: no .bad copy of another app's file).
     shobs_p_note says why a file that is there was not used, or which site keys it lacks."""
-    global shobs_p_note
-    shobs_p_note = ""
+    global shobs_p_note, shobs_p_missing
+    shobs_p_note, shobs_p_missing = "", []
     try:
-        with open(shobs_p_settings_path(), encoding="utf-8") as fh:
+        with open(shobs_p_settings_path(), encoding="utf-8-sig") as fh:      # a byte-order mark is fine
             data = json.load(fh)
-    except OSError:
+    except FileNotFoundError:
+        return None                                    # SHOBS-P is not installed
+    except OSError as exc:
+        # there, but not readable now (locked while SHOBS-P saves it, or no permission): review R1-12
+        shobs_p_note = (f"SHOBS-P's settings file could not be opened ({exc.strerror or exc}); its values were not "
+                        "used this time.")
         return None
     except ValueError:
         shobs_p_note = ("SHOBS-P's settings file could not be read (SHOBS-P may have been saving it); its values "
@@ -405,10 +412,7 @@ def read_shobs_p() -> dict | None:
     data = {k: v for k, v in data.items() if k not in ("format", "format_version")}
     has_site = [k for k in SHOBS_P_SITE_KEYS if data.get(k) not in (None, "")]
     if has_site and len(has_site) < len(SHOBS_P_SITE_KEYS):
-        gone = [k for k in SHOBS_P_SITE_KEYS if k not in has_site]
-        words = {"site_lat": "latitude", "site_lon": "longitude", "site_tz": "time zone"}
-        shobs_p_note = (f"SHOBS-P's settings have no site {' or '.join(words[k] for k in gone)}; "
-                        "enter it here.")
+        shobs_p_missing = [k for k in SHOBS_P_SITE_KEYS if k not in has_site]
     return data
 
 

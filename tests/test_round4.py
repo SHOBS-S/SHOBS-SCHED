@@ -211,10 +211,10 @@ class TestRound4Page(Base):
         page.events[t.id] = {"night": date(2026, 10, 25), "t": sky.now_jd() + 0.5, "event": "min"}
         page.fill()
         tv = page.tables["variable"].tree
-        self.assertTrue(tv.set(t.id, "event").startswith("any time  ⚠ time uncertain ±"), tv.set(t.id, "event"))
+        self.assertTrue(tv.set(t.id, "event").startswith("any time  (time uncertain ±"), tv.set(t.id, "event"))
         page.select_target(t.id)
         page.keep_selected()
-        self.assertTrue(tv.set(t.id, "event").startswith("any time  ⚠"), "kept: the marker stays")
+        self.assertTrue(tv.set(t.id, "event").startswith("any time  (time uncertain"), "kept: the marker stays")
 
     def test_nights_row_on_targets_shared_with_schedule(self):
         """John 24 Oct: choose the nights on the Targets page (no trip to Schedule and back)."""

@@ -2596,9 +2596,9 @@ def suggest_variables(site, options, nights: list, params: dict | None = None, e
         uncertain_time = sigma is not None and kind != "timed"    # was a timed type: says why it is not timed
         warn = ""
         if uncertain_time:
-            warn = (f"⚠ time uncertain ±{sigma / 60:.0f} h" if math.isfinite(sigma) and sigma >= 90
-                    else (f"⚠ time uncertain ±{sigma:.0f} min" if math.isfinite(sigma) else
-                          "⚠ no usable timing (period a limit or uncertain)"))
+            warn = (f"time uncertain ±{sigma / 60:.0f} h" if math.isfinite(sigma) and sigma >= 90
+                    else (f"time uncertain ±{sigma:.0f} min" if math.isfinite(sigma) else
+                          "no usable timing (period a limit or uncertain)"))
         rng = (f"{v['max']:.2f}–{v['min']:.2f} {v.get('band') or ''}".strip() if v.get("min") is not None
                else f"{v['max']:.2f}")
         per = v.get("period")

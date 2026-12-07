@@ -93,8 +93,8 @@ site's clock. They are worked out in the background after the page opens; until 
   in the planned nights: *none in the next 7 nights* (or *none tonight* for one night).
 - **Variables**: the night and the time of the next timed event, for example **min 01:14** (an eclipsing binary's
   minimum) or **max 22:05**. A star with no timed event shows **any time** on the first night it is up long enough.
-  A suggested star whose published elements are too old to give a good time shows **any time ⚠ time uncertain ±45
-  min** (or **⚠ no usable timing**); a short pulsator suggested for a whole cycle shows **any time (a whole cycle)**.
+  A suggested star whose published elements are too old to give a good time shows **any time (time uncertain ±45
+  min)** (or **(no usable timing)**), a plain note; a short pulsator suggested for a whole cycle shows **any time (a whole cycle)**.
 - **Campaigns**: **every night**, or, for a campaign with a no-transit window, *every night; next blackout Wed 04 Nov
   21:43–23:22 (HD 219134 c transits)*. The blackout is looked for from dusk on the first planned night to the end of
   the last one, so with **Nights** from Mon 02 Nov it never names an earlier day.
@@ -712,7 +712,7 @@ A star is suggested when, on at least one of the nights, it offers something you
 
 In every case the Moon must not brighten the sky by more than Setup's **Moon-brightened sky up to**. A star whose VSX elements
 are too old to predict its event to within 30 minutes is not promised at a time: it is offered as a whole-cycle or
-any-time target instead, with **⚠ time uncertain** in its event column.
+any-time target instead, with a plain *(time uncertain …)* in its event column.
 
 Suggestions are ranked by amplitude, by brightness within your V range, and by having a timed event soon, with a
 small bonus for being good on many of the nights. They land unticked in the Variables box; tick (which keeps them),

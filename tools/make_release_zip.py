@@ -21,14 +21,28 @@ def refuse_reasons(ref: str = "HEAD") -> list[str]:
     """Fable X-7 (as SHOBS-P's tool): what makes a zip from `ref` wrong. An app file (.py, launcher, installer) in
     the folder that git does not track would be left out of the zip; CITATION.cff must carry the app's version."""
     out = []
-    untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], check=True,
-                               capture_output=True, text=True).stdout.split()
-    app = [f for f in untracked if "/" not in f and f.endswith((".py", ".bat", ".ps1", ".sh", ".command"))]
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True,
+                         text=True).stdout.strip()
+    git = ["git", "-C", top]                  # review R1-11: from the repository's root, wherever it is run from
+    app_ext = (".py", ".bat", ".ps1", ".sh", ".command")
+
+    def is_app(f):
+        return "/" not in f and f.endswith(app_ext)
+    untracked = [f for f in subprocess.run(git + ["ls-files", "-z", "--others", "--exclude-standard"], check=True,
+                                           capture_output=True, text=True).stdout.split("\0") if f]
+    app = [f for f in untracked if is_app(f)]
     if app:
         out.append("app files git does not track (commit them first): " + ", ".join(sorted(app)))
+    if ref == "HEAD":
+        changed = [f for f in subprocess.run(git + ["diff", "-z", "--name-only", "HEAD"], check=True,
+                                             capture_output=True, text=True).stdout.split("\0")
+                   if f and (is_app(f) or f in ("CITATION.cff", "README.md", "requirements.txt"))]
+        if changed:
+            out.append("changed files not committed (the zip is made from the commit, not the folder): "
+                       + ", ".join(sorted(changed)))
 
     def show(path):
-        r = subprocess.run(["git", "show", f"{ref}:{path}"], capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run(git + ["show", f"{ref}:{path}"], capture_output=True, text=True, encoding="utf-8")
         return r.stdout if r.returncode == 0 else ""
     m = re.search(r'^APP_VERSION\s*=\s*"([^"]+)"', show("settings.py"), re.M)
     ver = m.group(1) if m else "?"
@@ -44,7 +58,9 @@ def main(out: str, ref: str = "HEAD") -> int:
         for b in bad:
             print("REFUSED: " + b)
         return 1
-    tar = subprocess.run(["git", "archive", "--format=tar", ref], check=True, capture_output=True).stdout
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True,
+                         text=True).stdout.strip()
+    tar = subprocess.run(["git", "-C", top, "archive", "--format=tar", ref], check=True, capture_output=True).stdout
     n = 0
     with tarfile.open(fileobj=io.BytesIO(tar)) as t, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for m in t.getmembers():

@@ -506,8 +506,9 @@ class TestTimingPrecision(unittest.TestCase):
         info = out[0].suggest_info
         self.assertEqual(info["kind"], "cycle", "a whole cycle instead of a promised maximum")
         self.assertTrue(info["time_uncertain"])
-        self.assertIn("⚠ time uncertain ±", out[0].notes)
-        self.assertIn("⚠ time uncertain", info["text"])
+        self.assertIn("time uncertain ±", out[0].notes)       # plain since the Fable review (R1-13)
+        self.assertIn("time uncertain", info["text"])
+        self.assertNotIn("⚠ time uncertain", out[0].notes)
         self.assertTrue(out[0].elements["any_time"])
         long_p = row("Long EA", "EA", "2.1", "2442582.406", ra)            # no timing, too long for a cycle
         self.assertEqual(T.suggest_variables(SITE, {}, NIGHTS, params(families=["eclipsing"]), rows=[long_p])[0],

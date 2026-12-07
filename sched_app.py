@@ -48,7 +48,7 @@ import sky  # noqa: E402
 import style  # noqa: E402
 from models import (PRIORITIES, STATUS_LABELS, join_notes, Block, NightPlan, Optics, Planet,  # noqa: E402
                     Schedule, Site, Target, TYPE_NAMES, ACTUAL_FIELDS, block_type_code, clear_actuals,
-                    serious_night, caution_shown,
+                    serious_night, serious_caution, caution_shown,
                     type_name)
 from style import px  # noqa: E402
 
@@ -353,8 +353,11 @@ def fit_columns(tree, headings: dict, cap: int = 360, stretch: str | None = None
     """Each column as wide as its heading or its widest value, in the fonts the table is drawn in (so it follows
     the display scaling); never more than `cap` points (scaled). `stretch` takes the spare room."""
     try:
-        head = tkfont.Font(tree, font=style.font(10, "bold"))
-        body = tkfont.Font(tree, font=style.font(10))
+        # Fable review R2-4: the App's kept fonts, never new Font objects that a closure keeps in a reference
+        # cycle (the garbage collector then deleted them from a worker thread: Tk from the wrong thread, a crash)
+        fonts = getattr(tree._root(), "fonts", None) or {}
+        head = fonts.get("head") or tkfont.nametofont("TkHeadingFont")
+        body = fonts.get("body") or tkfont.nametofont("TkDefaultFont")
         scale = style.ui_scale(tree)
         cols = ["#0"] + list(tree["columns"]) if "tree" in str(tree.cget("show")) else list(tree["columns"])
         widest = {c: head.measure(headings.get(c, "")) + px(tree, 22) for c in cols}
@@ -877,7 +880,7 @@ class App(tk.Tk):
                       "head": tkfont.Font(self, font=style.font(10, "bold")),
                       "body": tkfont.Font(self, font=style.font(10))}
         self.jobs = Jobs(self)
-        self.gates = style.Gates(self)                 # Fable S-1: gray buttons with the reason on hover
+        self.gates = style.Gates(self, log=settings.log)   # Fable S-1: gray buttons with the reason on hover
         self._info_cache: dict = {}
         self._info_lock = threading.Lock()
         self.load_all()
@@ -886,6 +889,8 @@ class App(tk.Tk):
         self._place_window()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         self.show_page(0)                # always opens on Setup (John 24 Oct)
+        # Fable review R1-1/R2-1: the gray-button ticker runs from the start (each button follows what it waits for)
+        self.gates.start()
         if self.site_name_note:          # said once at start too
             self.set_status(f"⚠ Site name cleared: it was SHOBS-P's telescope name (“{self.site_name_note}”); type "
                             "your observatory's name on the Setup page.")
@@ -2021,7 +2026,17 @@ class SetupPage:
             text = ("Enter your site and equipment once (or read the camera from a FITS frame). SHOBS-P, if you add "
                     "it later, can share these.")
         pnote = settings.shobs_p_note                    # Fable SCHED-7 / X-9: said in plain words, once per read
+        # a key SHOBS-P lacks is said only when the box here is empty too (review R1-12: no nag when SCHED has it)
+        site_now = (app.settings.get("site") or {})
+        own = {"site_lat": "lat", "site_lon": "lon", "site_tz": "tz"}
+        words = {"site_lat": "latitude", "site_lon": "longitude", "site_tz": "time zone"}
+        gone = [k for k in getattr(settings, "shobs_p_missing", []) if site_now.get(own[k]) in (None, "")]
+        if gone and not pnote:
+            pnote = (f"SHOBS-P's settings have no site {' or '.join(words[k] for k in gone)}; "
+                     f"enter {'it' if len(gone) == 1 else 'them'} here.")
         if pnote:
+            if not text.startswith("✔"):              # never "SHOBS-P, if you add it later" beside a SHOBS-P note
+                text = "Enter your site and equipment once (or read the camera from a FITS frame)."
             text = f"{text} {pnote}"
         if not getattr(app, "settings_ok", True):
             text = (f"✖ SHOBS-SCHED cannot write its settings file ({settings.settings_path()}): changes last only "
@@ -2339,6 +2354,12 @@ class SetupPage:
         seeded = settings.from_finder(s)
         defaults = {"site": Site().to_dict(), "optics": Optics().to_dict(), "options": dict(settings.DEFAULT_OPTIONS)}
         code = " ".join(str(self.vars["observer_code"].get()).split()).upper()
+        if self.vars["observer_code"].get() != code:          # shown as saved (capitals; review R2-11)
+            self._loading = True
+            try:
+                self.vars["observer_code"].set(code)
+            finally:
+                self._loading = False
         for key in self.tags:
             dotted = self.FORM_TO_SETTING.get(key, key)
             sec, _, fld = dotted.partition(".")
@@ -2639,8 +2660,13 @@ class TargetsPage:
                                  command=self.keep_selected),
                       lambda: "" if any(t.suggested for t in self.selected_targets()) else
                       "Select a suggested transit or variable (one a Find added) to keep it.").pack(side=tk.LEFT)
-        style.green_button(bottom, "Find suggested transits…", self.ask_transit_search).pack(side=tk.RIGHT)
-        style.green_button(bottom, "Find suggested variables…", self.ask_variable_search).pack(
+        # review R2-6/R1-8: gray without a site (the reason on hover), as Build is
+        site_why = (lambda: "" if app.site.complete() else
+                    "Enter your site on the Setup page first (latitude, longitude, time zone).")
+        app.gates.add(style.green_button(bottom, "Find suggested transits…", self.ask_transit_search),
+                      site_why).pack(side=tk.RIGHT)
+        app.gates.add(style.green_button(bottom, "Find suggested variables…", self.ask_variable_search),
+                      site_why).pack(
             side=tk.RIGHT, padx=(0, px(app, 8)))
         # the searches' result line on a line of their own above the buttons (a long message never squeezes the
         # buttons; the busy bar at the lower left shows the search while it runs)
@@ -2833,10 +2859,10 @@ class TargetsPage:
             sig = info.get("timing_sigma_min")
             if info.get("time_uncertain"):
                 if isinstance(sig, (int, float)) and math.isfinite(sig):
-                    event += (f"  ⚠ time uncertain ±{sig / 60:.0f} h" if sig >= 90
-                              else f"  ⚠ time uncertain ±{sig:.0f} min")
+                    event += (f"  (time uncertain ±{sig / 60:.0f} h)" if sig >= 90
+                              else f"  (time uncertain ±{sig:.0f} min)")
                 else:
-                    event += "  ⚠ no usable timing"
+                    event += "  (no usable timing)"
             elif info.get("kind") == "cycle":
                 event = "any time (a whole cycle)"
         else:
@@ -3221,7 +3247,8 @@ class TargetsPage:
     def add(self, name: str | None = None):
         name = (name if name is not None else self.add_var.get()).strip()
         if not name:
-            self.add_ind.finish("✖ Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.")
+            # Enter in the empty box (Add itself is gray): a plain line, no ✖ (review R2-6)
+            self.add_ind.finish("Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.")
             return
         tg = mod("targets")
         if tg is None:
@@ -3555,7 +3582,7 @@ class TargetsPage:
             self.find_ind.finish(missing("targets"))
             return None
         if not self.app.site.complete():
-            self.find_ind.finish("✖ Enter your site on the Setup page first (latitude, longitude, time zone).")
+            self.find_ind.finish("Enter your site on the Setup page first (latitude, longitude, time zone).")
             return None
         return TransitSearchDialog(self.app, self, modal=not self.app.testing)
 
@@ -3566,7 +3593,7 @@ class TargetsPage:
             self.find_ind.finish(missing("targets"))
             return
         if not app.site.complete():
-            self.find_ind.finish("✖ Enter your site on the Setup page first (latitude, longitude, time zone).")
+            self.find_ind.finish("Enter your site on the Setup page first (latitude, longitude, time zone).")
             return
         site, optics, opts = app.site, app.optics, dict(app.options)
         nights = self.suggestion_nights()
@@ -3661,7 +3688,7 @@ class TargetsPage:
             self.find_ind.finish(missing("targets"))
             return None
         if not self.app.site.complete():
-            self.find_ind.finish("✖ Enter your site on the Setup page first (latitude, longitude, time zone).")
+            self.find_ind.finish("Enter your site on the Setup page first (latitude, longitude, time zone).")
             return None
         return VarSearchDialog(self.app, self, modal=not self.app.testing)
 
@@ -3672,7 +3699,7 @@ class TargetsPage:
             self.find_ind.finish(missing("targets"))
             return
         if not app.site.complete():
-            self.find_ind.finish("✖ Enter your site on the Setup page first (latitude, longitude, time zone).")
+            self.find_ind.finish("Enter your site on the Setup page first (latitude, longitude, time zone).")
             return
         site, opts = app.site, dict(app.options)
         nights = self.suggestion_nights()
@@ -4106,7 +4133,10 @@ class EditTargetDialog:
         self.nt_pad = tk.StringVar(value="0")
         ttk.Entry(lf, textvariable=self.nt_pad, width=4).pack(side=tk.LEFT, padx=px(app, 4))
         ttk.Label(lf, text="min", style="Hint.TLabel").pack(side=tk.LEFT)
-        style.green_button(lf, "Look up and add", self._nt_add).pack(side=tk.LEFT, padx=px(app, 6))
+        app.gates.add(style.green_button(lf, "Look up and add", self._nt_add),
+                      lambda: "" if self.nt_name.get().strip() else
+                      "Type the planet's name (e.g. HD 219134 c), or just its letter (c).").pack(
+            side=tk.LEFT, padx=px(app, 6))
         r += 1
         self.nt_ind = JobIndicator(body)
         self.nt_ind.grid(row=r, column=0, columnspan=3, sticky="w")
@@ -4253,7 +4283,8 @@ class EditTargetDialog:
         self.comp_var = tk.StringVar()
         ttk.Label(cf, textvariable=self.comp_var, style="Card.TLabel", justify=tk.LEFT,
                   wraplength=px(app, 360)).pack(side=tk.LEFT)
-        ttk.Button(cf, text="Check comps", command=self.check_comps).pack(side=tk.LEFT, padx=(px(app, 8), 0))
+        app.gates.add(ttk.Button(cf, text="Check comps", command=self.check_comps), self._why_comps).pack(
+            side=tk.LEFT, padx=(px(app, 8), 0))
         r += 1
         self.comp_ind = JobIndicator(body)
         # wrapped like the other lines, so a long "✖ Comps not checked: …" cannot widen (and clip) the dialog
@@ -4325,6 +4356,14 @@ class EditTargetDialog:
             self.win.after_idle(self.update_readout)
         except tk.TclError:
             self._ro_pending = False
+
+    def _why_comps(self) -> str:
+        """Check comps is gray until the target has a position (typed or its own; review R2-6)."""
+        v = getattr(self, "vars", {})
+        typed = all(str(v[k].get()).strip() for k in ("ra", "dec") if k in v) and "ra" in v and "dec" in v
+        if typed or (self.t.ra is not None and self.t.dec is not None):
+            return ""
+        return "The target has no position yet (RA and Dec under Target)."
 
     def preview_target(self) -> Target:
         """The target as the form stands (unsaved), for the readout; the opened target when the form does not
@@ -4587,7 +4626,7 @@ class EditTargetDialog:
             self.comp_ind.finish(missing("targets"))
             return
         if t.ra is None or t.dec is None:
-            self.comp_ind.finish("✖ The target has no position yet (RA and Dec under Target).")
+            self.comp_ind.finish("The target has no position yet (RA and Dec under Target).")   # backstop (gray)
             return
         rad = self._comp_radius()
 
@@ -4788,7 +4827,7 @@ class EditTargetDialog:
     def _nt_add(self):
         name = self.nt_name.get().strip()
         if not name:
-            self.nt_ind.finish("✖ Type the planet's name (e.g. HD 219134 c), or just its letter (c).")
+            self.nt_ind.finish("Type the planet's name (e.g. HD 219134 c), or just its letter (c).")   # backstop
             return
         try:
             pad = finite_float(self.nt_pad.get() or 0)
@@ -5240,6 +5279,12 @@ class SchedulePage:
         if follow or not self.start_var.get().strip():
             if nights[0] in self._start_dates:
                 self.start_var.set(labels[self._start_dates.index(nights[0])])
+        elif self.start_var.get() not in labels:
+            # review R1-9: a date shown in the old Dates style (or typed) is rewritten in the current one
+            d = self.chosen_start()
+            if d is not None:
+                self.start_var.set(labels[self._start_dates.index(d)] if d in self._start_dates
+                                   else self._label(d, d == tonight))
 
     def _label(self, d: date, tonight: bool = False) -> str:
         return sky.day_text(d, self.app.site, year=True) + (" (tonight)" if tonight else "")
@@ -5273,7 +5318,7 @@ class SchedulePage:
         self._fill_controls()
         app = self.app
         if not app.site.complete():
-            set_msg(self.msg_var, self.msg, "✖ Enter your site on the Setup page first (latitude, longitude, "
+            set_msg(self.msg_var, self.msg, "Enter your site on the Setup page first (latitude, longitude, "
                                             "time zone); then build.")
         elif self.setup_stale and app.schedule.nights:
             set_msg(self.msg_var, self.msg, self.STALE)
@@ -5367,7 +5412,7 @@ class SchedulePage:
         if self.refuse_if_busy():
             return False
         if not app.site.complete():
-            self.ind.finish("✖ Enter your site on the Setup page first (latitude, longitude, time zone).")
+            self.ind.finish("Enter your site on the Setup page first (latitude, longitude, time zone).")
             return False
         if mod("planner") is None:
             self.ind.finish(missing("planner"))
@@ -5420,11 +5465,10 @@ class SchedulePage:
         tonight = app.tonight()
         n = int(n or self.n_var.get() or 1)
         pl = mod("planner")
-        prior = Schedule.from_dict(app.schedule.to_dict())
-        # Fable SCHED-3: locked / set-by-you / marked blocks on nights the new span leaves out are never dropped
-        # without asking
+        # Fable SCHED-3: locked / set-by-you blocks on nights the new span leaves out are never dropped without
+        # asking (marked blocks are records: filed, never asked about)
         if hasattr(pl, "left_out_kept"):
-            out = pl.left_out_kept(prior, start, n, tonight)
+            out = pl.left_out_kept(Schedule.from_dict(app.schedule.to_dict()), start, n, tonight)
             if out:
                 span = self._widened(start, n, [d for d, _b in out])
                 if span is None:
@@ -5434,14 +5478,18 @@ class SchedulePage:
             app.plan_start = start                      # the Targets page follows the built nights
         site, optics, opts = app.site, app.optics, dict(app.options)
         app.ask_stale_hand_set(start)
+        # the copy AFTER the hand-set question, so a Remove there is not undone (review R2-3)
+        prior = Schedule.from_dict(app.schedule.to_dict())
         # every target goes to the planner (it plans only the ticked ones): a kept hand-set block of an unticked
         # target then says "not ticked to plan", not "no longer in your list" (1.3.0)
         targets = [Target.from_dict(t.to_dict()) for t in app.targets]
-        # Fable SCHED-1: nights before the first night go to the history (marks kept), but never a night that has
-        # not happened yet: the cut is tonight at the latest
-        cut = min(start, tonight)
-        if hasattr(pl, "roll_forward") and any(nd.get("date", "") < cut.isoformat() for nd in prior.nights):
-            prior = pl.roll_forward(prior, cut)
+        # Fable SCHED-1/2, review R1-2/R1-4/R2-2: every past night the new span does not cover goes to the history
+        # (marks kept), whatever the first night; a night still to come is never filed, only its marks
+        if hasattr(pl, "prepare_build"):
+            prior = pl.prepare_build(prior, start, n, tonight)
+        elif hasattr(pl, "roll_forward") and any(nd.get("date", "") < min(start, tonight).isoformat()
+                                                 for nd in prior.nights):
+            prior = pl.roll_forward(prior, min(start, tonight))
 
         nn = f"{n} night{'s' if n > 1 else ''}"
 
@@ -5468,12 +5516,15 @@ class SchedulePage:
         s2 = min([start] + ds)
         e2 = max([start + timedelta(days=n - 1)] + ds)
         n2 = (e2 - s2).days + 1
-        what = (f"{names} {'has' if len(ds) == 1 else 'have'} blocks you locked, set or marked, and "
-                f"{'it is' if len(ds) == 1 else 'they are'} outside the nights you are building.")
+        nb = len(dates)
+        what = (f"{names} {'has' if len(ds) == 1 else 'have'} {nb} block{'s' if nb != 1 else ''} you locked or set, "
+                f"outside the nights you are building.")
+        one = len(dates) == 1
+        it = "it" if one else "them"
         if n2 <= 7:
-            ans = ask_two(app, "Build", f"{what} Keep {'it' if len(ds) == 1 else 'them'} (build {n2} nights from "
-                          f"{night_label(s2.isoformat(), app.site)}), or drop {'it' if len(ds) == 1 else 'them'}?",
-                          "Keep them", "Drop them")
+            ans = ask_two(app, "Build", f"{what} Keep {it} (build {n2} nights from "
+                          f"{night_label(s2.isoformat(), app.site)}), or drop {it}? Marked blocks are kept in "
+                          "History either way.", f"Keep {it}", f"Drop {it}")
             if ans is None:
                 return None
             if ans == "first":
@@ -5481,8 +5532,8 @@ class SchedulePage:
                 app.set_plan_span(n=n2, source=self)
                 return s2, n2
             return start, n
-        if not ask_yes_no(app, "Build", f"{what} Building now drops {'it' if len(ds) == 1 else 'them'} "
-                          "(keeping them all would take more than 7 nights).", "Drop them and build"):
+        if not ask_yes_no(app, "Build", f"{what} Building now drops {it} (keeping {it} would take more than 7 "
+                          "nights). Marked blocks are kept in History.", f"Drop {it} and build"):
             return None
         return start, n
 
@@ -5624,7 +5675,11 @@ class SchedulePage:
         # plain notes after the ✔: nothing failed and nothing needs the user now (build again later for weather)
         note = str(note or "").strip().rstrip(".")
         if not any_hours:
-            text = (f"✔ {text} No forecast" + (f" ({note})" if note else "") +
+            # review R2-10: a saved forecast that does not reach these nights is not "using" anything here
+            why = note.split("; using", 1)[0].strip() if note else ""
+            if "; using" in note:
+                why += "; the saved forecast does not reach these nights"
+            text = (f"✔ {text} No forecast" + (f" ({why})" if why else "") +
                     ", so it was built without weather; build again later for the weather.")
         elif note:
             text = f"✔ {text} {note[:1].upper()}{note[1:]}."
@@ -5775,7 +5830,9 @@ class MarkWindow:
             self.read_btn = app.gates.add(style.green_button(fb, "Read frames", self.read_frames),
                                           lambda: "Reading the frames…" if getattr(self, "_reading", False)
                                           else "" if self.folder_var.get().strip() else
-                                          "Choose the night's Lights folder first (Browse…).")
+                                          "Looking for this night's Lights folder…" if getattr(self, "_looking",
+                                                                                                False)
+                                          else "Choose the night's Lights folder first (Browse…).")
             self.read_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
             r += 1
             self.read_var = tk.StringVar(value={"library": "Found in SHOBS-DATA's library: Read frames to fill the "
@@ -5783,13 +5840,13 @@ class MarkWindow:
                                                 "last": "The last folder you used: Read frames if it is this "
                                                         "night's.",
                                                 "saved": "The values below were read from this folder.",
-                                                "looking": ""}.get(
+                                                "looking": "Looking for this night's Lights folder…"}.get(
                 where, "Browse… to the night's Lights folder to fill the values from its frames, or type them."))
             self.read_label = ttk.Label(body, textvariable=self.read_var, style="Hint.TLabel", wraplength=px(app, 440),
                                         justify=tk.LEFT)
             self.read_label.grid(row=r, column=1, columnspan=3, sticky="w", padx=px(app, 6))
-            if where == "looking":
-                self._find_lights(ac, block, night.date, target, last)
+            # (the lookup starts once the window's own busy bar exists: review R2-5)
+            self._lookup = (ac, block, night.date, target, last) if where == "looking" else None
             r += 1
             have = block.actual_start is not None or block.actual_frames is not None
             st = block.actual_start if block.actual_start is not None else block.start
@@ -5835,6 +5892,8 @@ class MarkWindow:
         self.busy_bar.pack(side=tk.LEFT)
         body.columnconfigure(1, weight=1)
         _keys(self.win, self.save, self.close)
+        if getattr(self, "_lookup", None):
+            self._find_lights(*self._lookup)
         if modal and not app.testing:
             _show_modal(app, self.win, self.note_entry if not self.full else None)
 
@@ -5862,21 +5921,29 @@ class MarkWindow:
     def _find_lights(self, ac, block, night_iso, target, last):
         """The Lights pre-fill in the background (SHOBS-DATA's library, else the last folder used); a folder the
         user typed or browsed to in the meantime is never replaced."""
+        self._looking = True
+
         def work():
             return ac.lights_for(block, night_iso, target, last)
 
         def done(res, exc):
+            self._looking = False
             try:
                 if not self.win.winfo_exists():
                     return
             except tk.TclError:
                 return
+            self.app.gates.refresh()
             folder, where = res if exc is None and res else ("", "")
-            if exc is not None:
-                settings.log(f"Lights pre-fill: {exc!r}")
             if self.folder_var.get().strip():
                 return                                  # the user chose one already
             self.folder_var.set(folder)
+            if exc is not None:
+                # review R2-8 (house rule 11): said in the window, not only the log
+                settings.log(f"Lights pre-fill: {exc!r}")
+                self.read_var.set(f"SHOBS-DATA's library could not be read ({exc}); Browse… to the night's Lights "
+                                  "folder, or type the values.")
+                return
             self.read_var.set(self.PREFILL_WORDS.get(where, self.NO_FOLDER_WORDS))
         self.app.jobs.run(work, done, self.read_label, "Looking in SHOBS-DATA's library")
 
@@ -6446,8 +6513,9 @@ class NightTab:
             if b.status in ("done", "clouded"):
                 tags.append("done")
             notes = r["notes"]
-            if b.cautions and not any(str(c).strip() in notes for c in b.cautions):
-                notes = join_notes([str(c) for c in b.cautions] + [notes])
+            shown = [caution_shown(c) for c in b.cautions]       # review R1-7: compared and joined as shown
+            if shown and not any(c in notes for c in shown):
+                notes = join_notes(shown + [notes])
             tbl.insert("", tk.END, iid=str(i), tags=tuple(tags),
                        values=(r["time"], target, r["radec"], r["alt"], r["meridian"], r["exposure"],
                                r["frames"], notes))
@@ -6633,7 +6701,11 @@ class NightTab:
             got = next((x for x in new.blocks_obj() if x.target_id == b.target_id), None)
             text = f"Moved {b.name} to {night_label(dst.date, self.app.site)} ({span_text(nb.start, nb.end, tz)})."
             if got is not None and got.cautions:
-                return f"⚠ {text} {got.cautions[0].lstrip('⚠ ')}"
+                # review R1-7: ⚠ only for a serious caution; information follows the ✔ plainly
+                serious = [c for c in got.cautions if serious_caution(c)]
+                if serious:
+                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ')}"
+                return f"✔ {text} {caution_shown(got.cautions[0])}"
             return "✔ " + text
         return self.page.rebuild_night(k, extra_locked=[nb], then_msg=message, on_success=remove_from_source,
                                        show=self._act)
@@ -6705,7 +6777,11 @@ class NightTab:
             got = next((x for x in new.blocks_obj() if x.target_id == b.target_id and x.set_by_user), None)
             text = f"{b.name} set by you: {span_text(s, e, tz)}."
             if got is not None and got.cautions:
-                return f"⚠ {text} {got.cautions[0].lstrip('⚠ ')}"
+                # review R1-7: ⚠ only for a serious caution; information follows the ✔ plainly
+                serious = [c for c in got.cautions if serious_caution(c)]
+                if serious:
+                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ')}"
+                return f"✔ {text} {caution_shown(got.cautions[0])}"
             return "✔ " + text
         return self.page.rebuild_night(self.idx, extra_locked=[nb], drop=b, then_msg=message, show=self._act)
 
@@ -6802,9 +6878,12 @@ class NightTab:
             follow_wrap(lab, row, px(self.app, 8), least=120)
             tid = d.get("target_id")
             if tid and tid in self.app.targets_by_id() and self.plan_instead_ok(d):
-                style.green_button(row, "Plan this instead",
-                                   lambda t=tid, nm=d.get("name", ""): self.plan_instead(t, nm)).pack(
-                    side=tk.TOP, anchor="w", pady=(px(self.app, 2), 0))
+                self.app.gates.add(
+                    style.green_button(row, "Plan this instead",
+                                       lambda t=tid, nm=d.get("name", ""): self.plan_instead(t, nm)),
+                    lambda: "Wait for the build to finish: a change now would be lost."
+                    if getattr(self.page, "busy", False) else "").pack(side=tk.TOP, anchor="w",
+                                                                       pady=(px(self.app, 2), 0))
         if not night.free:
             para(self.free_box, "No free gaps." if night.blocks else "The whole night is free.", "Hint.TLabel")
         for gap in night.free:
@@ -7369,7 +7448,7 @@ class ExportPage:
         if lists:
             lf = ttk.Frame(box, style="Card.TFrame")
             lf.pack(fill=tk.X)
-            body = tkfont.Font(app, font=style.font(10))
+            body = app.fonts["body"]                    # the kept font (review R2-4: no stray Font objects)
             items_lbls = []
             gap = px(app, 18)
             for col, (h, items) in enumerate(lists):
@@ -7400,7 +7479,7 @@ class ExportPage:
             return
         grid = tk.Frame(parent, background=style.LINE, padx=0, pady=0)
         grid.pack(fill=tk.X, pady=(px(app, 6), px(app, 6)))
-        ch = tkfont.Font(app, font=style.font(10)).measure("0")
+        ch = app.fonts["body"].measure("0")
         pad = (px(app, 5), px(app, 3))
 
         def cell(r, c, text, font=None, bg="#ffffff", fg=style.TEXT, wrap=0):
@@ -7682,11 +7761,13 @@ class ExportPage:
             return None
         by_id, site, opts = ctx if ctx else (self.app.targets_by_id(), self.app.site, dict(self.app.options))
         plots = {}
+        faults = self._plot_faults = []
         for i, n in enumerate(nights, 1):
             try:
                 png = np_mod.png_bytes(n, site, by_id, n.weather or {}, opts, print_style=True)
             except Exception as exc:                 # never let a plot stop the card
                 settings.log(f"card_plots {n.date}: {exc!r}")
+                faults.append(f"{night_label(n.date, site)} ({exc})")      # said on the result line (R2-8)
                 png = None
             if png:
                 plots[n.date] = png
@@ -7725,10 +7806,14 @@ class ExportPage:
         def done(plots, exc):
             self._drawing = False
             self._set_print_enabled(True)
+            note = ""
             if exc is not None:
                 settings.log(f"card_plots: {exc!r}")
                 plots = None                         # the card still prints, without plots
-            self._make_card(ex, nights, plots, open_browser)
+                note = f" The night plots could not be drawn ({exc}), so it has none."
+            elif getattr(self, "_plot_faults", None):
+                note = f" Without the plot for {and_list(self._plot_faults)}."
+            self._make_card(ex, nights, plots, open_browser, note)
         self.app.jobs.run(work, done, None, "Drawing the night plots for the plan card", counted=True)
         return None
 
@@ -7742,7 +7827,7 @@ class ExportPage:
     def _set_print_enabled(self, on: bool):
         self.app.gates.refresh()                        # the gate reads _drawing and the ticks
 
-    def _make_card(self, ex, nights, plots, open_browser: bool) -> str | None:
+    def _make_card(self, ex, nights, plots, open_browser: bool, note: str = "") -> str | None:
         try:
             kw = {"targets_by_id": self.app.targets_by_id()}
             if plots:
@@ -7776,7 +7861,7 @@ class ExportPage:
                 self._msg(f"✖ The browser did not open ({why}). The plan card is saved at {path}: open it "
                           "yourself and print it from there.")
                 return path
-        self._msg(self._stale_mark("✔ The plan card is open in your browser; print it from there."))
+        self._msg(self._stale_mark("✔ The plan card is open in your browser; print it from there." + note))
         return path
 
 
@@ -7912,7 +7997,11 @@ class HistoryPage:
         self.frame = ttk.Frame(parent, style="Card.TFrame")
         nav = ttk.Frame(self.frame, style="Card.TFrame")
         nav.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(app, 8), 0))
-        self.export_btn = style.green_button(nav, "Export CSV…", self.export_csv)
+        # review R2-12: gray with its reason on hover, like every other gray button
+        self.export_btn = app.gates.add(style.green_button(nav, "Export CSV…", self.export_csv),
+                                        lambda: "" if getattr(self, "rows", None) else
+                                        "No past nights to export yet: blocks show here once their night has "
+                                        "passed (or once marked).")
         self.export_btn.pack(side=tk.LEFT)
         ttk.Button(nav, text="Back", command=self.back).pack(side=tk.RIGHT)
         self.msg_var = tk.StringVar()
@@ -7999,11 +8088,8 @@ class HistoryPage:
         weeks = ", ".join(f"{sky.short_day(m, self.app.site)} {c}/{n}" for m, c, n in sm["by_week"][:6])
         self.per_var.set(f"Per target: {per}\nClear nights by week (from Monday): {weeks}")
 
-    def _grey_export(self, off: bool):
-        try:
-            self.export_btn.state(["disabled"] if off else ["!disabled"])
-        except tk.TclError:
-            pass
+    def _grey_export(self, off: bool):            # the gate reads self.rows; kept for the callers
+        self.app.gates.refresh()
 
     def back(self):
         self.app.show_page(self.app.page_index if self.app.page_index is not None else 0)

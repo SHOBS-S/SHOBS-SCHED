@@ -93,11 +93,12 @@ def day_text(d, style="dmy", year: bool = False) -> str:
 
 
 def short_day(d, style="dmy") -> str:
-    """A day without its weekday, in the Dates choice: "30 Nov", "Nov 30" or "11-30" (iso)."""
+    """A day without its weekday, in the Dates choice: "30 Nov", "Nov 30" or "2026-11-30" (iso: the full date,
+    review R2-12)."""
     st = date_style(style)
     mon = _MON[d.month - 1]
     if st == "iso":
-        return f"{d.month:02d}-{d.day:02d}"
+        return f"{d.year:04d}-{d.month:02d}-{d.day:02d}"
     return f"{mon} {d.day:02d}" if st == "mdy" else f"{d.day:02d} {mon}"
 
 
@@ -149,7 +150,9 @@ def local_jd_near(d: date, hh: int, mm: int, tz_name: str, near: float | None = 
         b = jd_from_datetime(datetime.combine(d, dtime(hh, mm), tzinfo=zone(tz_name)).replace(fold=1))
     except Exception:
         return a
-    if near is None or abs(a - b) < 1e-9:
+    # only a truly doubled time (fold=1 is the LATER instant) has two readings; a time that does not exist (the
+    # spring-forward gap: fold=1 comes out EARLIER) keeps local_jd's answer (review R1-6)
+    if near is None or b <= a + 1e-9:
         return a
     return a if abs(a - near) <= abs(b - near) else b
 

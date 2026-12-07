@@ -1215,7 +1215,8 @@ class _Night:
         self.dew = None
         if self.weather and self.weather.get("dew_onset"):
             self.dew = float(self.weather["dew_onset"])
-            plan.notes.append(f"⚠ Dew expected from {self.hh(self.dew)}")
+            # a forecast, said plainly night-wide (review R2-13, house rule 6); the block it reaches carries the ⚠
+            plan.notes.append(f"Dew expected from {self.hh(self.dew)}")
 
         by_id = {t.id: t for t in self.targets}
         self._place_locked(by_id)
@@ -2171,23 +2172,40 @@ def _record_key(r: dict) -> tuple:
 
 def roll_forward(schedule: Schedule, today: date) -> Schedule:
     """Nights before `today` go into the history (one record per block with its status and minutes); the others
-    are kept as they are. Used by rereview and by a Build that starts later than the saved schedule (so marks on
-    past nights are kept, not discarded). Callers pass today = tonight at the latest: a night that has not happened
-    is never filed (Fable SCHED-1).
+    are kept as they are. Used by rereview. Callers pass today = tonight at the latest: a night that has not
+    happened is never filed (Fable SCHED-1).
     A night already in the history (it was built again from a typed past first night) is never filed twice (Fable
     SCHED-2): its newer plan replaces the older never-marked records, and a mark (Done / Partial / Clouded out) is
     never lost: an older marked record stays, and a never-marked block in its slot is not filed again."""
+    return file_nights(schedule, lambda iso: _night_before(iso, today))
+
+
+def file_nights(schedule: Schedule, filed, marked_only=None) -> Schedule:
+    """The one way nights leave the schedule for the history. filed(iso) True: the night goes to the history
+    (every block). marked_only(iso) True: the night leaves the schedule and only its marked blocks are filed (a
+    night still to come or running that a Build leaves out: a mark is a record, never dropped; Fable review R1-4).
+    Everything else stays in the schedule. A night filed again replaces its older never-marked records; marks are
+    never lost (see roll_forward)."""
     history = list(schedule.history)
-    rolled = [n for n in schedule.nights_obj() if _night_before(n.date, today)]
-    keep = [n.to_dict() for n in schedule.nights_obj() if n.date and not _night_before(n.date, today)
-            and _iso_ok(n.date)]
-    again = {n.date for n in rolled} & {r.get("date") for r in history if isinstance(r, dict)}
+    keep, rolled = [], []
+    for n in schedule.nights_obj():
+        if not n.date or not _iso_ok(n.date):
+            continue
+        if filed(n.date):
+            rolled.append((n, False))
+        elif marked_only is not None and marked_only(n.date):
+            rolled.append((n, True))
+        else:
+            keep.append(n.to_dict())
+    again = {n.date for n, _m in rolled} & {r.get("date") for r in history if isinstance(r, dict)}
     if again:
         history = [r for r in history if not (isinstance(r, dict) and r.get("date") in again
                                               and (r.get("status") or "planned") == "planned")]
     marked = {_record_key(r) for r in history if isinstance(r, dict) and r.get("date") in again}
-    for n in rolled:
+    for n, only_marked in rolled:
         for b in n.blocks_obj():
+            if only_marked and (b.status or "planned") == "planned":
+                continue
             rec = history_record(n.date, b)
             k = _record_key(rec)
             if k in marked:
@@ -2196,6 +2214,21 @@ def roll_forward(schedule: Schedule, today: date) -> Schedule:
                 history = [r for r in history if not (isinstance(r, dict) and _record_key(r) == k)]
             history.append(rec)
     return Schedule(nights=keep, history=history, built=schedule.built)
+
+
+def prepare_build(schedule: Schedule, start: date, n_nights: int, tonight: date) -> Schedule:
+    """What a Build of n_nights from `start` keeps of the saved schedule (Fable SCHED-1/2, review R1-2/R1-4/R2-2):
+    every night before tonight that the new span does not cover goes to the history, marks included (whatever the
+    first night typed); a night from tonight on outside the span leaves the schedule, its marked blocks filed (they
+    happened); the nights inside the span stay, so their marked / locked / set blocks are kept by the rebuild."""
+    first = start.isoformat()
+    last = (start + timedelta(days=max(1, int(n_nights or 1)) - 1)).isoformat()
+    t = tonight.isoformat()
+
+    def inside(iso):
+        return first <= iso <= last
+    return file_nights(schedule, lambda iso: iso < t and not inside(iso),
+                       marked_only=lambda iso: iso >= t and not inside(iso))
 
 
 def _iso_ok(iso: str) -> bool:
@@ -2214,14 +2247,16 @@ def _night_before(iso: str, today: date) -> bool:
 
 
 def left_out_kept(schedule: Schedule, start: date, n_nights: int, tonight: date) -> list[tuple[str, Block]]:
-    """(night, block) for every locked / set-by-you / marked block on a night from tonight on that a Build of
-    n_nights from `start` would leave out of the schedule (Fable SCHED-3): the app asks before dropping them."""
+    """(night, block) for every still-planned block you locked or set on a night from tonight on that a Build of
+    n_nights from `start` would leave out of the schedule (Fable SCHED-3): the app asks before dropping them. A
+    MARKED block is not asked about: it is a record, filed in the history whatever the answer (review R1-4)."""
     first, last = start.isoformat(), (start + timedelta(days=max(1, int(n_nights or 1)) - 1)).isoformat()
     out = []
     for n in schedule.nights_obj():
         if not n.date or n.date < tonight.isoformat() or first <= n.date <= last:
             continue
-        out += [(n.date, b) for b in _kept_blocks(n)]
+        out += [(n.date, b) for b in n.blocks_obj() if (b.locked or b.set_by_user)
+                and (b.status or "planned") == "planned"]
     return out
 
 

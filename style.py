@@ -259,10 +259,11 @@ class HoverTip:
 
     DELAY_MS = 450
 
-    def __init__(self, widget, text):
+    def __init__(self, widget, text, log=None):
         self.widget, self.text = widget, text
         self.tip = None
         self.job = None
+        self.log = log
         widget.bind("<Enter>", self._enter, add="+")
         widget.bind("<Leave>", self._leave, add="+")
         widget.bind("<ButtonPress>", self._leave, add="+")
@@ -270,7 +271,12 @@ class HoverTip:
     def words(self) -> str:
         try:
             return str((self.text() if callable(self.text) else self.text) or "")
-        except Exception:
+        except Exception as exc:
+            if self.log is not None:
+                try:
+                    self.log(f"hover note failed: {exc!r}")
+                except Exception:
+                    pass
             return ""
 
     def _enter(self, _e=None):
@@ -324,23 +330,33 @@ class Gates:
 
     REFRESH_MS = 300
 
-    def __init__(self, root):
+    def __init__(self, root, log=None):
         self.root = root
         self.items: list[tuple] = []          # (widget, why, tip)
         self._job = None
+        self.log = log                        # where a fault in a why-function is written (once per function)
+        self._said: set = set()
 
     def add(self, widget, why, tip=None):
         ht = HoverTip(widget, lambda w=widget, f=why, t=tip: self.reason_of(f) or
-                      ((t() if callable(t) else t) or ""))
+                      ((t() if callable(t) else t) or ""), log=self.log)
         self.items.append((widget, why, ht))
         self._judge(widget, why)
         return widget
 
-    @staticmethod
-    def reason_of(why) -> str:
+    def reason_of(self, why) -> str:
+        """why()'s words. A fault in it (Fable review R1-14/R2-7: house rule 11) is written to the log once per
+        function, never hidden; the button then stays as it is usable (a fault must not lock the user out)."""
         try:
             return str(why() or "")
-        except Exception:
+        except Exception as exc:
+            key = getattr(why, "__qualname__", repr(why))
+            if key not in self._said and self.log is not None:
+                self._said.add(key)
+                try:
+                    self.log(f"gray-button reason {key} failed: {exc!r}")
+                except Exception:
+                    pass
             return ""
 
     def reason(self, widget) -> str:

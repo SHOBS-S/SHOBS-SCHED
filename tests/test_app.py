@@ -354,9 +354,9 @@ class TestAppWithFakes(Base):
             self.assertFalse(app.status_var.get().startswith("✖"), app.status_var.get())
         sch = app.pages[2]
         self.assertTrue(sch.placeholder.winfo_ismapped())
-        self.assertTrue(sch.msg_var.get().startswith("✖ Enter your site"))
+        self.assertTrue(sch.msg_var.get().startswith("Enter your site"))
         sch.build()
-        self.assertTrue(sch.ind.var.get().startswith("✖ Enter your site"))
+        self.assertTrue(sch.ind.var.get().startswith("Enter your site"))
         self.assertIn("No schedule yet", app.pages[3].card_text())
 
     # ---- round-2 review regressions ----

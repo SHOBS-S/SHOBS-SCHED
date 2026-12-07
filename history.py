@@ -91,7 +91,11 @@ def _row(rec: dict) -> Row:
 def collect(schedule: Schedule, tonight_iso: str) -> list[Row]:
     """Every row the page shows (unsorted), with Replaced worked out."""
     import planner                                     # (planner pulls numpy: only when the page is shown)
-    recs = [r for r in (schedule.history or []) if isinstance(r, dict) and not r.get("scheduled")]
+    # Fable review R1-3: a night still in the schedule (built again from a typed past first night) is shown from
+    # the schedule's newer plan; its older never-marked history records are not shown twice
+    in_schedule = {n.get("date") for n in (schedule.nights or []) if isinstance(n, dict)}
+    recs = [r for r in (schedule.history or []) if isinstance(r, dict) and not r.get("scheduled")
+            and not (r.get("date") in in_schedule and (r.get("status") or "planned") == "planned")]
     for n in schedule.nights_obj():
         for b in n.blocks_obj():
             if n.date < tonight_iso or (b.status or "planned") != "planned":

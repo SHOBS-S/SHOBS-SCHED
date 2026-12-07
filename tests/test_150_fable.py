@@ -139,7 +139,7 @@ class DateStyle(unittest.TestCase):
 
     def test_short_day(self):
         d = date(2026, 11, 30)
-        self.assertEqual([sky.short_day(d, st) for st in ("dmy", "mdy", "iso")], ["30 Nov", "Nov 30", "11-30"])
+        self.assertEqual([sky.short_day(d, st) for st in ("dmy", "mdy", "iso")], ["30 Nov", "Nov 30", "2026-11-30"])
 
     def test_everywhere(self):
         import history as H
@@ -162,6 +162,10 @@ class DoubledHour(unittest.TestCase):
         # any other night: no doubled hour
         o = date(2026, 11, 2)
         self.assertEqual(sky.local_jd_near(o, 1, 30, TZ, near=0.0), sky.local_jd(o, 1, 30, TZ))
+
+    def test_spring_forward_gap_unchanged(self):
+        d = date(2026, 3, 8)                              # 02:30 does not exist: as local_jd, never an hour early
+        self.assertEqual(sky.local_jd_near(d, 2, 30, TZ, near=sky.local_jd(d, 1, 50, TZ)), sky.local_jd(d, 2, 30, TZ))
 
     def test_held_value_kept_to_the_second(self):
         import sched_app as sa
@@ -237,7 +241,12 @@ class ShobsPSettings(unittest.TestCase):
     def test_renamed_key_said(self):
         self.write({"site_latitude": 35.3, "site_lon": -81.9, "site_tz": TZ})
         settings.read_shobs_p()
-        self.assertIn("no site latitude", settings.shobs_p_note)
+        self.assertEqual(settings.shobs_p_missing, ["site_lat"])     # Setup says it when its own box is empty
+
+    def test_byte_order_mark(self):
+        with open(self.path, "w", encoding="utf-8-sig") as fh:
+            json.dump({"site_lat": 35.3}, fh)
+        self.assertEqual(settings.read_shobs_p()["site_lat"], 35.3)
 
     def test_contract_keys(self):
         """The SHOBS-P keys SCHED reads (SHOBS-P 2.4.0 writes all of them; the dead "linear_limit" is gone)."""
