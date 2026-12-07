@@ -1480,9 +1480,17 @@ class TestPlanetHosts(Base):
     def test_planet_moved_out_of_transits_becomes_the_star(self):
         """Review fix: "HD 219134 b" moved to Campaigns is named for its star (planet letter dropped)."""
         self.golden_home()
-        self.open()
+        app = self.open()
         t = Target(name="HD 219134 b", kind="transit", mode="T", ra=348.34, dec=57.17, vmag=5.57,
                    planet={"name": "HD 219134 b", "period": 3.09, "t0": 2457126.7, "t14": 0.04})
+        # Fable SCHEDb (seen in passing): with the golden list's own HD 219134 there, the rename is refused
+        dlg, saved = self.dialog(t)
+        dlg.vars["mode"].set(dict((v, k) for k, v in self.sa.MODE_CHOICES)["V"])
+        self.pump()
+        self.assertFalse(dlg.save())
+        self.assertIn("would become a second HD 219134", dlg.msg_var.get())
+        dlg.win.destroy()
+        app.targets = [x for x in app.targets if x.name != "HD 219134"]
         dlg, saved = self.dialog(t)
         dlg.vars["mode"].set(dict((v, k) for k, v in self.sa.MODE_CHOICES)["V"])
         self.pump()

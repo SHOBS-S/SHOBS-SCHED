@@ -109,7 +109,7 @@ CREDITS = [
         ("A Sun-like star's colors", "Carrying a target's V into another band for the S/N (red or blue channel, "
          "B, R, I, Sloan) when the profile has a zero point there.",
          "Willmer, C. N. A. 2018, ApJS 236, 47 (the Sun's absolute magnitudes).", ""),
-        ("Precession", "J2000 positions to the equator of date for meridian times and the ASIAIR list.",
+        ("Precession", "J2000 positions to the equator of date for meridian times.",
          "Lieske, J. H. et al. 1977, A&A 58, 1 (IAU 1976 precession).", ""),
         ("Transit timing uncertainty", "The predicted mid-transit uncertainty from the ephemeris errors, and the "
          "choice of the most precise published ephemeris.", "As SHOBS-P (propagated period and epoch errors).", ""),

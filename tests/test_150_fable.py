@@ -445,6 +445,20 @@ class Window(Base):
         self.assertEqual(w2.folder_var.get(), "D:/typed")
         w2.close()
 
+    def test_edit_refuses_a_second_target_of_one_name(self):
+        """SCHEDb seen in passing: Edit checks for a second target of the same name, as Add does."""
+        self.golden_home()
+        app = self.open()
+        app.show_page(1)
+        a, b = [t for t in app.targets if not t.suggested][:2]
+        dlg = self.sa.EditTargetDialog(app, a, modal=False)
+        app.update()
+        dlg.vars["name"].set(b.name.upper())
+        t, err = dlg.build()
+        self.assertIsNone(t)
+        self.assertIn("is already in the list", err)
+        dlg.win.destroy()
+
     def test_forecast_note_plain(self):
         """SCHED-5: a fresh saved forecast's age is a plain note after the ✔, never "Forecast: forecast"."""
         self.golden_home()

@@ -2794,7 +2794,7 @@ class TargetsPage:
         event; campaigns next. "…" while the planned nights are still being searched."""
         site = self.app.site
         if not site.complete():
-            wait = "set the site first"
+            wait = "set up your site first"                # one wording with targets.py (Fable SCHEDb)
         else:
             wait = "…"
         ev = self.events.get(t.id)
@@ -4952,6 +4952,10 @@ class EditTargetDialog:
         try:
             if not v["name"]:
                 raise ValueError("The name is empty.")
+            # Fable SCHEDb (seen in passing): Edit checks for a second target of the same name, as Add does
+            if any(x.id != self.t.id and x.name.strip().lower() == v["name"].strip().lower() and not x.suggested
+                   for x in self.app.targets):
+                raise ValueError(f"{v['name']} is already in the list: choose another name.")
             t.name = v["name"]
             # the group and the SHOBS-P mode move together: Transits (T) ⟺ the Transit group
             new_mode = dict(MODE_CHOICES).get(v["mode"], t.mode)
@@ -4978,6 +4982,10 @@ class EditTargetDialog:
                     if re.search(r"[\s-][b-z]$", t.name) and v["name"] == self.loaded.get("name", v["name"]):
                         # "HD 219134 b" moved out of Transits is the star: drop the planet letter (unless renamed)
                         t.name = host or re.sub(r"[\s-]+[b-z]$", "", t.name)
+                        if any(x.id != self.t.id and x.name.strip().lower() == t.name.strip().lower()
+                               and not x.suggested for x in self.app.targets):
+                            raise ValueError(f"{t.name} is already in the list: moved out of Transits this target "
+                                             f"would become a second {t.name}. Edit or remove that one instead.")
                 if new_kind == "transit":
                     t.elements = None
                     t.planet = None                  # filled from the ephemeris rows below
