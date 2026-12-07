@@ -2630,7 +2630,7 @@ class TargetsPage:
         e.bind("<Return>", lambda _e: self.add())
         app.gates.add(style.green_button(top, "Add", self.add),
                       lambda: "" if self.add_var.get().strip() else
-                      "Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.").pack(side=tk.LEFT)
+                      "Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star (its name, Gaia DR3 number or RA and Dec).").pack(side=tk.LEFT)
         self.add_ind = JobIndicator(top)
         self.add_ind.pack(side=tk.LEFT, padx=px(app, 10))
         ttk.Label(top, text="a planet (WASP-12 b), a variable (DY Peg) or any star", style="Hint.TLabel").pack(
@@ -3255,7 +3255,7 @@ class TargetsPage:
         name = (name if name is not None else self.add_var.get()).strip()
         if not name:
             # Enter in the empty box (Add itself is gray): a plain line, no ✖ (review R2-6)
-            self.add_ind.finish("Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.")
+            self.add_ind.finish("Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star (its name, Gaia DR3 number or RA and Dec).")
             return
         tg = mod("targets")
         if tg is None:
@@ -3283,8 +3283,8 @@ class TargetsPage:
                 # 1.5.0 (run-through): a star SIMBAD does not list, from its Gaia number, its name's position or a
                 # typed RA and Dec: named by its catalog name (a typed position by its J-name)
                 name = getattr(exc, "name", "") or label
-                self.star_lookup(name, pos, f"{label} is not in SIMBAD; its position is from "
-                                 f"{pos['note'].replace('position ', '', 1) if pos['note'] else 'the catalog'}.")
+                self.star_lookup(name, pos, str(getattr(exc, "lead", "") or "") or
+                                 f"{label}'s position is not from SIMBAD.")
                 return
             if "exoplanet" in str(getattr(exc, "source", "")).lower():
                 # a planet that does not transit (or has no transit ephemeris): never an empty transit target —

@@ -86,7 +86,7 @@ have to press a button to find out that it will not work. For example:
 
 | Gray button | When | The note says |
 |---|---|---|
-| **Add** (Targets) | Nothing typed. | *Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.* |
+| **Add** (Targets) | Nothing typed. | *Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star (its name, Gaia DR3 number or RA and Dec).* |
 | **Find suggested transits…**, **Find suggested variables…** (Targets) | The site is not entered. | *Enter your site on the Setup page first (latitude, longitude, time zone).* |
 | **Check comps** (Edit dialog) | The target has no position. | *The target has no position yet (RA and Dec under Target).* |
 | **Look up and add** (Edit dialog, no-transit windows) | The planet box is empty. | *Type the planet's name (e.g. HD 219134 c), or just its letter (c).* |
@@ -157,7 +157,10 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 |---|---|---|
 | *✔ Added … (NEA, most precise).* | A transiting planet was added with its most precise published ephemeris from the NASA Exoplanet Archive. | Nothing to do. |
 | *✖ No planet, variable star, SIMBAD object or Gaia star is called …. Check the spelling; a star SIMBAD does not list can be added by its Gaia DR3 number (…), a name with its position (…) or its RA and Dec (…).* | Every service answered, and none knows the name. | Check the spelling; for a star SIMBAD does not list, type its Gaia DR3 number, a name with its position, or its RA and Dec (chapter 5). |
-| *✖ SIMBAD does not know …, and Gaia at VizieR did not answer (…). Try again later, or type the star's RA and Dec.* | A Gaia number SIMBAD does not know, and Gaia's table could not be reached. | Try again later, or type the RA and Dec. |
+| *✖ Gaia at VizieR did not answer (…) and there is no saved copy for Gaia DR3 …. Try again later.* | A Gaia number SIMBAD does not know, and Gaia's table could not be reached (or only VizieR's mirrors answered, with no rows: *only VizieR's mirrors answered, and their copy had no rows; the CDS did not answer*). | Try again later, or type the star's RA and Dec. |
+| *✖ Gaia DR3 has no source …. Check the number.* | Gaia answered: there is no star with that number. | Check the number (DR2 and DR3 numbers differ). |
+| *✖ … reads as a position, but not one SHOBS-SCHED can use. Type the RA in hours and the Dec in degrees (02 48 12.2 +50 52 55), or both in decimal degrees with the RA's point (42.0508 +50.8819); RA under 24 h, Dec from -90 to +90, minutes and seconds under 60.* | Only numbers were typed, but not a position SCHED can read. | Type it in one of the forms given. |
+| *✔ Added … (Gaia DR3).*, *✔ Added … (APASS name).*, *✔ Added J… (typed position).* | A star SIMBAD does not list was added from its Gaia number, its name's position or the RA and Dec you typed (new in 1.5.0). A plain note follows when SIMBAD, the Archive or VSX did not answer, or a saved Gaia copy was used. | Nothing to do. |
 | *✖ … did not answer (…) and there is no saved copy for …. Try again later.* | A service is down, or you are offline, and the name was never looked up before. | Try again later. |
 | *✖ SIMBAD did not answer (…; its mirror: …) and there is no saved copy for …. Try again later.* | SIMBAD is in trouble, not your name: SIMBAD at CDS did not answer, and neither did its mirror at IDIA (Cape Town). The first reason reads *SIMBAD reported a problem on its side* when SIMBAD answered with an error of its own. For a planet host star you do not see this: its position then comes from the NASA Exoplanet Archive instead. | Try again later. The name is not wrong. |
 | *✔ Added … (…). … did not answer (…); using the copy from … ago.* | A saved answer was used (a plain note after the ✔). | Fine for planning; it refreshes when the service answers. |

@@ -82,7 +82,9 @@ def make_fakes():
             e = NeedsMode("J024812.2+505255" if typed else name, 42.050793, 50.881873, 13.44,
                           "J024812.2+505255" if typed else name)
             e.via, e.source = ("typed", "typed position") if typed else ("Gaia", "Gaia DR3")
-            e.note = "position as typed" if typed else "position from Gaia DR3 (VizieR)"
+            e.note = ""
+            e.lead = ("Using the position you typed (J024812.2+505255)." if typed else
+                      f"{name} is not in SIMBAD; its position is from Gaia DR3 (VizieR).")
             raise e
         if name == "Kepler-9":
             raise PlanetChoice("Kepler-9", ["Kepler-9 b", "Kepler-9 c"])
@@ -1272,16 +1274,30 @@ class TestAppWithFakes(Base):
         app = self.open()
         page = app.pages[1]
         app.show_page(1)
-        app.auto_answers = ["Campaign, reduced in Variables (V)"]
-        page.add("Gaia DR3 440531844915790208")
-        self.pump()
-        t = next(t for t in app.targets if t.name == "Gaia DR3 440531844915790208")
-        self.assertEqual((t.kind, t.mode, t.source, t.vmag), ("campaign", "V", "Gaia DR3", 13.44))
-        self.assertAlmostEqual(t.ra, 42.050793)
-        self.assertIn("Gaia DR3", t.lookup_note)
-        app.auto_answers = ["Variable star (V)"]
-        page.add("02 48 12.2 +50 52 55")
-        self.pump()
+        asked = []
+        real_ask = self.sa.ask_choice
+
+        def ask(app_, title, message, choices, ok_text="OK"):
+            asked.append(message)
+            return real_ask(app_, title, message, choices, ok_text)
+        self.sa.ask_choice = ask
+        try:
+            app.auto_answers = ["Campaign, reduced in Variables (V)"]
+            page.add("Gaia DR3 440531844915790208")
+            self.pump()
+            t = next(t for t in app.targets if t.name == "Gaia DR3 440531844915790208")
+            self.assertEqual((t.kind, t.mode, t.source, t.vmag), ("campaign", "V", "Gaia DR3", 13.44))
+            self.assertAlmostEqual(t.ra, 42.050793)
+            self.assertEqual(t.lookup_note, "")
+            # the window opens with targets' own sentence (Fable M1: it was garbled "is from from …")
+            self.assertTrue(asked[-1].startswith("Gaia DR3 440531844915790208 is not in SIMBAD; its position is "
+                                                 "from Gaia DR3 (VizieR). What is "), asked[-1])
+            app.auto_answers = ["Variable star (V)"]
+            page.add("02 48 12.2 +50 52 55")
+            self.pump()
+            self.assertTrue(asked[-1].startswith("Using the position you typed (J024812.2+505255). "), asked[-1])
+        finally:
+            self.sa.ask_choice = real_ask
         t2 = next(t for t in app.targets if t.name == "J024812.2+505255")
         self.assertEqual((t2.kind, t2.source), ("variable", "typed position"))
 

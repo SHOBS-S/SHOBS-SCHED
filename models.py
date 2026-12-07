@@ -230,7 +230,8 @@ class Target:
     priority: str = "Normal"
     enabled: bool = True
     suggested: bool = False
-    source: str = ""                          # "NEA", "VSX", "VizieR VSX", "SIMBAD", "typed"
+    source: str = ""                          # "NEA", "VSX", "VizieR VSX", "SIMBAD", "typed" (typed values);
+    #                                           1.5.0: "Gaia DR3", "Gaia DR2", "<catalog> name", "J-name", "typed position"
     planet: dict | None = None                # Planet fields (kind == "transit")
     elements: dict | None = None              # VarElements fields (kind == "variable")
     rules: list = field(default_factory=list) # Rule dicts (campaigns; any kind may carry rules)

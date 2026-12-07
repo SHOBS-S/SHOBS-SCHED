@@ -77,7 +77,7 @@ SIMBAD_SCRIPT = "https://simbad.cds.unistra.fr/simbad/sim-script?"
 SIMBAD_MIRRORS = (SIMBAD_SCRIPT, "https://simbad.idia.ac.za/simbad/sim-script?")
 
 SOURCE_WORDS = {"NEA": "the NASA Exoplanet Archive", "VSX": "AAVSO VSX", "VizieR": "VizieR",
-                "SIMBAD": "SIMBAD", "NEA catalog": "the NASA Exoplanet Archive"}
+                "SIMBAD": "SIMBAD", "NEA catalog": "the NASA Exoplanet Archive", "Gaia": "Gaia at VizieR"}
 
 # pscomppars columns for one planet (the composite table also carries the first-error columns)
 NEA_COLUMNS = ("pl_name,hostname,pl_orbper,pl_orbpererr1,pl_tranmid,pl_tranmiderr1,pl_trandur,pl_trandep,"
@@ -106,15 +106,19 @@ class NeedsMode(Exception):
     """The name resolved (SIMBAD) but is not a known planet or VSX variable: the UI asks which mode."""
 
     def __init__(self, name: str, ra: float, dec: float, vmag: float | None, main_id: str, otype: str = "",
-                 source: str = "SIMBAD", via: str = "", note: str = ""):
+                 source: str = "SIMBAD", via: str = "", note: str = "", lead: str = ""):
         self.name, self.ra, self.dec, self.vmag, self.main_id, self.otype = name, ra, dec, vmag, main_id, otype
         # via = "NEA" when a star's position came from the Archive (resolve_star's fallback); note = what to tell
         # the user about where the position came from (resolve_star's note), or ""
-        self.source, self.via, self.note = source, via, note
-        where = ("the NASA Exoplanet Archive" if via == "NEA" else "the position you typed" if via == "typed"
-                 else "its name's position" if via == "name" else source)
-        self.message = (f"{name} was found in {where} ({main_id}{', ' + otype if otype else ''}) but is not a "
-                        "known transiting planet or VSX variable. Choose the mode to observe it in.")
+        # lead (1.5.0: a star from Gaia, its name's position or a typed position) = the sentence the "what kind of
+        # target?" window opens with, from targets.catalog_star
+        self.source, self.via, self.note, self.lead = source, via, note, lead
+        if lead:
+            self.message = f"{lead} Choose the mode to observe it in."
+        else:
+            where = "the NASA Exoplanet Archive" if via == "NEA" else source
+            self.message = (f"{name} was found in {where} ({main_id}{', ' + otype if otype else ''}) but is not a "
+                            "known transiting planet or VSX variable. Choose the mode to observe it in.")
         super().__init__(self.message)
 
 
@@ -1190,99 +1194,180 @@ def _nea_star(name: str) -> dict | None:
 # 1.5.0 (run-through, 7 Dec 2026): a real star that SIMBAD does not list (a new discovery, a faint field star) could
 # not be added at all ("Gaia DR3 440531844915790208" = John's S033: Gaia has it, SIMBAD and VSX do not). Three more
 # ways to give a star: a typed position, a catalog name with its position in it (APASS J024812.2+505255, 2MASS
-# J02481220+5052548, ZTF J…, ASASSN-V J…), or a Gaia DR3 / DR2 source number (looked up in VizieR I/355 or I/345).
-# V comes from APASS DR9 at that place (within CATALOG_V_ARCSEC), else none.
+# J02481220+5052548, ZTF J…, ASASSN-V J…), or a Gaia DR3 / EDR3 / DR2 source number (VizieR I/355 or I/345, J2000
+# columns). V comes from APASS DR9 at that place (within CATALOG_V_ARCSEC), else none.
 GAIA_TABLES = {"DR3": "I/355/gaiadr3", "DR2": "I/345/gaia2"}
+GAIA_MAX_AGE_DAYS = 365.0                     # a Gaia position does not change: the saved copy is good for a year
 CATALOG_V_ARCSEC = 3.0
-_GAIA_ID = re.compile(r"^gaia\s*(dr[23])\s*:?\s*(\d{6,20})$", re.I)
+CATALOG_V_TIMEOUT_S = 8.0                     # the V is only a help: it never holds an add up for long (Fable m7)
+CATALOG_VIAS = ("typed", "name", "Gaia")
+VIZIER_HOME = "vizier.cds.unistra.fr"         # the CDS itself: its empty answer is final; a mirror's is not (Fable M3)
+_GAIA_ID = re.compile(r"^gaia\s*(e?dr[23])?\s*:?\s*(\d{6,20})$", re.I)
 # seconds may carry their decimals with or without the point (2MASS J02481220+5052548 = 02 48 12.20 +50 52 54.8)
 _JNAME = re.compile(r"^(?:([a-z0-9][a-z0-9-]*?)\s*)?j\s*(\d{2})(\d{2})(\d{2}\.?\d*)\s*([+-])\s*(\d{2})(\d{2})"
                     r"(\d{2}\.?\d*)$", re.I)
+_NUM_UNIT = re.compile(r"\s*([+-]?\d+(?:\.\d*)?|[+-]?\.\d+)\s*([hmsd°'\"]?)\s*(?:[,:]\s*)?", re.I)
+
+
+class GaiaNotFound(NotFound):
+    """A Gaia number Gaia does not have (its own line, not the general "check the spelling" one: Fable n6)."""
+
+
+def _plain_marks(text: str) -> str:
+    """Unicode minus and dashes → "-", primes → ' and " (what a paper or a web page gives on copy: Fable m1)."""
+    return (str(text or "").replace("−", "-").replace("–", "-").replace("—", "-")
+            .replace("′", "'").replace("″", '"').replace(" ", " ").strip())
+
+
+def _num_units(text: str) -> list[tuple[str, str]] | None:
+    """[(number, unit mark lower-cased)] when the whole text is numbers with optional h m s d ° ' " marks (spaces,
+    commas or colons between); None when it holds anything else (a name)."""
+    s = _plain_marks(text)
+    out, i = [], 0
+    while i < len(s):
+        m = _NUM_UNIT.match(s, i)
+        if not m or m.end() == i:
+            return None
+        out.append((m.group(1), m.group(2).lower().replace("°", "d").replace("'", "m").replace('"', "s")))
+        i = m.end()
+    return out or None
+
+
+def position_shaped(text: str) -> bool:
+    """True when the text is only numbers (with unit marks), 2 to 6 of them: meant as a position, never a name."""
+    t = _num_units(text)
+    return bool(t) and 2 <= len(t) <= 6
 
 
 def parse_typed_position(text: str) -> tuple[float, float] | None:
-    """(RA, Dec) in degrees from a typed position: "02 48 12.2 +50 52 55", "02:48:12.2 +50:52:55" (RA in hours) or
-    "42.0508 +50.8819" (decimal degrees). The Dec must carry its sign or be the second of two numbers. None when the
-    text is not a position (a name)."""
-    raw = str(text or "").strip()
-    if not raw or re.search(r"[a-ce-gi-ln-rt-z]", raw, re.I):
-        return None                           # letters other than the h m s d unit marks: a name
-    s = re.sub(r"(?<=\d)\s*[hmsd°'\"]|[,:]", " ", raw)
-    tok = s.split()
-    if len(tok) == 6 and all(re.fullmatch(r"[+-]?\d+(?:\.\d*)?", x) for x in tok) \
-            and not any(x[0] in "+-" for x in tok[:3] + tok[4:]):
-        if float(tok[0]) >= 24 or float(tok[1]) >= 60 or float(tok[2]) >= 60 \
-                or float(tok[4]) >= 60 or float(tok[5]) >= 60:
+    """(RA, Dec) in J2000 degrees from a typed position, None when the text is not a usable one.
+    Six numbers: RA h m s (hours; marks h m s or none) and Dec d m s (marks d/° m/' s/" or none; its sign in front).
+    Two numbers: RA and Dec in decimal degrees (the RA with a point or a d/° mark; an RA marked h is in hours).
+    A mark in the wrong place (RA in degrees with d, Dec with h) is refused, never guessed (Fable M4)."""
+    t = _num_units(text)
+    if not t:
+        return None
+    nums = [x[0] for x in t]
+    marks = [x[1] for x in t]
+    if len(t) == 6:
+        ra_m, dec_m = marks[:3], marks[3:]
+        if any(m not in ("", want) for m, want in zip(ra_m, ("h", "m", "s"))) or \
+                any(m not in ("", want) for m, want in zip(dec_m, ("d", "m", "s"))):
             return None
-        ra = parse_angle(":".join(tok[:3]), hours=True)
-        dec = parse_angle(":".join(tok[3:]))
-    elif len(tok) == 2 and all(re.fullmatch(r"[+-]?\d+\.\d+|[+-]?\d+", x) for x in tok) and "." in tok[0] \
-            and tok[0][0] not in "+-":
-        ra, dec = _f(tok[0]), _f(tok[1])      # decimal degrees ("12 34" alone is too easily a typo: RA needs a point)
+        if any(n[0] in "+-" for n in nums[:3] + nums[4:]):
+            return None
+        v = [float(n) for n in nums]
+        if v[0] >= 24 or v[1] >= 60 or v[2] >= 60 or abs(v[3]) > 90 or v[4] >= 60 or v[5] >= 60:
+            return None
+        ra = (v[0] + v[1] / 60.0 + v[2] / 3600.0) * 15.0
+        dec = abs(v[3]) + v[4] / 60.0 + v[5] / 3600.0
+        dec = -dec if nums[3].startswith("-") else dec
+        if dec > 90.0 or dec < -90.0:
+            return None
+    elif len(t) == 2:
+        (ra_s, ra_mark), (dec_s, dec_mark) = t
+        if ra_s[0] in "+-" or ra_mark not in ("", "d", "h") or dec_mark not in ("", "d"):
+            return None
+        if ra_mark == "" and "." not in ra_s:
+            return None                       # "12 34" alone is too easily a typo: a decimal RA needs its point
+        ra, dec = float(ra_s) * (15.0 if ra_mark == "h" else 1.0), float(dec_s)
     else:
         return None
-    if ra is None or dec is None or not (0.0 <= ra < 360.0) or not (-90.0 <= dec <= 90.0):
+    if not (0.0 <= ra < 360.0) or not (-90.0 <= dec <= 90.0):
         return None
     return ra, dec
 
 
 def _jname_position(name: str) -> tuple[str, float, float] | None:
-    """(catalog, RA, Dec) from a name with its position in it ("APASS J024812.2+505255"); None otherwise."""
-    m = _JNAME.match(re.sub(r"\s+", " ", str(name or "")).strip())
+    """(catalog, RA, Dec) from a name with its position in it ("APASS J024812.2+505255"); None otherwise. J-names
+    are truncated, so half the last digit is added to centre the position (Fable n2)."""
+    m = _JNAME.match(re.sub(r"\s+", " ", _plain_marks(name)))
     if not m:
         return None
     cat = (m.group(1) or "").upper()
 
     def sec(x):
-        return x if "." in x or len(x) <= 2 else x[:2] + "." + x[2:]
-    ra = parse_angle(f"{m.group(2)}:{m.group(3)}:{sec(m.group(4))}", hours=True)
-    dec = parse_angle(f"{m.group(5)}{m.group(6)}:{m.group(7)}:{sec(m.group(8))}")
-    if ra is None or dec is None or not (0.0 <= ra < 360.0) or not (-90.0 <= dec <= 90.0):
+        x = x if "." in x or len(x) <= 2 else x[:2] + "." + x[2:]
+        dec_places = len(x.split(".")[1]) if "." in x else 0
+        return float(x), 0.5 * 10.0 ** -dec_places
+    hh, mm = int(m.group(2)), int(m.group(3))
+    (ss, ss_half), (dd, dm) = sec(m.group(4)), (int(m.group(6)), int(m.group(7)))
+    ds, ds_half = sec(m.group(8))
+    if hh >= 24 or mm >= 60 or ss >= 60 or dd > 90 or dm >= 60 or ds >= 60:    # Fable m4
+        return None
+    ra = (hh + mm / 60.0 + (ss + ss_half) / 3600.0) * 15.0
+    dec = dd + dm / 60.0 + (ds + ds_half) / 3600.0
+    dec = -dec if m.group(5) == "-" else dec
+    if not (0.0 <= ra < 360.0) or not (-90.0 <= dec <= 90.0):
         return None
     return cat, ra, dec
 
 
-def _vizier_rows(table: str, adql: str, asu: dict, key: str) -> list[dict]:
-    """Rows of a VizieR table: TAP first, then ASU (CDS, then the CfA and IDIA mirrors; the first answer wins, an
-    empty answer included). FetchError only when none answered."""
+def _vizier_rows(table: str, adql: str, asu: dict, key: str, mirror_empty_final: bool = True) -> list[dict]:
+    """Rows of a VizieR table: TAP (at the CDS) first, then ASU (the CDS, then the CfA and IDIA mirrors).
+    mirror_empty_final=False: an empty answer counts only from the CDS; a mirror's empty answer goes on to the next
+    server, and FetchError when only mirrors answered, all empty (8 Dec 2026: the mirrors' Gaia DR2 copy answered
+    every query empty, Fable M3). FetchError when none answered."""
     try:
         return _tap_csv(VIZIER_TAP, adql, nea=False, expect=key)
     except FetchError as exc:
         settings.log(f"VizieR TAP did not answer ({exc.reason}); trying VizieR ASU for {table}")
     q = {"-source": table, "-oc.form": "d", "-out.max": "5"}
     q.update(asu)
-    last = None
+    last, mirror_empty = None, False
     for base in VIZIER_ASU:
         try:
-            return parse_asu_tsv(_get_text(base + urllib.parse.urlencode(q)), key=key, numeric=True, empty_ok=True)
+            rows = parse_asu_tsv(_get_text(base + urllib.parse.urlencode(q)), key=key, numeric=True, empty_ok=True)
         except FetchError as exc:
             last = exc
+            continue
+        if rows or mirror_empty_final or urllib.parse.urlsplit(base).hostname == VIZIER_HOME:
+            return rows
+        mirror_empty = True
+    if mirror_empty:
+        raise FetchError("only VizieR's mirrors answered, and their copy had no rows; the CDS did not answer")
     raise last if last else FetchError("no answer")
 
 
-def _gaia_position(release: str, source_id: str) -> tuple[float, float] | None:
-    """A Gaia source's J2000 position (its epoch-2016/2015.5 place; proper motion over a few decades is far below a
-    pixel for planning) from VizieR. None when Gaia has no such source. FetchError when VizieR does not answer."""
-    table = GAIA_TABLES[release.upper()]
-    rows = _vizier_rows(table, f'SELECT TOP 1 RA_ICRS, DE_ICRS FROM "{table}" WHERE Source = {int(source_id)}',
-                        {"Source": str(int(source_id)), "-out": "RA_ICRS,DE_ICRS"}, "RA_ICRS")
+def _fetch_gaia(release: str, source_id: int) -> dict | None:
+    table = GAIA_TABLES[release]
+    rows = _vizier_rows(table, f'SELECT TOP 1 RAJ2000, DEJ2000, RA_ICRS, DE_ICRS FROM "{table}" '
+                               f"WHERE Source = {source_id}",
+                        {"Source": str(source_id), "-out": "RAJ2000,DEJ2000,RA_ICRS,DE_ICRS"}, "RAJ2000",
+                        mirror_empty_final=False)
     for r in rows:
-        ra, dec = _f(r.get("RA_ICRS")), _f(r.get("DE_ICRS"))
+        # J2000 columns (Fable n1: the plain RA_ICRS / DE_ICRS are the epoch-2016 / 2015.5 place)
+        ra, dec = _f(r.get("RAJ2000")), _f(r.get("DEJ2000"))
+        if ra is None or dec is None:
+            ra, dec = _f(r.get("RA_ICRS")), _f(r.get("DE_ICRS"))
         if ra is not None and dec is not None:
-            return ra, dec
+            return {"ra": ra, "dec": dec}
     return None
+
+
+def _gaia_position(release: str, source_id: str, refresh: bool = False) -> tuple[tuple[float, float], str] | None:
+    """((RA, Dec) J2000 degrees, note) of a Gaia source from VizieR, saved for a year (Fable m6: a repeat add or an
+    add with VizieR down uses the saved copy). None when Gaia has no such source. LookupError_ when VizieR does
+    not answer and nothing is saved."""
+    sid = int(source_id)
+    data, note = cached_lookup("Gaia", f"gaia:{release.lower()}:{sid}", f"Gaia {release} {sid}", GAIA_MAX_AGE_DAYS,
+                               lambda: _fetch_gaia(release, sid), refresh)
+    if not data:
+        return None
+    return (float(data["ra"]), float(data["dec"])), note
 
 
 def _apass_v_at(ra: float, dec: float) -> float | None:
     """APASS DR9 V of the star at (ra, dec), within CATALOG_V_ARCSEC; None when APASS has none there or does not
-    answer (V is only a help for planning: a missing V never stops the add)."""
+    answer within CATALOG_V_TIMEOUT_S (V is only a help for planning: a missing V never stops the add)."""
     r = CATALOG_V_ARCSEC / 3600.0
     try:
-        rows = _vizier_rows("II/336/apass9",
-                            f'SELECT RAJ2000, DEJ2000, Vmag FROM {APASS_TABLE} WHERE 1=CONTAINS(POINT(\'ICRS\', '
-                            f"RAJ2000, DEJ2000), CIRCLE('ICRS', {ra:.6f}, {dec:.6f}, {r:.6f}))",
-                            {"-c": f"{ra:.6f} {dec:+.6f}", "-c.rs": f"{CATALOG_V_ARCSEC:.1f}",
-                             "-out": "RAJ2000,DEJ2000,Vmag"}, "RAJ2000")
+        with quick_timeouts(CATALOG_V_TIMEOUT_S):
+            rows = _vizier_rows("II/336/apass9",
+                                f'SELECT RAJ2000, DEJ2000, Vmag FROM {APASS_TABLE} WHERE 1=CONTAINS(POINT(\'ICRS\', '
+                                f"RAJ2000, DEJ2000), CIRCLE('ICRS', {ra:.6f}, {dec:.6f}, {r:.6f}))",
+                                {"-c": f"{ra:.6f} {dec:+.6f}", "-c.rs": f"{CATALOG_V_ARCSEC:.1f}",
+                                 "-out": "RAJ2000,DEJ2000,Vmag"}, "RAJ2000")
     except FetchError as exc:
         settings.log(f"APASS did not answer for the V at {ra:.5f} {dec:+.5f} ({exc.reason})")
         return None
@@ -1291,42 +1376,54 @@ def _apass_v_at(ra: float, dec: float) -> float | None:
         v, a, d = _f(row.get("Vmag")), _f(row.get("RAJ2000")), _f(row.get("DEJ2000"))
         if v is None or a is None or d is None or not (5.5 <= v < 25.0):
             continue
-        sep = math.hypot((a - ra) * math.cos(math.radians(dec)), d - dec) * 3600.0
+        da = (a - ra + 180.0) % 360.0 - 180.0            # across RA 0/360 too (Fable n4)
+        sep = math.hypot(da * math.cos(math.radians(dec)), d - dec) * 3600.0
         if sep <= CATALOG_V_ARCSEC and (best is None or sep < best[0]):
             best = (sep, v)
     return round(best[1], 2) if best else None
 
 
-def catalog_star(name: str) -> dict | None:
+def catalog_star(name: str, simbad: str = "unknown") -> dict | None:
     """A star SIMBAD may not list, from what was typed: a position, a name with its position in it, or a Gaia DR3 /
-    DR2 source number. Shaped like resolve_simbad's answer (+ "source" for the target's Source column and "label" for
-    its name). None when the text is none of these, or Gaia has no such source. FetchError when Gaia's table at
-    VizieR does not answer."""
-    clean = _clean(name)
+    EDR3 / DR2 source number. Shaped like resolve_simbad's answer, plus "label" (the target's name), "source" (its
+    Source column), "lead" (the sentence the "what kind of target?" window opens with) and "note" (said after the ✔,
+    only when there is something to know). simbad = "unknown" (SIMBAD answered that it does not know the name),
+    "down" (it did not answer) or "not asked" (a typed position). None when the text is none of these.
+    GaiaNotFound when Gaia has no such source; LookupError_ when Gaia's table cannot be reached (nothing saved)."""
+    clean = _clean(_plain_marks(name))
     pos = parse_typed_position(clean)
     if pos:
         ra, dec = pos
         label = "J" + _jstamp(ra, dec)
         return {"main_id": label, "label": label, "ra": ra, "dec": dec, "vmag": _apass_v_at(ra, dec),
-                "otype": "typed position", "otype_short": "", "via": "typed", "source": "typed position",
-                "note": "position as typed"}
+                "otype": "", "otype_short": "", "via": "typed", "source": "typed position",
+                "lead": f"Using the position you typed ({label}).", "note": ""}
+    down = simbad == "down"
     j = _jname_position(clean)
     if j:
         cat, ra, dec = j
         return {"main_id": clean, "label": clean, "ra": ra, "dec": dec, "vmag": _apass_v_at(ra, dec),
-                "otype": "position from the name", "otype_short": "", "via": "name",
-                "source": f"{cat} name" if cat else "name", "note": "position read from the name"}
+                "otype": "", "otype_short": "", "via": "name", "source": f"{cat} name" if cat else "J-name",
+                "lead": (f"SIMBAD did not answer, so {clean}'s position is read from its name." if down else
+                         f"{clean} is not in SIMBAD; its position is read from its name."),
+                "note": "SIMBAD did not answer: its V and type were not checked there" if down else ""}
     m = _GAIA_ID.match(clean)
     if m:
-        release = m.group(1).upper()
-        got = _gaia_position(release, m.group(2))
+        release = "DR2" if (m.group(1) or "").upper() == "DR2" else "DR3"   # EDR3 numbers = DR3's; bare = DR3
+        sid = int(m.group(2))
+        got = _gaia_position(release, str(sid))
         if got is None:
-            return None
-        ra, dec = got
-        label = f"Gaia {release} {int(m.group(2))}"
+            raise GaiaNotFound(f"Gaia {release} has no source {sid}. Check the number.")
+        (ra, dec), saved = got
+        label = f"Gaia {release} {sid}"
+        where = f"Gaia {release} (VizieR)"
+        notes = [x for x in ("SIMBAD did not answer: its V and type were not checked there" if down else "", saved)
+                 if x]
         return {"main_id": label, "label": label, "ra": ra, "dec": dec, "vmag": _apass_v_at(ra, dec),
-                "otype": f"Gaia {release} source", "otype_short": "", "via": "Gaia",
-                "source": f"Gaia {release}", "note": f"position from Gaia {release} (VizieR)"}
+                "otype": "", "otype_short": "", "via": "Gaia", "source": f"Gaia {release}",
+                "lead": (f"SIMBAD did not answer, so {label}'s position is from {where}." if down else
+                         f"{label} is not in SIMBAD; its position is from {where}."),
+                "note": "; ".join(notes)}
     return None
 
 
@@ -1362,15 +1459,10 @@ def resolve_star(name: str) -> dict:
         why = "SIMBAD did not answer" if not isinstance(first, NotFound) else "SIMBAD does not know the name"
         s["note"] = f"position from the NASA Exoplanet Archive ({why})"
         return s
-    # 1.5.0 (run-through): a position, a name with its position in it, or a Gaia source number (S033)
-    try:
-        c = catalog_star(name)
-    except FetchError as exc:
-        c = None
-        settings.log(f"Gaia at VizieR did not answer for {name} ({exc.reason})")
-        if isinstance(first, NotFound):
-            raise LookupError_(f"SIMBAD does not know {_clean(name)}, and Gaia at VizieR did not answer "
-                               f"({exc.reason}). Try again later, or type the star's RA and Dec.") from None
+    # 1.5.0 (run-through): a position, a name with its position in it, or a Gaia source number (S033). With SIMBAD
+    # down the star is still added from Gaia or its name, and the window and the result line say SIMBAD did not
+    # answer (Fable M2). GaiaNotFound and LookupError_ (Gaia unreachable, nothing saved) go up as they are.
+    c = catalog_star(name, simbad="unknown" if isinstance(first, NotFound) else "down")
     if c:
         return c
     if isinstance(first, NotFound):
@@ -1397,9 +1489,13 @@ def add_target(name: str, when_jd: float | None = None) -> Target:
     if not clean:
         raise NotFound("Type a name first.")
     if parse_typed_position(clean):           # 1.5.0: a typed RA and Dec is a star at that place, nothing else
-        c = catalog_star(clean)
+        c = catalog_star(clean, simbad="not asked")
         raise NeedsMode(c["label"], c["ra"], c["dec"], c.get("vmag"), c["main_id"], c.get("otype", ""),
-                        source=c["source"], via=c["via"], note=c.get("note") or "")
+                        source=c["source"], via=c["via"], note=c.get("note") or "", lead=c["lead"])
+    if position_shaped(clean):                # numbers only, but not a position SCHED can use (Fable m3, M4)
+        raise NotFound(f"{clean} reads as a position, but not one SHOBS-SCHED can use. Type the RA in hours and the "
+                       "Dec in degrees (02 48 12.2 +50 52 55), or both in decimal degrees with the RA's point "
+                       "(42.0508 +50.8819); RA under 24 h, Dec from -90 to +90, minutes and seconds under 60.")
     problems = []
     planetish = looks_like_planet(clean)
 
@@ -1436,6 +1532,8 @@ def add_target(name: str, when_jd: float | None = None) -> Target:
         problems.append(exc.message)
     try:
         s = resolve_star(clean)
+    except GaiaNotFound:
+        raise                                 # "Gaia DR3 has no source …. Check the number." (Fable n6)
     except NotFound:
         if problems:
             raise LookupError_(" ".join(problems)) from None
@@ -1444,10 +1542,13 @@ def add_target(name: str, when_jd: float | None = None) -> Target:
     except LookupError_ as exc:
         problems.append(exc.message)
         raise LookupError_(" ".join(problems)) from None
-    if problems:
+    if problems and s.get("via") in CATALOG_VIAS:
+        # a Gaia number or a J-name: its position is in hand and no other service would give it, so it is added
+        # like a typed position, and the result line says what could not be checked (Fable m5)
+        s = dict(s, note="; ".join(x for x in [s.get("note") or ""] + [p.rstrip(".") for p in problems] if x))
+    elif problems:
         # a service that should have known the name did not answer: say so rather than ask for a mode
-        known = {"NEA": "the NASA Exoplanet Archive has", "Gaia": "Gaia has",
-                 "name": "the name gives a position for"}.get(s.get("via"), "SIMBAD knows")
+        known = "the NASA Exoplanet Archive has" if s.get("via") == "NEA" else "SIMBAD knows"
         raise LookupError_(" ".join(problems) + f" ({known} {clean} as {s['main_id']}.)")
     if str(s.get("otype_short") or "").startswith("Pl") or "planet" in str(s.get("otype") or "").lower():
         raise NotFound(f"SIMBAD lists {clean} ({s['main_id']}) as a planet, but the NASA Exoplanet Archive has no "
@@ -1455,9 +1556,9 @@ def add_target(name: str, when_jd: float | None = None) -> Target:
                        "the planet's values by hand.")
     # the position may be the Archive's (resolve_star's fallback): via and note say so (source stays "SIMBAD": a
     # source naming the Archive means "a planet without a transit ephemeris" to the UI)
-    if s.get("via") in ("typed", "name", "Gaia"):   # 1.5.0: from Gaia or the name itself, not SIMBAD
+    if s.get("via") in CATALOG_VIAS:          # 1.5.0: from Gaia or the name itself, not SIMBAD
         raise NeedsMode(s["label"], s["ra"], s["dec"], s.get("vmag"), s["main_id"], s.get("otype", ""),
-                        source=s["source"], via=s["via"], note=s.get("note") or "")
+                        source=s["source"], via=s["via"], note=s.get("note") or "", lead=s.get("lead") or "")
     raise NeedsMode(clean, s["ra"], s["dec"], s.get("vmag"), s["main_id"], s.get("otype", ""),
                     via=s.get("via") or "", note=s.get("note") or "")
 

@@ -111,7 +111,10 @@ come last. A row stays in its place when you tick or untick it.
 **Source** says where the target came from: **✔ NEA** or **✔ NEA (most precise)** (the NASA Exoplanet Archive; the
 second when a more precise published ephemeris than the Archive's default was chosen), **✔ VSX** or **✔ VizieR VSX**
 (AAVSO VSX, directly or through VizieR's copy), **✔ SIMBAD**, **✔ NASA Exoplanet Archive** (a star whose position
-came from the Archive, see "Add a target by name"), or **typed**. A suggestion shows *suggested · NEA* or
+came from the Archive, see "Add a target by name"), **✔ Gaia DR3** or **✔ Gaia DR2** (a star added by its Gaia
+number), **✔ APASS name** (or another catalog's, such as **✔ 2MASS name**; **✔ J-name** for a bare `J…` name: the
+position read from the name), **✔ typed position** (a star added by its RA and Dec in the Add box), or **typed**
+(no ✔: a target whose values you typed in the Edit dialog). A suggestion shows *suggested · NEA* or
 *suggested · VizieR VSX* until you tick it or press **Keep**; then it shows **✔ NEA** or **✔ VizieR VSX**. A transit
 found with a Priority list (see "Find suggested transits") adds its priority, for example *suggested · NEA · ExoClock
 high, SG1 2*; a TESS candidate that is not yet in the Archive shows *suggested · ExoFOP · SG1 1* (or *· ExoClock* for
@@ -176,14 +179,24 @@ How the name is looked up:
    Position from the NASA Exoplanet Archive (SIMBAD did not answer).* When the position is already known and only the star's planets are
    still to be looked up, the busy bar says *Looking up V1298 Tau's known planets…* instead of *Looking up the star
    V1298 Tau…*.
-4. Otherwise (new in 1.5.0), a **Gaia DR3 or DR2 number** is looked up in Gaia's table at **VizieR**, and a **name
-   with its position in it** gives that position (SIMBAD is still asked first, so a J-name SIMBAD knows keeps its V
-   and type). A **typed RA and Dec** skips the name services and is used as typed; the target is named by its J-name
+4. Otherwise (new in 1.5.0), a **Gaia DR3 or DR2 number** is looked up in Gaia's table at **VizieR** (its J2000
+   position; `Gaia EDR3 …` and a bare `Gaia …` number are read as DR3, which has the same numbers; the answer is
+   saved for a year), and a **name with its position in it** gives that position (half the last digit is added,
+   since these names are cut short; SIMBAD is still asked first, so a J-name SIMBAD knows keeps its V and type). A
+   **typed RA and Dec** skips the name services and is used as typed: six numbers, RA in hours and Dec in degrees,
+   with or without the marks h m s and d (or °) ′ ″ (`02 48 12.2 +50 52 55`, `02h48m12.2s +50°52′55″`); or two
+   decimal numbers in degrees (`42.0508 +50.8819`; the RA needs its point, or write `2.8034h` for hours). A mark in
+   the wrong place (an RA marked d, a Dec marked h) is refused, never guessed. The target is named by its J-name
    (`02 48 12.2 +50 52 55` becomes **J024812.2+505255**; rename it in the Edit dialog if you like). The star's V is
-   **APASS DR9**'s V at that place (within 3″), or none when APASS has no star there. The window asks what the star
-   is for you, as for any star, and says where the position came from, for example *Gaia DR3 440531844915790208 is
-   not in SIMBAD; its position is from Gaia DR3 (VizieR).* The Source column shows **✔ Gaia DR3**, **✔ APASS name**
-   or **✔ typed position**.
+   **APASS DR9**'s V at that place (within 3″; asked for at most 8 s), or none when APASS has no star there or does
+   not answer. The window asks what the star is for you, as for any star, and opens with where the position came
+   from: *Gaia DR3 440531844915790208 is not in SIMBAD; its position is from Gaia DR3 (VizieR).*, *APASS
+   J024812.2+505255 is not in SIMBAD; its position is read from its name.* or *Using the position you typed
+   (J024812.2+505255).* When SIMBAD did not answer, it says so instead (*SIMBAD did not answer, so …'s position is
+   from Gaia DR3 (VizieR).*), and the result line adds *SIMBAD did not answer: its V and type were not checked
+   there*. When the NASA Exoplanet Archive or VSX did not answer, a Gaia number or a J-name is still added (its
+   position is in hand), and the result line names the service that did not answer. The result line is otherwise
+   plain, for example *✔ Added Gaia DR3 440531844915790208 (Gaia DR3).*
 
 Some results need a word from you:
 
@@ -206,6 +219,9 @@ Some results need a word from you:
   name with its position (APASS J024812.2+505255) or its RA and Dec (02 48 12.2 +50 52 55).* When a star's position
   is looked up and neither SIMBAD nor the Archive knows the name, it says *✖ Could not find Foo 123's position:
   Neither SIMBAD nor the NASA Exoplanet Archive knows Foo 123. Check the spelling; …* with the same three ways.
+  A Gaia number Gaia does not have gives *✖ Gaia DR3 has no source 12345678. Check the number.* Numbers that read as
+  a position but are not a usable one (an RA of 24 h or more, a Dec beyond ±90, minutes or seconds of 60 or more, an
+  RA in degrees marked d) give *✖ … reads as a position, but not one SHOBS-SCHED can use.* with the forms it takes.
   SHOBS-SCHED says this only when SIMBAD's reply really says the name is unknown. Any other error from
   SIMBAD counts as SIMBAD not answering (next point), so a problem on SIMBAD's side is never reported as a wrong
   name.
@@ -249,7 +265,7 @@ Some results need a word from you:
 - **Edit…** (or double-click a row) opens the Edit dialog for one target.
 
 **Gray buttons.** A button that cannot work now is gray, and resting the pointer on it says why. **Add** is gray
-until you type a name (*Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.*; pressing
+until you type a name (*Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star (its name, Gaia DR3 number or RA and Dec).*; pressing
 **Enter** in the empty box gives the same words as a plain line beside the button). **Edit…** is
 gray unless exactly one target is selected (*Select one target in the lists to edit it.*), **Remove** until one or
 more are selected (*Select one or more targets in the lists to remove them.*), and **Keep** unless a suggestion is
