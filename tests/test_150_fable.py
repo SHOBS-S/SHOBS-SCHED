@@ -1,0 +1,463 @@
+"""SHOBS-SCHED 1.5.0, the four-app Fable review's SCHED findings (John, 6-7 Dec 2026: every finding is fixed).
+
+One class per finding (or group): SCHED-1..12, SCHEDb-1..12, and SCHED's shares of S-1/S-7/S-12 (gray buttons with
+the reason on hover, plain notes), X-5 (self-test RESULT line), X-13/14/15 (button map, busy bars), X-17
+(new-version switch on Credits), X-19 (CITATION), X-22 (shared words), D5/SCHED-7 (SHOBS-P settings format)."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+
+import events  # noqa: E402
+import planner  # noqa: E402
+import settings  # noqa: E402
+import sky  # noqa: E402
+from models import Block, NightPlan, Rule, Schedule, Site, caution_shown, serious_caution  # noqa: E402
+
+from tests.test_app import HAVE_TK, Base  # noqa: E402
+
+TZ = "America/New_York"
+SITE = Site(lat=35.3, lon=-81.9, tz=TZ, elevation_m=280)
+
+
+def jd_local(d: date, hh: int, mm: int) -> float:
+    return sky.local_jd(d, hh, mm, TZ)
+
+
+def night(iso: str, *blocks: Block) -> dict:
+    return NightPlan(date=iso, blocks=[b.to_dict() for b in blocks]).to_dict()
+
+
+def blk(tid: str, iso: str, hh: int, status: str = "planned", locked: bool = False) -> Block:
+    d = date.fromisoformat(iso)
+    s = jd_local(d, hh, 0)
+    return Block(target_id=tid, name=tid, mode="V", kind="variable", start=s, end=s + 1 / 24, status=status,
+                 locked=locked)
+
+
+class RollForward(unittest.TestCase):
+    """SCHED-1, SCHED-2: only nights that have happened are filed; a night filed again never doubles, marks kept."""
+
+    def test_future_nights_never_filed(self):
+        sch = Schedule(nights=[night("2026-12-06", blk("A", "2026-12-06", 20)),
+                               night("2026-12-07", blk("A", "2026-12-07", 20)),
+                               night("2026-12-08", blk("A", "2026-12-08", 20))])
+        tonight = date(2026, 12, 6)
+        out = planner.roll_forward(sch, min(date(2026, 12, 8), tonight))     # what Build does now
+        self.assertEqual(out.history, [])
+        self.assertEqual([n["date"] for n in out.nights], ["2026-12-06", "2026-12-07", "2026-12-08"])
+
+    def test_night_filed_again_not_doubled_and_mark_kept(self):
+        sch = Schedule(nights=[night("2026-12-01", blk("A", "2026-12-01", 20, "done"), blk("B", "2026-12-01", 22))])
+        first = planner.roll_forward(sch, date(2026, 12, 6))
+        self.assertEqual(len(first.history), 2)
+        # the same night built again (a typed past first night), never marked this time, a slot moved
+        again = Schedule(nights=[night("2026-12-01", blk("A", "2026-12-01", 20), blk("B", "2026-12-01", 23))],
+                         history=first.history)
+        out = planner.roll_forward(again, date(2026, 12, 6))
+        by = {(r["target_id"], r["status"]) for r in out.history}
+        self.assertEqual(len(out.history), 2, out.history)
+        self.assertIn(("A", "done"), by, "the Done mark is never lost")
+        self.assertIn(("B", "planned"), by)
+        b = [r for r in out.history if r["target_id"] == "B"][0]
+        self.assertAlmostEqual(b["start"], jd_local(date(2026, 12, 1), 23, 0), places=6, msg="the newer plan wins")
+
+    def test_newer_mark_replaces_older_record(self):
+        old = planner.roll_forward(Schedule(nights=[night("2026-12-01", blk("A", "2026-12-01", 20))]),
+                                   date(2026, 12, 6))
+        again = Schedule(nights=[night("2026-12-01", blk("A", "2026-12-01", 20, "partial"))], history=old.history)
+        out = planner.roll_forward(again, date(2026, 12, 6))
+        self.assertEqual([r["status"] for r in out.history], ["partial"])
+
+
+class LeftOut(unittest.TestCase):
+    """SCHED-3: kept blocks on nights a Build leaves out are found (the app asks Keep / Drop)."""
+
+    def test_left_out_kept(self):
+        sch = Schedule(nights=[night("2026-12-06", blk("A", "2026-12-06", 20)),
+                               night("2026-12-07", blk("A", "2026-12-07", 20)),
+                               night("2026-12-08", blk("B", "2026-12-08", 21, locked=True))])
+        out = planner.left_out_kept(sch, date(2026, 12, 6), 1, date(2026, 12, 6))
+        self.assertEqual([(d, b.target_id) for d, b in out], [("2026-12-08", "B")])
+        self.assertEqual(planner.left_out_kept(sch, date(2026, 12, 6), 3, date(2026, 12, 6)), [])
+        # a past night is the history's business, not a question
+        self.assertEqual(planner.left_out_kept(sch, date(2026, 12, 9), 1, date(2026, 12, 9)), [])
+
+
+class WeeklyPacing(unittest.TestCase):
+    """SCHED-10: a one-night rebuild leaves out never-marked blocks of past nights, as Re-review does."""
+
+    def test_running_records_skip_past_unmarked(self):
+        nights = [night("2026-12-04", blk("A", "2026-12-04", 20)),
+                  night("2026-12-05", blk("A", "2026-12-05", 20, "done")),
+                  night("2026-12-06", blk("A", "2026-12-06", 20))]
+        recs = planner.running_records(nights, "2026-12-07", "2026-12-06")
+        self.assertEqual([(r["date"], r["status"]) for r in recs], [("2026-12-05", "done"), ("2026-12-06", "planned")])
+        self.assertEqual(len(planner.running_records(nights, "2026-12-07")), 3, "without tonight: as before")
+
+
+class PolarDark(unittest.TestCase):
+    """SCHED-4: the longest dark stretch, not the first set after a short bright spell."""
+
+    def test_alert_nights(self):
+        s = Site(lat=82.5, lon=-62.3, tz="America/Toronto", sun_alt=-15)
+        for d in (date(2026, 12, 4), date(2027, 1, 5)):
+            w = sky.night_window(d, s)
+            self.assertGreater((w[1] - w[0]) * 24, 20, d)
+        s.sun_alt = -9
+        w = sky.night_window(date(2027, 2, 2), s)
+        self.assertGreater((w[1] - w[0]) * 24, 20)
+
+    def test_ordinary_site_unchanged(self):
+        w = sky.night_window(date(2026, 12, 7), Site(lat=35.4, lon=-81.9, tz=TZ, sun_alt=-18))
+        self.assertTrue(10.5 < (w[1] - w[0]) * 24 < 12)
+        self.assertEqual(sky.to_local(w[0], TZ).hour, 18)
+
+
+class DateStyle(unittest.TestCase):
+    """SCHED-8: one function for every day label, in Setup's Dates choice."""
+
+    def test_styles(self):
+        d = date(2026, 11, 4)
+        self.assertEqual(sky.day_text(d, "dmy"), "Wed 04 Nov")
+        self.assertEqual(sky.day_text(d, "mdy"), "Wed Nov 04")
+        self.assertEqual(sky.day_text(d, "iso"), "Wed 2026-11-04")
+        self.assertEqual(sky.day_text(d, "dmy", year=True), "Wed 04 Nov 2026")
+        self.assertEqual(sky.day_text(d, "mdy", year=True), "Wed Nov 04, 2026")
+        self.assertEqual(sky.day_text(d, "iso", year=True), "Wed 2026-11-04")
+        # an older settings file kept a strftime pattern: the default style
+        self.assertEqual(sky.date_style("%a %d %b"), "dmy")
+        self.assertEqual(sky.date_style(Site(date_format="mdy")), "mdy")
+
+    def test_everywhere(self):
+        import history as H
+        import targets as TG
+        s = Site(lat=35.3, lon=-81.9, tz=TZ, date_format="iso")
+        self.assertEqual(H.night_words("2026-12-04", s), "Fri 2026-12-04")
+        self.assertEqual(TG._night_label(date(2026, 12, 4), s), "Fri 2026-12-04")
+        self.assertEqual(planner._fmt_day(date(2026, 12, 4), s), "Fri 2026-12-04")
+
+
+class DoubledHour(unittest.TestCase):
+    """SCHED-9: on the fall-back night the doubled 01:30 is the one nearest the time the box held."""
+
+    def test_nearest(self):
+        d = date(2026, 11, 1)
+        first = sky.local_jd(d, 1, 30, TZ)
+        second = sky.local_jd_near(d, 1, 30, TZ, near=first + 0.05)
+        self.assertAlmostEqual((second - first) * 24, 1.0, places=4)
+        self.assertEqual(sky.local_jd_near(d, 1, 30, TZ, near=first - 0.01), first)
+        # any other night: no doubled hour
+        o = date(2026, 11, 2)
+        self.assertEqual(sky.local_jd_near(o, 1, 30, TZ, near=0.0), sky.local_jd(o, 1, 30, TZ))
+
+    def test_held_value_kept_to_the_second(self):
+        import sched_app as sa
+        d = date(2026, 10, 31)
+        held = sky.local_jd(date(2026, 11, 1), 1, 30, TZ) + 1 / 24 + 17 / 86400.0      # the second 01:30, +17 s
+        self.assertEqual(sa.held_clock_jd(d, sky.hhmm(held, TZ), 1, 30, TZ, held), held)
+        got = sa.held_clock_jd(d, "01:31", 1, 31, TZ, held)
+        self.assertAlmostEqual((got - held) * 1440, 1.0 - 17 / 60.0, places=3, msg="the second 01:31")
+
+    def test_only_between_widest(self):
+        w = events.clock_window(Rule(kind="window", value="00:30-01:30"), date(2026, 10, 31), TZ)
+        self.assertAlmostEqual((w[1] - w[0]) * 24, 2.0, places=4)
+
+
+class InputWords(unittest.TestCase):
+    """SCHEDb-1, SCHEDb-2."""
+
+    def test_range_words(self):
+        import sched_app as sa
+        self.assertEqual(sa.range_words("Aperture", 0.001, None), "Aperture must be at least 0.001")
+        self.assertEqual(sa.range_words("Longitude", -180, 180), "Longitude must be between −180 and 180")
+        self.assertEqual(sa.range_words("X", None, 5), "X must be at most 5")
+
+    def test_not_finite(self):
+        import sched_app as sa
+        for t in ("nan", "inf", "-inf", "NaN"):
+            with self.assertRaises(ValueError):
+                sa.finite_float(t)
+        self.assertEqual(sa.finite_float("2.5"), 2.5)
+
+
+class ShobsPSettings(unittest.TestCase):
+    """SCHED-7 / D5 / X-9: SHOBS-P's settings file: format checked, never copied, plain note."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.path = os.path.join(self.tmp, "p.json")
+        self._env = os.environ.get("SHOBS_P_SETTINGS")
+        os.environ["SHOBS_P_SETTINGS"] = self.path
+
+    def tearDown(self):
+        if self._env is None:
+            os.environ.pop("SHOBS_P_SETTINGS", None)
+        else:
+            os.environ["SHOBS_P_SETTINGS"] = self._env
+
+    def write(self, data):
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write(data if isinstance(data, str) else json.dumps(data))
+
+    def test_formats(self):
+        self.write({"format": "shobs-p-settings", "format_version": 1, "site_lat": 35.3, "site_lon": -81.9,
+                    "site_tz": TZ})
+        p = settings.read_shobs_p()
+        self.assertEqual(p["site_lat"], 35.3)
+        self.assertNotIn("format", p)
+        self.assertEqual(settings.shobs_p_note, "")
+        self.write({"site_lat": 35.3, "site_lon": -81.9, "site_tz": TZ})            # SHOBS-P before 2.4.0
+        self.assertEqual(settings.read_shobs_p()["site_tz"], TZ)
+        self.write({"format": "shobs-p-settings", "format_version": 2, "site_lat": 35.3})
+        self.assertIsNone(settings.read_shobs_p())
+        self.assertIn("newer SHOBS-P", settings.shobs_p_note)
+        self.write({"format": "something-else", "format_version": 1})
+        self.assertIsNone(settings.read_shobs_p())
+        self.assertIn("not in a form", settings.shobs_p_note)
+
+    def test_half_written_never_copied(self):
+        self.write('{"site_lat": 35.3, "site_l')
+        self.assertIsNone(settings.read_shobs_p())
+        self.assertIn("could not be read", settings.shobs_p_note)
+        self.assertFalse(os.path.exists(self.path + ".bad"), "never a file beside SHOBS-P's")
+
+    def test_renamed_key_said(self):
+        self.write({"site_latitude": 35.3, "site_lon": -81.9, "site_tz": TZ})
+        settings.read_shobs_p()
+        self.assertIn("no site latitude", settings.shobs_p_note)
+
+    def test_contract_keys(self):
+        """The SHOBS-P keys SCHED reads (SHOBS-P 2.4.0 writes all of them; the dead "linear_limit" is gone)."""
+        self.assertEqual(set(settings.SHOBS_P_FIELDS),
+                         {"site_lat", "site_lon", "site_elevation", "aperture_mm", "focal_mm", "pixel_um",
+                          "telescope_name", "linear_limit_adu", "site_tz"})
+
+
+class Cautions(unittest.TestCase):
+    """S-7: information cautions are plain; old saved ones lose their ⚠ when shown."""
+
+    def test_shown(self):
+        self.assertEqual(caution_shown("⚠ Baseline trimmed (next to X)"), "Baseline trimmed (next to X)")
+        self.assertEqual(caution_shown("⚠ Meridian flip during the transit (22:10)"),
+                         "⚠ Meridian flip during the transit (22:10)")
+        self.assertFalse(serious_caution("Ephemeris uncertain: mid-time ± 14 min"))
+        self.assertTrue(serious_caution("⚠ Mid-time uncertain by ± 40 min, longer than the 30 min baseline: …"))
+
+
+class ReleaseFiles(unittest.TestCase):
+    """X-5, X-19, X-22."""
+
+    def test_selftest_result_line(self):
+        with open(os.path.join(HERE, "selftest.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('say("RESULT: " + ("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED: "', src)
+        for f in ("run_linux.sh", "Run self-test.command"):
+            with open(os.path.join(HERE, f), encoding="utf-8") as fh:
+                self.assertIn("grep -m1 '^RESULT:'", fh.read(), f)
+        with open(os.path.join(HERE, "setup_python.ps1"), "rb") as fh:
+            ps = fh.read()
+        self.assertIn(b"-Pattern '^RESULT: (\\d+)'", ps)
+        self.assertIn(b"\r\n", ps, "the PowerShell installer keeps its Windows line ends")
+
+    def test_citation(self):
+        with open(os.path.join(HERE, "CITATION.cff"), encoding="utf-8") as fh:
+            cff = fh.read()
+        self.assertIn("given-names: John W.\n", cff)
+        self.assertIn('repository-code: "https://github.com/SHOBS-S/SHOBS-SCHED"', cff)
+        self.assertRegex(cff, r"\ndate-released: \d{4}-\d{2}-\d{2}\n")
+
+    def test_shared_words_in_messages(self):
+        """X-22: gray, color, catalog, center, status strip in what the user reads (comments and quoted outside
+        text such as VizieR's acknowledgement and file headers aside)."""
+        bad = re.compile(r"\b(grey\w*|colour\w*|centre\w*|status bar)\b", re.I)
+        hits = []
+        for name in os.listdir(HERE):
+            if not name.endswith(".py") or name.startswith("shobs_"):
+                continue
+            with open(os.path.join(HERE, name), encoding="utf-8") as fh:
+                for n, line in enumerate(fh, 1):
+                    code = line.split("#", 1)[0]
+                    for m in re.finditer(r'"([^"\\]|\\.)*"', code):
+                        if bad.search(m.group(0)) and "Catalogue Entry" not in m.group(0):
+                            hits.append(f"{name}:{n}: {m.group(0)[:60]}")
+        self.assertEqual(hits, [])
+
+
+@unittest.skipUnless(HAVE_TK, "needs Tk")
+class Window(Base):
+    def test_targets_buttons_gray_with_reasons(self):
+        """S-1 / SCHEDb-6: gray until a fitting row is selected, the reason on hover; no ⚠ scold."""
+        self.golden_home()
+        app = self.open()
+        app.show_page(1)
+        page = app.pages[1]
+        self.pump()
+        for tbl in page.tables.values():
+            if tbl.tree.selection():
+                tbl.tree.selection_remove(*tbl.tree.selection())
+        app.gates.refresh()
+        texts = {}
+        for w, why, tip in app.gates.items:
+            try:
+                texts[str(w.cget("text"))] = (w.instate(["disabled"]), tip.words())
+            except Exception:
+                pass
+        self.assertTrue(texts["Edit…"][0])
+        self.assertIn("Select one target", texts["Edit…"][1])
+        self.assertTrue(texts["Remove"][0])
+        page.add_var.set("")
+        app.gates.refresh()
+        self.assertTrue([w for w, _y, _t in app.gates.items if str(w.cget("text")) == "Add"][0].instate(["disabled"]))
+        page.remove_selected()                                     # a keyboard path still says it plainly
+        self.assertFalse(page.msg_var.get().startswith("⚠"))
+        # one row selected: Edit and Remove come alive
+        tbl = next(t for t in page.tables.values() if t.tree.get_children())
+        tbl.tree.selection_set(tbl.tree.get_children()[0])
+        self.pump()
+        app.gates.refresh()
+        edit = [w for w, _y, _t in app.gates.items if str(w.cget("text")) == "Edit…"][0]
+        self.assertFalse(edit.instate(["disabled"]))
+
+    def test_build_later_start_keeps_tonight_out_of_history(self):
+        """SCHED-1 in the window: Build with a later first night files nothing that has not happened."""
+        self.golden_home()
+        app = self.open()
+        self.fakes["planner"].roll_forward = planner.roll_forward
+        self.fakes["planner"].left_out_kept = planner.left_out_kept
+        page = app.pages[2]
+        app.show_page(2)
+        tonight = app.tonight()
+        page.build(tonight, 3)
+        self.pump()
+        self.assertEqual(len(app.schedule.nights), 3)
+        page.build(tonight + timedelta(days=2), 1)
+        self.pump()
+        self.assertEqual([r for r in app.schedule.history if r.get("date", "") >= tonight.isoformat()], [])
+        self.assertEqual(app.schedule.nights[0]["date"], (tonight + timedelta(days=2)).isoformat())
+
+    def test_left_out_locked_night_asked(self):
+        """SCHED-3 in the window: a locked block on a night the new span leaves out is asked about."""
+        self.golden_home()
+        app = self.open()
+        self.fakes["planner"].left_out_kept = planner.left_out_kept         # the real helpers, the fake planner
+        self.fakes["planner"].roll_forward = planner.roll_forward
+        page = app.pages[2]
+        app.show_page(2)
+        tonight = app.tonight()
+        page.build(tonight, 3)
+        self.pump()
+        nd = NightPlan.from_dict(app.schedule.nights[2])
+        if not nd.blocks:
+            self.skipTest("no block on the third night of the golden targets")
+        bl = nd.blocks_obj()
+        bl[0].locked = True
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[2] = nd.to_dict()
+        app.auto_answers = ["first"]                                # Keep them: the span widens to 3 nights
+        page.build(tonight, 1)
+        self.pump()
+        self.assertEqual(len(app.schedule.nights), 3)
+        self.assertEqual(page.n_var.get(), "3")
+        self.assertEqual(app.auto_answers, [], "asked once")
+        nd = NightPlan.from_dict(app.schedule.nights[2])                # (the fake planner keeps no locks)
+        bl = nd.blocks_obj()
+        bl[0].locked = True
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[2] = nd.to_dict()
+        app.auto_answers = ["second"]                               # Drop them
+        page.build(tonight, 1)
+        self.pump()
+        self.assertEqual(len(app.schedule.nights), 1)
+        nd = NightPlan.from_dict(app.schedule.nights[0])
+        bl = nd.blocks_obj()
+        bl[0].locked = True
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[0] = nd.to_dict()
+        app.auto_answers = [None]                                   # Cancel: nothing built
+        before = json.dumps(app.schedule.to_dict(), sort_keys=True)
+        page.build(tonight + timedelta(days=4), 1)
+        self.pump()
+        self.assertEqual(json.dumps(app.schedule.to_dict(), sort_keys=True), before)
+
+    def test_setup_dates_observer_and_empty_boxes(self):
+        """SCHED-8 (Dates), SCHEDb-8 (Observer code), SCHEDb-4 (an emptied box shows its default after Save),
+        SCHEDb-7 (unused Moon boxes gray), X-17 (no New versions group on Setup)."""
+        self.golden_home()
+        app = self.open()
+        setup = app.pages[0]
+        app.show_page(0)
+        self.pump()
+        setup.vars["site.date_format"].set("iso")
+        setup.vars["observer_code"].set("jaba")
+        setup.vars["site.max_airmass"].set("")
+        self.assertTrue(setup.save())
+        s = settings.load_settings()
+        self.assertEqual(s["site"]["date_format"], "iso")
+        self.assertEqual(s["observer_code"], "JABA")
+        self.assertIn("observer_code", s["set_here"])
+        self.assertEqual(setup.vars["site.max_airmass"].get(), "2", "the default is shown, not an empty box")
+        self.assertEqual(sky.day_text(date(2026, 12, 4), app.site), "Fri 2026-12-04")
+        setup.vars["options.moon_sep_mode"].set("phase")
+        app.gates.refresh()
+        fixed = [w for w, _y, _t in app.gates.items if "moon_sep_fixed" in str(w.cget("textvariable"))
+                 or w.cget("textvariable") == str(setup.vars["options.moon_sep_fixed"])]
+        self.assertTrue(fixed and fixed[0].instate(["disabled"]))
+        setup.vars["options.moon_sep_mode"].set("fixed")
+        app.gates.refresh()
+        self.assertFalse(fixed[0].instate(["disabled"]))
+        self.assertFalse(hasattr(setup, "check_updates_var"))
+        self.assertTrue(hasattr(app.credits_page, "check_updates_var"))
+
+    def test_mark_window_prefill_in_background(self):
+        """Seen in passing: the Lights pre-fill runs off the main thread; a folder typed meanwhile is kept."""
+        self.golden_home()
+        app = self.open()
+        import sched_app as sa
+        page = app.pages[2]
+        app.show_page(2)
+        page.build(date(2026, 10, 20), 1)
+        self.pump()
+        nd = page.night(0)
+        b = nd.blocks_obj()[0]
+        app.settings["last_lights"] = self.tmp
+        w = sa.MarkWindow(app, nd, b, "done", modal=False)
+        self.assertEqual(w.folder_var.get(), "", "the window opens before the library is searched")
+        t0 = datetime.now()
+        while not w.folder_var.get() and (datetime.now() - t0).total_seconds() < 5:
+            self.pump()
+        self.assertEqual(w.folder_var.get(), self.tmp)
+        self.assertIn("last folder", w.read_var.get())
+        w.close()
+        w2 = sa.MarkWindow(app, nd, b, "done", modal=False)
+        w2.folder_var.set("D:/typed")
+        t0 = datetime.now()
+        while (datetime.now() - t0).total_seconds() < 1:
+            self.pump()
+        self.assertEqual(w2.folder_var.get(), "D:/typed")
+        w2.close()
+
+    def test_forecast_note_plain(self):
+        """SCHED-5: a fresh saved forecast's age is a plain note after the ✔, never "Forecast: forecast"."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[2]
+        app.show_page(2)
+        src = self.fakes["weather"].SOURCES["Open-Meteo"] if hasattr(self, "fakes") else None
+        page.build(date(2026, 10, 20), 1)
+        self.pump()
+        self.assertTrue(page.msg_var.get().startswith("✔ Built"), page.msg_var.get())
+        self.assertNotIn("Forecast: forecast", page.msg_var.get())
+        del src
+
+
+if __name__ == "__main__":
+    unittest.main()

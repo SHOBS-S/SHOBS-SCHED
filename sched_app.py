@@ -341,7 +341,7 @@ def follow_wrap(label, container, pad: int = 0, least: int = 200) -> None:
 
 
 def set_msg(var: tk.StringVar, label, text: str) -> None:
-    """A message in the white centre: ✖ red, ⚠ amber on yellow, ✔ / plain blue."""
+    """A message in the white center: ✖ red, ⚠ amber on yellow, ✔ / plain blue."""
     var.set(text or "")
     try:
         label.configure(style=style.status_style(style.kind_of(text)) if text else "Card.TLabel")
