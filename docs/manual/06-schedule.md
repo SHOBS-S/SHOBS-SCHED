@@ -291,7 +291,7 @@ A caution that needs you to do something carries a **⚠**. One that is only inf
 | *⚠ estimate: peak ~45k, near your 32k limit — check a frame* | Your exposure may go past the linear limit. Take a test frame. |
 | *⚠ estimate: even 0.75 s may saturate…; defocus* | A star too bright for the shortest standard exposure. Defocus, and write "defocus" in its notes. |
 | *⚠ Dew expected from 04:05* | Dew is forecast during the block (*…: the block ends there* when the dew setting cut it short). |
-| *⚠ Below your limits 03:10–03:40* | One of your own (locked) blocks now runs below your limits. |
+| *⚠ Below your limits 03:10–03:40* (or *… at 03:10* for a moment) | One of your own (locked) blocks now runs below your limits. A marked block (Done, Partial, Clouded out) gets no such caution: it is a record of what happened. |
 | *⚠ Overlaps your block …* / *⚠ Inside a blackout: …* | One of your own blocks clashes with another or with a no-transit window. |
 | *This target is no longer in your list* | Information. A block you locked or set by hand, kept when its target was removed. Remove it if you no longer want it. |
 | *This target is not ticked to plan* | Information. A block you locked or set by hand, kept when its target was unticked (it is still in your list). Remove it, or tick the target again. |
@@ -428,7 +428,7 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
   night's Lights folder to fill the values from its frames, or type them.*). The folder is looked for in the
   background: the window opens at once, its own busy bar (lower left of the window) and the line under the
   folder both say *Looking for this night's Lights folder…*, and the folder
-  fills in when it is found. A folder you typed or browsed to in the meantime is kept. If the library cannot be
+  fills in when it is found. A folder you typed or browsed to in the meantime is kept. If the
   search fails, the line says so: *The search for this night's Lights folder failed (…); Browse… to it, or type
   the values.* **Browse…** picks a folder and reads it at once. **Read frames** is gray until there is a
   folder (*Choose the night's Lights folder first (Browse…).*, or *Looking for this night's Lights folder…* while

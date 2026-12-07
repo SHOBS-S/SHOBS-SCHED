@@ -88,6 +88,7 @@ class OneRecordHelper(unittest.TestCase):
         rolled = planner.roll_forward(sch, date(2026, 12, 6)).history[0]
         running = planner.running_records(sch.nights, "2026-12-06")[0]
         self.assertEqual(running.pop("scheduled"), True)
+        self.assertIsInstance(rolled.pop("block"), dict)     # review R4-2: a filed record keeps its whole block
         self.assertEqual(rolled, running)
         for k in ("mode", "kind", "start", "end", "exposure_s", "frames", "actual_start", "actual_end",
                   "actual_exposure_s", "actual_frames", "actual_source", "actual_lights", "note"):

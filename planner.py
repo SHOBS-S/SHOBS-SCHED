@@ -1257,12 +1257,15 @@ class _Night:
                 p.cautions.append("This target is no longer in your list")
             elif not t.enabled and t.id not in self.prefer:
                 p.cautions.append("This target is not ticked to plan")
-            if t is not None and t.ra is not None:
+            marked = (b.status or "planned") != "planned"     # a record of what happened: no planning cautions
+            if t is not None and t.ra is not None and not marked:
                 jd = np.linspace(b.start, b.end, max(3, int(b.minutes() / 2) + 1))
                 up = sky.up_mask(t.ra, t.dec, self.site, jd, _rule_min_alt(t))
                 if not np.all(up):
                     bad = jd[~up]
-                    p.cautions.append(f"⚠ Below your limits {self.hh(bad[0])}–{self.hh(bad[-1])}")
+                    a_, z_ = self.hh(bad[0]), self.hh(bad[-1])
+                    p.cautions.append(f"⚠ Below your limits {a_}–{z_}" if a_ != z_ else
+                                      f"⚠ Below your limits at {a_}")       # review R4 (seen): never "00:52–00:52"
                 if b.start < self.base_lo - EPS or b.end > self.base_hi + EPS:
                     p.cautions.append(f"⚠ Outside the darkness (dark {self.hh(self.dusk)}–{self.hh(self.dawn)})")
                 for bo in events.blackouts(t, b.start, b.end):
@@ -2154,6 +2157,10 @@ def history_record(night_iso: str, b: Block, scheduled: bool = False) -> dict:
            "actual_source": b.actual_source or "", "actual_lights": b.actual_lights or "", "note": b.note or ""}
     if scheduled:
         rec["scheduled"] = True
+    else:
+        # review R4-2: the whole block too, so a night built again gets it back as it was (a transit keeps its
+        # ingress/mid/egress, its frames in transit, its cautions and its fixed time); older records lack it
+        rec["block"] = b.to_dict()
     return rec
 
 
@@ -2233,9 +2240,9 @@ def prepare_build(schedule: Schedule, start: date, n_nights: int, tonight: date)
     # shows it once); records from before 1.5.0 without times stay in the history
     back, hist = {}, []
     for r in out.history:
-        if (isinstance(r, dict) and inside(str(r.get("date", ""))) and (r.get("status") or "planned") != "planned"
-                and r.get("start") is not None and r.get("end") is not None):
-            back.setdefault(r["date"], []).append(Block.from_dict(r))
+        b = _restorable(r) if isinstance(r, dict) and inside(str(r.get("date", "")).strip()) else None
+        if b is not None:
+            back.setdefault(str(r["date"]).strip(), []).append(b)
         else:
             hist.append(r)
     if not back:
@@ -2254,6 +2261,29 @@ def prepare_build(schedule: Schedule, start: date, n_nights: int, tonight: date)
         n.blocks = [x.to_dict() for x in sorted(have, key=lambda x: x.start)]
         nights[iso] = n
     return Schedule(nights=[nights[k].to_dict() for k in sorted(nights)], history=hist, built=out.built)
+
+
+def _restorable(r: dict) -> Block | None:
+    """A history record as the block to put back on its night (review R3-1/R4-2/R4-5), or None when it is not a
+    mark that can go back: never-marked, an unknown status, or times that are missing or not numbers (a record
+    from before 1.5.0, or a hand-edited file): those stay in the history."""
+    status = r.get("status") or "planned"
+    if status == "planned" or status not in ("done", "partial", "clouded"):
+        return None
+    src = r.get("block") if isinstance(r.get("block"), dict) else r
+    try:
+        s, e = float(src.get("start")), float(src.get("end"))
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(s) and math.isfinite(e) and e > s):
+        return None
+    b = Block.from_dict(src)
+    b.start, b.end, b.status = s, e, status
+    for k in ("actual_start", "actual_end", "actual_exposure_s", "actual_frames", "actual_source",
+              "actual_lights", "note"):
+        if k in r:
+            setattr(b, k, r.get(k))                  # the record's mark wins over the stored block's copy
+    return b
 
 
 def _iso_ok(iso: str) -> bool:

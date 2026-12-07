@@ -791,11 +791,160 @@ class Window(Base):
             def plan_card_html(*a, **k):
                 return "<html></html>"
         ob._plot_faults = ["Tue 20 Oct (bad axis)"]
-        ob._card_warn = True
         ob._make_card(Ex, [sch.night(0)], None, False, " Without the plot for Tue 20 Oct (bad axis).")
         msg = ob.msg_var.get() if hasattr(ob, "msg_var") else ""
         self.assertIn("⚠ The plan card is open in your browser", msg)
         self.assertIn("Without the plot for Tue 20 Oct (bad axis).", msg)
+
+
+    def test_done_mark_comes_back_in_the_window(self):
+        """R3-1/R4-1 through the real Build (with _merge_live): mark tonight Done, build tomorrow only, build
+        tonight again: the block is Done on its tab and History shows it once. Also from the state an earlier
+        build left (mark in the history, never-marked copy still in the schedule)."""
+        self.golden_home()
+        app = self.open()
+        for f in ("left_out_kept", "roll_forward", "prepare_build"):
+            setattr(self.fakes["planner"], f, getattr(planner, f))
+        page = app.pages[2]
+        app.show_page(2)
+        tonight = app.tonight()
+        page.build(tonight, 1)
+        self.pump()
+        nd = NightPlan.from_dict(app.schedule.nights[0])
+        bl = nd.blocks_obj()
+        if not bl:
+            self.skipTest("no block tonight")
+        bl[0].status = "done"
+        tid, st = bl[0].target_id, bl[0].start
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[0] = nd.to_dict()
+        page.build(tonight + timedelta(days=1), 1)
+        self.pump()
+        self.assertTrue(any(r.get("status") == "done" for r in app.schedule.history))
+        page.build(tonight, 1)
+        self.pump()
+        night0 = [n for n in app.schedule.nights if n["date"] == tonight.isoformat()][0]
+        got = [b for b in night0["blocks"] if b.get("target_id") == tid and abs(b.get("start", 0) - st) < 1e-6]
+        self.assertEqual([b.get("status") for b in got], ["done"])
+        import history as H
+        rows = [r for r in H.collect(app.schedule, (tonight + timedelta(days=1)).isoformat())
+                if r.night == tonight.isoformat() and r.name == got[0]["name"]]
+        self.assertEqual(len(rows), 1)
+        # R4-1: an earlier build's leftover: mark in the history, never-marked copy in the schedule
+        rec = planner.history_record(tonight.isoformat(), Block.from_dict(got[0]))
+        planned = dict(got[0], status="planned")
+        app.schedule.nights = [dict(night0, blocks=[planned])]
+        app.schedule.history = [rec]
+        page.build(tonight, 1)
+        self.pump()
+        night0 = [n for n in app.schedule.nights if n["date"] == tonight.isoformat()][0]
+        self.assertEqual([b.get("status") for b in night0["blocks"] if b.get("target_id") == tid], ["done"])
+
+    def test_restored_transit_keeps_its_event(self):
+        """R4-2: a Done transit filed and restored keeps ingress/mid/egress and its fixed time."""
+        d = date(2026, 12, 7)
+        s0 = jd_local(d, 21, 0)
+        b = Block(target_id="T", name="WASP-12 b", mode="T", kind="transit", start=s0, end=s0 + 3 / 24,
+                  status="done", fixed=True, t1=s0 + 0.5 / 24, tc=s0 + 1.5 / 24, t4=s0 + 2.5 / 24)
+        sch = Schedule(nights=[NightPlan(date="2026-12-07", blocks=[b.to_dict()]).to_dict()])
+        filed = planner.prepare_build(sch, date(2026, 12, 8), 1, d)
+        back = planner.prepare_build(Schedule(nights=filed.nights, history=filed.history), d, 1, d)
+        nb = Block.from_dict(back.nights[0]["blocks"][0])
+        self.assertTrue(nb.fixed)
+        self.assertAlmostEqual(nb.tc, s0 + 1.5 / 24, places=9)
+        self.assertEqual(nb.status, "done")
+
+    def test_damaged_records_stay_in_history(self):
+        """R4-5: a record with a bad start, an unknown status or a padded date is never half restored."""
+        recs = [{"date": "2026-12-07 ", "target_id": "A", "status": "done", "start": 2461382.5, "end": 2461382.6},
+                {"date": "2026-12-07", "target_id": "B", "status": "done", "start": "x", "end": 2461382.6},
+                {"date": "2026-12-07", "target_id": "C", "status": "weird", "start": 2461382.5,
+                 "end": 2461382.6},
+                {"date": "2026-12-07", "target_id": "D", "status": "done", "start": float("nan"),
+                 "end": 2461382.6}]
+        out = planner.prepare_build(Schedule(nights=[], history=recs), date(2026, 12, 7), 1, date(2026, 12, 7))
+        self.assertEqual([b["target_id"] for n in out.nights for b in n["blocks"]], ["A"], "padded date restored")
+        self.assertEqual(sorted(r["target_id"] for r in out.history), ["B", "C", "D"])
+
+    def test_move_gray_for_a_marked_block(self):
+        """R4 seen in passing: Move to night… on a Done block would drop its mark: gray with the reason."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[2]
+        app.show_page(2)
+        page.build(date(2026, 10, 20), 2)
+        self.pump()
+        tab = page.tabs[0]
+        tab.shown()
+        nd = page.night(0)
+        bl = nd.blocks_obj()
+        bl[0].status = "done"
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[0] = nd.to_dict()
+        tab.fill()
+        tab.select_block(0)
+        self.tick()
+        self.assertTrue(tab.move_btn.instate(["disabled"]))
+        self.assertIn("is marked", app.gates.reason(tab.move_btn))
+        self.assertFalse(tab.move_block(0, 1))
+
+    def test_search_failed_words(self):
+        """R3-9: the mark window says the search failed, in plain words (no raw [Errno …])."""
+        self.golden_home()
+        app = self.open()
+        import actuals
+        import sched_app as sa
+        page = app.pages[2]
+        app.show_page(2)
+        page.build(date(2026, 10, 20), 1)
+        self.pump()
+        nd = page.night(0)
+        real = actuals.lights_for
+
+        def boom(*a, **k):
+            raise PermissionError(13, "Permission denied", "W:/lib")
+        actuals.lights_for = boom
+        try:
+            w = sa.MarkWindow(app, nd, nd.blocks_obj()[0], "done", modal=False)
+            self.tick(0.8)
+            self.assertEqual(w.read_var.get(), "The search for this night's Lights folder failed (Permission "
+                                               "denied); Browse… to it, or type the values.")
+            w.close()
+        finally:
+            actuals.lights_for = real
+
+    def test_zone_note(self):
+        """R3-4: SHOBS-P without a time zone and none here: check the guessed one."""
+        p = os.path.join(self.tmp, "p.json")
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump({"site_lat": 35.3, "site_lon": -81.9}, fh)
+        os.environ["SHOBS_P_SETTINGS"] = p
+        self.golden_home()
+        app = self.open()
+        app.settings["site"]["tz"] = ""
+        setup = app.pages[0]
+        settings.read_shobs_p()
+        setup._show_provenance()
+        self.assertIn("SHOBS-P's settings have no time zone; check the one guessed here and Save.",
+                      setup.prov_var.get())
+
+    def test_old_dew_line_shown_plain(self):
+        """R3-8: a night saved before the plain dew forecast shows it plainly."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[2]
+        app.show_page(2)
+        page.build(date(2026, 10, 20), 1)
+        self.pump()
+        nd = page.night(0)
+        nd.notes = list(nd.notes or []) + ["⚠ Dew expected from 01:00"]
+        app.schedule.nights[0] = nd.to_dict()
+        tab = page.tabs[0]
+        tab.shown()
+        tab.fill()
+        texts = [str(w.cget("text")) for w in tab.notes_box.winfo_children()]
+        self.assertIn("Dew expected from 01:00", texts)
+        self.assertNotIn("⚠ Dew expected from 01:00", texts)
 
 
 class Tools(unittest.TestCase):

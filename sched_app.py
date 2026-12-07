@@ -5487,6 +5487,7 @@ class SchedulePage:
         app.ask_stale_hand_set(start, start + timedelta(days=max(1, n) - 1))
         # the copy AFTER the hand-set question, so a Remove there is not undone (review R2-3)
         prior = Schedule.from_dict(app.schedule.to_dict())
+        live_at_start = Schedule.from_dict(app.schedule.to_dict())   # what _merge_live compares with (R4-1)
         # every target goes to the planner (it plans only the ticked ones): a kept hand-set block of an unticked
         # target then says "not ticked to plan", not "no longer in your list" (1.3.0)
         targets = [Target.from_dict(t.to_dict()) for t in app.targets]
@@ -5511,7 +5512,9 @@ class SchedulePage:
             self._prefetch_info(sch)
             return sch, wx, note
         settings.log(f"build schedule {start} × {n}, {len(targets)} targets")
-        self._run(work, lambda r, e: self._built(r, e, prior), f"Building {nn}", steps=True)
+        # review R4-1: the live edits are judged against the schedule as it was when the build started, not
+        # against the prepared copy (whose restored marks would otherwise look like edits to undo)
+        self._run(work, lambda r, e: self._built(r, e, live_at_start), f"Building {nn}", steps=True)
 
     def _widened(self, start: date, n: int, dates: list[str]):
         """Fable SCHED-3: the nights `dates` hold still-planned blocks you locked or set and fall outside the span
@@ -6587,6 +6590,8 @@ class NightTab:
         if why:
             return why
         _i, b = self.selected()
+        if (b.status or "planned") != "planned":           # review R4 (seen): a Move would drop the mark
+            return "This block is marked (it is a record of what happened); clear its Status first to move it."
         if b.fixed:
             return fixed_move_refusal(b.name).lstrip("✖ ")
         if len(self.app.schedule.nights) < 2:
@@ -6664,6 +6669,9 @@ class NightTab:
         if s is None:
             return
         i, b = s
+        if (b.status or "planned") != "planned":
+            self._act("This block is marked (it is a record of what happened); clear its Status first to move it.")      # backstop (Move is gray)
+            return
         if b.fixed:
             self._act(fixed_move_refusal(b.name))
             return
@@ -6689,6 +6697,9 @@ class NightTab:
             return False
         night = self.night()
         b = night.blocks_obj()[i]
+        if (b.status or "planned") != "planned":
+            self._act("This block is marked (it is a record of what happened); clear its Status first to move it.")
+            return False
         if b.fixed:
             self._act(fixed_move_refusal(b.name))
             return False
@@ -7825,8 +7836,7 @@ class ExportPage:
                 plots = None                         # the card still prints, without plots
                 note = f" The night plots could not be drawn ({exc}), so it has none."
             elif getattr(self, "_plot_faults", None):
-                note = f" Without the plot for {and_list(self._plot_faults)}."
-                self._card_warn = True                  # review R3-9: a missing plot is a fault: ⚠, not ✔
+                note = f" Without the plot for {and_list(self._plot_faults)}."   # R3-9: a fault: ⚠ (by the note)
             self._make_card(ex, nights, plots, open_browser, note)
         self.app.jobs.run(work, done, None, "Drawing the night plots for the plan card", counted=True)
         return None
@@ -7873,10 +7883,9 @@ class ExportPage:
                 why = "no browser answered"
             if not opened:
                 self._msg(f"✖ The browser did not open ({why}). The plan card is saved at {path}: open it "
-                          "yourself and print it from there.")
+                          "yourself and print it from there." + note)
                 return path
-        icon = "⚠" if (getattr(self, "_card_warn", False) or note) else "✔"
-        self._card_warn = False
+        icon = "⚠" if note else "✔"                     # review R4-3: from this card's own note, nothing left over
         self._msg(self._stale_mark(f"{icon} The plan card is open in your browser; print it from there." + note))
         return path
 
