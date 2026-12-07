@@ -15,7 +15,7 @@ This chapter covers:
 - **Export to NINA**,
 - the camera angle in both lists.
 
-![The OBSPlan page: the night ticks with their block counts, Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Sun 06 and Mon 07 Dec (the other nights unticked), each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 3 %, down all night"); under Sun 06 Dec, the ASIAIR result line with Open folder, Open as text and Show file contents; in each table the Exposure cell with its verdict word under it (DY Peg 20 s est., Detectable? on green)](img/07-obsplan-page.png)
+![The OBSPlan page: the night ticks with their block counts (Sun 06 Dec, past, unticked), Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Mon 07 and Tue 08 Dec (the other nights unticked), each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 1 %, down all night"); under Mon 07 Dec, the ASIAIR result line with Open folder, Open as text and Show file contents; in each table the Exposure cell with its verdict word under it (U Peg 10 s est., Detectable? on green)](img/07-obsplan-page.png)
 
 ## Choose the nights
 
@@ -80,7 +80,7 @@ pages if it fits on one.
 The card is saved as `plan_card.html` in SHOBS-SCHED's cache folder (chapter 2), replaced each time you print. If the
 browser does not open, the result line gives the file's full path so you can open it yourself.
 
-![The plan card open in a browser: the title "Photometry plan, Sun 15 Nov to Mon 16 Nov 2026", the site line, Sun 15 Nov's facts and weather, its night plot in print colors, the nightly table (its Exposure cells with the verdict in bold under them), and the Flats, Darks and Free time lists](img/07-plan-card-print.png)
+![The plan card open in a browser: the title "Photometry plan, Mon 07 Dec to Tue 08 Dec 2026", the site line, Mon 07 Dec's facts and weather (its plain "Dew from 01:00"), its night plot in print colors (gray bars, the "dew from 01:00" label), and the start of the nightly table (its Exposure cells with the verdict in bold under them)](img/07-plan-card-print.png)
 
 > **Tip:** Untick past nights before printing: the card is easier to use at the telescope with only the nights to
 > come.

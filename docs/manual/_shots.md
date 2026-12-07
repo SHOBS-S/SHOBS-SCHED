@@ -157,6 +157,25 @@ the real observatory's coordinates or name. Save as PNG in `docs/manual/img/` wi
 | `img/06-night-tab-lower.png` | 6 | A second night: a block with "stop by … at the latest", a transit whose Meridian reads "(flip)", its "⚠ Meridian flip during the transit" caution, the Notes led by the verdict, the tab marked ⚠. |
 | `img/08-busy-bar-find.png` | 8 | The green busy bar during Find suggested transits, showing the stage and its count ("…: the best with their most precise ephemeris… 10 of 37"). |
 
+## 1.5.0 Fable fixes: what was reshot (7 Dec 2026)
+
+Done on build-1.5.0-fable (installed in `C:\Astro\shobs_sched`, with changes 28–29 first), example site, no SHOBS-P,
+no SHOBS-FLUX profile, no SHOBS-DATA library. All 14 images in the table below were retaken; the rest were kept.
+
+- `02-first-start`, `03-setup-saved`, `04-setup-page`, `04-fits-summary`, `03-targets-two`, `03-night-tab`: a fresh
+  settings folder, the example values typed as in 1.5.0 (Example 10in, 250 mm, the FITS-read camera, horizon
+  0 20 / 90 25 / 180 15 / 270 22, darks 60, 120, 180). `02-first-start` and `04-setup-page` are two captures joined
+  (the sidebar taken whole from the first). `04-fits-summary` reads `example_frame2.fits` after Save. `03-targets-two`
+  caught within the 6 s by the shot helper's BURST command. `03-night-tab` is tonight's real Mon 07 Dec (dew from
+  20:00, before the WASP-12 b block: its new caution shows).
+- `05-targets-page`: the example home with its suggested transits taken out; `01-window-parts` made from it with the
+  1.5.0 labels laid over.
+- `06-history`, `09-credits-page`, `07-obsplan-page` (Mon 07 and Tue 08 Dec ticked, Export to ASIAIR on Mon 07) and
+  `07-plan-card-print` (Mon 07 to Tue 08 Dec, cropped to the page: no browser bar, no username) on the example home.
+- `06-night-tab`, `06-night-tab-lower`: every night of the 30 Nov schedule had passed (each tab then says to build),
+  so (John 7 Dec) a real rebuild from Tue 01 Dec to tonight: Wed 02 Dec with U Peg selected (dew from 18:51, before
+  its block), and Tue 01 Dec with HD 219134 Done (Recorded from the frames). No transit flip shows in these two now.
+
 ## 1.5.0 Fable fixes: reshoots
 
 The fixes after the Fable review changed what these shots show. No image was edited; each one below is to be shot

@@ -1028,5 +1028,33 @@ class Tools(unittest.TestCase):
                                "judged on the target alone.")
 
 
+@unittest.skipUnless(HAVE_TK, "needs Tk")
+class ReshootNits(Base):
+    """Nits found while reshooting the manual on the fixed build (7 Dec 2026)."""
+
+    def test_removed_line_cleared_when_a_target_is_added(self):
+        # "✔ Removed DY Peg." stayed under the lists after DY Peg was added back
+        from models import Target
+        self.golden_home()
+        app = self.open()
+        page = app.pages[1]
+        t = Target(name="RR Testvar", kind="variable", mode="V", ra=347.21, dec=17.22, source="VSX")
+        t.elements = {"vtype": "SXPHE", "any_time": True}
+        page.accept(t)
+        self.pump()
+        page.select_target(t.id)
+        self.pump()
+        self.assertEqual([x.name for x in page.selected_targets()], ["RR Testvar"])
+        from unittest import mock
+        with mock.patch("sched_app.ask_yes_no", lambda *a, **k: True):
+            page.remove_selected()
+        self.assertTrue(page.msg_var.get().startswith("✔ Removed RR Testvar"), page.msg_var.get())
+        t2 = Target(name="RR Testvar", kind="variable", mode="V", ra=347.21, dec=17.22, source="VSX")
+        t2.elements = {"vtype": "SXPHE", "any_time": True}
+        page.accept(t2)
+        self.assertEqual(page.msg_var.get(), "")
+        self.assertEqual(page.add_ind.var.get(), "✔ Added RR Testvar (VSX).")
+
+
 if __name__ == "__main__":
     unittest.main()

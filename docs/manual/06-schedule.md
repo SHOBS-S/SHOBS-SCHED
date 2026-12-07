@@ -165,8 +165,8 @@ is inside the transit).
 Each night has a tab named by its date, for example **Tue 20 Oct**. A **⚠** in front of the name means the night
 needs your attention: a block still planned (not yet marked) has a caution you should act on, or the night has a
 night-wide ✖ (no dark time). A target that didn't fit, a cloudy forecast, the plain night-wide line *Dew expected
-from 04:05* above the plot (a block that the dew reaches has its own *⚠ Dew expected from …* caution, and that
-one does mark the tab), and the plain
+from 04:05* above the plot (a block that the dew reaches, or that starts after the dew onset, has its own *⚠ Dew expected from …*
+caution, and that one does mark the tab), and the plain
 cautions *Baseline trimmed*, *Ephemeris uncertain*, *This target is no longer in your list* and *This target
 is not ticked to plan* do not put a ⚠ on the tab; you still see them on the night itself. A night that has passed says **(past)**.
 
@@ -180,7 +180,7 @@ The Moon is given in the order the dark night meets it: whether it is up or down
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Mon 30 Nov (past), its tab marked ⚠): the night's line, the plain dew line and the plain "has passed: this tab is the record of that night" line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip at 22:06, the HD 219134 block (marked Done, ✓); the nightly table with its 1 s (est.) and 20 s (S/N) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Meridian flip during the transit (22:06)" and "⚠ Dew expected from 00:20", the Lock, Remove, Move to night… (grayed for a transit), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab.png)
+![A night tab (Wed 02 Dec (past), its tab marked ⚠): the night's line (Moon 30 %; dew from 18:51), the plain dew line and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) with its dew-onset marker above the night plot, the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes with "⚠ Dew expected from 18:51 (before this block starts)", the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b out of reach; DY Peg and HD 219134 kept out by the dew) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -290,7 +290,7 @@ A caution that needs you to do something carries a **⚠**. One that is only inf
 | *⚠ Zenith keyhole: 87° at 23:40* | Alt-az mount: the target passes too near the zenith to track smoothly. |
 | *⚠ estimate: peak ~45k, near your 32k limit — check a frame* | Your exposure may go past the linear limit. Take a test frame. |
 | *⚠ estimate: even 0.75 s may saturate…; defocus* | A star too bright for the shortest standard exposure. Defocus, and write "defocus" in its notes. |
-| *⚠ Dew expected from 04:05* | Dew is forecast during the block (*…: the block ends there* when the dew setting cut it short). |
+| *⚠ Dew expected from 04:05* | Dew is forecast during the block (*… (before this block starts)* when the dew is already there when the block begins; *…: the block ends there* when the dew setting cut it short). |
 | *⚠ Below your limits 03:10–03:40* (or *… at 03:10* for a moment) | One of your own (locked) blocks now runs below your limits. A marked block (Done, Partial, Clouded out) gets no such caution: it is a record of what happened. |
 | *⚠ Overlaps your block …* / *⚠ Inside a blackout: …* | One of your own blocks clashes with another or with a no-transit window. |
 | *This target is no longer in your list* | Information. A block you locked or set by hand, kept when its target was removed. Remove it if you no longer want it. |
@@ -346,7 +346,7 @@ was, on the clock from before the change: 02:30 becomes 03:30 on the new clock, 
 
 Under the table are three boxes.
 
-![The same night with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:52–19:52, 0.75 s × 210 (from the frames)." and "Your note: Defocused (+125 steps after autofocus)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
+![Another past night (Tue 01 Dec) with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:47–19:46, 0.75 s × 210 (from the frames)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
 
 **Flats and darks to shoot.** For example *Flats: one set at the night's camera angle; a meridian flip's 180° turn
 needs no new flats*, and *Darks to shoot: 0.75 s, 45 s, 60 s*. A defocused target adds *flats at the defocus position
@@ -519,7 +519,7 @@ blocks, by their recorded times where there are some, else as planned. Under it,
 Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*; the Monday's date follows Setup's **Dates**:
 *Nov 30 3/5*, or the full date *2026-11-30 3/5* in the ISO style).
 
-![The History page, sorted by night (newest first): the summary (Nights planned 18 · Clear nights (a Done) 6 of 18 (33 %) · Hours observed 13.2 of 80.4 h · Not marked 30 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from 5 Dec back to 16 Nov with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, two grayed U Peg rows marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
+![The History page, sorted by night (newest first): the summary (Nights planned 19 · Clear nights (a Done) 6 of 19 (32 %) · Hours observed 13.2 of 86.4 h · Not marked 33 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from Sun 06 Dec 2026 back to Tue 17 Nov 2026 (the Night column in Setup's Dates style) with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, a grayed U Peg row marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
 
 **Export CSV…** saves the rows as listed (in the order shown) as a CSV file for a spreadsheet: the night (ISO date),
 target, mode, status, planned start, end and minutes, actual start, end and minutes, exposure, frames, where the

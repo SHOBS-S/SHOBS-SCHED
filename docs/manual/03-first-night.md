@@ -89,7 +89,7 @@ WASP-12 b, then its times: *Ingress 22:00, mid 23:30, egress 01:00 (±1 min)*. W
 before its meridian, its notes say so: *Start before the meridian and let it flip (~20:13). Pre-flip frames carry no
 weight in the night mean.*
 
-![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; 50–100 % cloud until 06:00, dew from 01:00), the weather strip, the night plot with the DY Peg block (19:44–21:06) and the WASP-12 b transit block (21:09–02:00) selected, and the nightly table under it, its notes led by each block's verdict](img/03-night-tab.png)
+![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; overcast until 03:00, then clear; dew from 20:00), the plain line "Dew expected from 20:00", the weather strip, the night plot with the DY Peg block (18:57–20:00) and the WASP-12 b transit block (21:09–02:00) selected, the nightly table under it, its notes led by each block's verdict, and the selected block's own "⚠ Dew expected from 20:00 (before this block starts)"](img/03-night-tab.png)
 
 ## Step 4: Print the plan card
 

@@ -3442,6 +3442,9 @@ class TargetsPage:
             t.added = self.app.tonight().isoformat()
         t.suggested = False
         self.app.targets.append(t)
+        # reshoot nit (7 Dec): the line under the lists is the last action's result; an earlier "✔ Removed DY Peg."
+        # must not stay once DY Peg is added back (add_star sets its own line after this)
+        set_msg(self.msg_var, self.msg, "")
         self.app.save_targets()
         self.app.targets_changed()
         settings.log(f"added target {t.name} ({t.kind}, {t.mode}, {t.source})")

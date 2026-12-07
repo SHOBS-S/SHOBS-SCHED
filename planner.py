@@ -2026,6 +2026,10 @@ class _Night:
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)}: the block ends there")
             elif b.start < self.dew < b.end:
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)}")
+            elif self.dew <= b.start:
+                # reshoot finding (John 7 Dec): a block wholly after the onset runs in dew all the way, so it is
+                # warned too, not less than a block the dew only reaches partway
+                cautions.append(f"⚠ Dew expected from {self.hh(self.dew)} (before this block starts)")
         hours = (self.weather or {}).get("hours") or []
         inside = [h for h in hours if h.get("jd") is not None and b.start - 0.5 / 24 <= h["jd"] <= b.end]
         if inside:
