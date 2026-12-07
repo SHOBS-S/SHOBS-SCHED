@@ -71,13 +71,13 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   tried in turn; on Linux `./run_linux.sh` and `./run_selftest.sh` replace `start_linux.sh`; the self-test says how
   it went. Also: the citation form shared with SHOBS-P, -FLUX and -DATA, the campaign stars' VSX type and
   period on the Targets page, and an empty VizieR answer read as "no star".
-* **After the Fable review**: a button that cannot work now is gray and says why when the pointer rests on it
-  (no more "select … first" scolding), and every button darkens while pressed; ⚠ is kept for what is serious and
-  needs you (a saved copy used, the forecast's age, a night's dew forecast or a target already in the list are
-  plain notes); **Build** never files a night that has not happened in the history, files every past night it does
-  not cover with its marks (a mark is never lost), and asks (**Keep it** / **Drop it**, or **Keep them** /
-  **Drop them**) before leaving out nights with still-planned blocks you locked or set; Setup has **Dates**
-  (Wed 04 Nov / Wed Nov 04 / Wed 2026-11-04) and an **Observer code** field; **Open in Notepad** is now **Open as text** (TextEdit on a Mac); the self-test's last
+* **After the Fable review**: a button that cannot work now is gray and says why when the pointer rests on it (no more
+  "select … first" scolding), and every button darkens while pressed; ⚠ is kept for what is serious and needs you (a
+  saved copy used, the forecast's age, a night's dew forecast or a target already in the list are plain notes);
+  **Build** never files a night that has not happened in the history, files every past night it does not cover with its
+  marks (a mark is never lost), and asks (**Keep it** / **Drop it**, or **Keep them** / **Drop them**) before leaving
+  out nights with still-planned blocks you locked or set; Setup has **Dates** (Wed 04 Nov / Wed Nov 04 / Wed 2026-11-04)
+  and an **Observer code** field; **Open in Notepad** is now **Open as text** (TextEdit on a Mac); the self-test's last
   line is `RESULT: ALL PASSED` or `RESULT: N FAILED: …`; the new-version tick moved from Setup to **Credits and
   sources**.
 * **Small fixes**: Setup's *✔ Saved.* goes away as soon as a field is changed or a FITS frame is read (it no longer
