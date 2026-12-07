@@ -1,5 +1,5 @@
 @echo off
-rem SHOBS-SCHED self-test: checks this copy of SHOBS-SCHED with the same Python the shortcuts use (numpy, Tkinter, time zones).
+rem SHOBS-SCHED self-test: checks this copy of SHOBS-SCHED with the same Python the shortcuts use (NumPy, Matplotlib, time zones, Tkinter).
 rem It changes no data. The log goes to selftest_log.txt here and to Downloads\SHOBS-SCHED_selftest_log.txt.
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup_python.ps1" -AppDir "%~dp0." -Action selftest

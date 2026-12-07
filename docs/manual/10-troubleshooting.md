@@ -19,16 +19,20 @@ temporary folder and deletes it at the end.
 1. Open the SHOBS-SCHED program folder.
 2. Double-click **Run self-test.bat** (on a Mac, **Run self-test.command**; on Linux, type `./run_selftest.sh` in a
    terminal in that folder). A console window opens.
-3. Wait for it to finish (usually under a minute).
-4. Read the last lines. The test's own last line should be `ALL PASSED`, and the window then says `✔ Self-test
-   passed.` and where the log is. `✖ Self-test: N checks failed` means some checks failed (the `FAILED` line names
-   them); `✖ The self-test itself crashed` means it did not get to the end; when setup failed, the test never ran
+3. Wait for it to finish (about a minute; longer when the online services are slow or not answering, because the
+   last section waits for each of them).
+4. Read the last lines. The test's own last line should be `RESULT: ALL PASSED`, and the window then says `✔
+   Self-test passed.` and where the log is. `✖ Self-test: N checks failed (the RESULT line above names them).`
+   means some checks failed: the test's last line then reads `RESULT: N FAILED: …` and names them. `✖ The
+   self-test itself crashed (see CRASHED above).` means it did not get to the end; when setup failed, the test never ran
    (below). The lines above say why. Send the log either way.
 
 The sections:
 
-- **1. Environment**: your Python, NumPy, Matplotlib (with its Tk part, for the night plot), Tk, the time zones, and the
-  time-zone guess.
+- **1. Environment**: your Python, NumPy, Matplotlib (with its Tk part, for the night plot), Tk, the time zones, the
+  time-zone guess, and (new in 1.5.0) *shared files match shared_manifest.json*: the files SHOBS-SCHED shares with the
+  other SHOBS apps (the start files and the shared `.py` files) are the ones it was released with. A `FAIL` there
+  names the file; unzip SHOBS-SCHED again.
 - **2. Sky and events**: dark times, transit times, a no-transit window and a meridian time, against a known week of
   hand-made plans (each within a few minutes).
 - **3. Planner**: those five nights built again (every target placed, no overlaps), and a seven-night build.
@@ -39,6 +43,9 @@ The sections:
   gives *Detectable?*; a saturating exposure says *Saturates?*; the Moon on a measured sky; on the cold start
   Longest safe is 1.3.0's rule; with a profile, Longest safe never says Saturates; a zero point typed in Setup gives Best precision and one peak model; the flip notes by
   type; SHOBS-P's DOI.
+- **4c. Exposure bounds and the new-version check** (new in 1.4.1): a short-period pulsator's exposure is capped by
+  its period (the cadence bound), an answer comes back even when the cap is shorter than the shortest exposure, and
+  the new-version note reads a release's highlights (without the network).
 - **4d. History and what happened** (new in 1.5.0): the History page's Replaced rule (a never-marked block on a
   night with a Done block is not counted), a block's actual times, exposure and frames read from a frame's header,
   and the shared SHOBS-DATA link file's version.
@@ -52,10 +59,11 @@ The sections:
   … TOIs (not FP/FA)`, or a `NOTE` ending `Find suggested transits searches without it`. (The ExoFOP table is large;
   this check can take a minute.)
 
-Each check is `PASS` or `FAIL`. If the end says `FAILED: N check(s): …`, the lines marked `FAIL` say which.
+Each check is `PASS` or `FAIL`. If the last line says `RESULT: N FAILED: …`, it names the failed checks, and the
+lines marked `FAIL` above it give the detail.
 
 **The log** goes to `selftest_log.txt` in the program folder and a copy to `SHOBS-SCHED_selftest_log.txt` in your
-Downloads folder. Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
+Downloads folder (your home folder if there is none). Attach it to any problem report. When setup failed (on Windows: setup's own ✖ line and *Leave this
 window open and copy the message above.*; on a Mac or Linux: `✖ The self-test could not run (setup failed, see the
 lines above).`), the test never ran and there is no log: copy the message instead.
 
@@ -72,8 +80,8 @@ If something goes wrong inside the window, the status strip says *✖ Something 
 The folder name starts with a dot. On Windows, type `%USERPROFILE%\.shobs_sched` into the Explorer address bar to
 open it. On Linux or a Mac it is `~/.shobs_sched`.
 
-**On a Mac, when SHOBS-SCHED does not start.** If **Start SHOBS-SCHED.command** fails, its Terminal window stays
-open and says *SHOBS-SCHED did not start, or stopped with an error. Copy the message above.* It then names the two
+**On a Mac, when SHOBS-SCHED does not start.** If **Start SHOBS-SCHED.command** (or the SHOBS-SCHED app made by
+**Create shortcut.command**) fails, its Terminal window stays open and says *SHOBS-SCHED did not start, or stopped with an error. Copy the message above.* It then names the two
 logs: *The package install log is ~/Library/Application Support/SHOBS-SCHED/pip_log.txt; the program's own log is
 ~/.shobs_sched/sched.log.* Send both with your report. (In Finder, **Go → Go to Folder…** and paste the path.)
 
@@ -96,7 +104,7 @@ If the message instead says *matplotlib is installed but its Tk backend does not
 a window with this Python. Do the step above first; if the message stays:
 
 - **Windows:** reinstall Python from python.org with **tcl/tk and IDLE** ticked.
-- **Mac:** install Python 3.13 from python.org (it includes Tk).
+- **Mac:** install Python 3.14 from python.org (it includes Tk).
 - **Linux:** install your Python's Tkinter package (e.g. `python3-tk`).
 
 If the message reads *⚠ Night plot needs matplotlib (nightplot.py did not load): install SHOBS-SCHED again*, a
@@ -111,7 +119,7 @@ data, and SHOBS-SCHED asks them in turn:
 
 | Service | Used for | When it does not answer |
 |---|---|---|
-| NASA Exoplanet Archive | Planets, ephemerides, the transit list, a star's planets | The saved copy is used (with a ⚠ saying how old). A planet never looked up before cannot be added until it answers. |
+| NASA Exoplanet Archive | Planets, ephemerides, the transit list, a star's planets | The saved copy is used (a plain note after the ✔ says how old). A planet never looked up before cannot be added until it answers. |
 | AAVSO VSX | Variable stars | VizieR's copy of VSX is asked instead; if that fails too, the saved copy. |
 | VizieR (CDS) | VSX's copy; the variable-star search | VizieR's other service at CDS is asked, then its mirrors at the CfA and at IDIA (Cape Town); if none answers, the saved copy, if any. |
 | SIMBAD (CDS) | Positions of other stars | Its mirror at IDIA (Cape Town) is asked; if that fails too, the saved copy. With neither, a planet host star's position is taken from the NASA Exoplanet Archive. |
@@ -125,6 +133,9 @@ SHOBS-SCHED tells a service that does not answer from one that does not know the
 
 - *SIMBAD does not know HD 12345. Check the spelling, or type the coordinates by hand.* SIMBAD answered: check the
   name.
+- *No planet, variable star, SIMBAD object or Gaia star is called …* for a star you know is real (a new discovery,
+  a faint field star): SIMBAD simply does not list it. Type its Gaia DR3 number, a name with its position in it
+  (APASS J…, 2MASS J…) or its RA and Dec instead (chapter 5).
 - *SIMBAD did not answer (…) and there is no saved copy for HD 12345. Try again later.* SIMBAD (and its mirror) could
   not be reached, or reported a problem on its side: the name may be fine.
 
@@ -154,7 +165,7 @@ These two are asked only when you choose a **Priority** in **Find suggested tran
 is saved for a week.
 
 - **The server does not answer, or the list needs a login now.** The search goes on without that list and says so
-  with a ⚠ (*⚠ ExoFOP did not answer (…) — searched without its priorities.*). With a saved copy, that copy is used
+  in a plain note on its ✔ line (*✔ … ExoFOP did not answer (…) — searched without its priorities.*). With a saved copy, that copy is used
   (*…; using the saved copy from 3 days ago*). Nothing for you to fix: try again later. ExoFOP's table is large
   (about 4 MB) and its server can be slow; SHOBS-SCHED waits up to two minutes for it.
 - **✖ … answered, but its list is not in the form SCHED knows (a format change or a SCHED bug; please report it).**
@@ -174,7 +185,7 @@ Saved answers from the services are kept in `.shobs_sched\cache` in your user fo
 | The variable-star search | 1 day |
 | The forecast | 3 hours |
 
-An old copy is still used, with a ⚠, when a service does not answer. You can delete the cache folder at any time
+An old copy is still used, with a plain note saying so, when a service does not answer. You can delete the cache folder at any time
 (with SHOBS-SCHED closed): everything is fetched again when needed. Your targets keep the values they were added
 with; the cache only speeds up and backs up the lookups.
 
@@ -184,6 +195,7 @@ The latest printed card, `plan_card.html`, is kept in the same folder.
 
 | Problem | Likely cause | Fix |
 |---|---|---|
+| *✖ SHOBS-SCHED is being set up in another window.* | A second start (or a second double-click of **Create shortcuts.bat**) while the first setup was still running. | Wait for that window to finish, then start again. A setup that was cut off (window closed, computer restarted) frees its lock by itself. |
 | All times are off by some hours. | The time zone on the Setup page is wrong (or still the guess from a computer in another zone). | Pick your site's zone and **Save**. |
 | Times are right, but the target is in the wrong part of the sky. | Longitude has the wrong sign. | West longitudes are negative (`-100.0`). |
 | A transit you expected says *none in the next 7 nights*. | Not all of it is in the dark and above your limits on those nights. | Look at more nights, lower **Minimum altitude** if your sky allows, or check the horizon profile. |
@@ -199,7 +211,7 @@ The latest printed card, `plan_card.html`, is kept in the same folder.
 | Setup changes "did not stick". | They were saved, but the schedule was built before. | Press **Build schedule** (the ⚠ line says so). |
 | **Find suggested transits…** finds few planets, or none. | The filters in Setup's **Suggestions and darks** box (host V range, depth, baseline, Moon-brightened sky) are tight for your nights, or **Hide out of reach** is ticked. The Find suggested transits pop-up shows the values it uses. | Widen them in Setup and **Save**, or untick **Hide out of reach**, then Find again. |
 | **Darks to shoot** lists exposures you already have. | **Darks you already have** in Setup's **Suggestions and darks** box is empty or missing them. | Type them there (for example `60, 120, 180`) and **Save**, then **Build schedule**. |
-| On untick, **Remove**, **Build schedule** or **Re-review schedule**, a question *Blocks set by hand* comes up. | A target that is no longer planned still has blocks you locked or set by hand; a rebuild keeps those. | **Remove** takes the blocks out too; **Cancel** keeps them in the schedule, with a note (*⚠ This target is not ticked to plan* or *⚠ This target is no longer in your list*) that does not mark the night's tab. |
+| On untick, **Remove**, **Build schedule** or **Re-review schedule**, a question *Blocks set by hand* comes up. | A target that is no longer planned still has blocks you locked or set by hand; a rebuild keeps those. | **Remove** takes the blocks out too; **Cancel** keeps them in the schedule, with a plain note (*This target is not ticked to plan* or *This target is no longer in your list*) that does not mark the night's tab. |
 | A target often says *Moon too close* in **Didn't fit**, even with the Moon well away from where you would worry. | Setup's **Moon distance at least** (by phase) is stricter than you need, or the target's own **Moon at least** is. The brackets name the limit used. | Lower the by-phase values (or choose **Fixed** or **Off**) in Setup, or give the target its own **Moon at least**, which wins. |
 | **Find suggested transits…** finds fewer planets than in 1.2.0. | 1.3.0 also keeps suggestions clear of the Moon by Setup's **Moon distance at least**; or a Priority is chosen, so only listed planets are searched. | Check the window's text (it names the Moon distance) and the Priority rows. |
 | Every equatorial block suddenly flips at its start. | **Tracks past the meridian** was saved as 0 by an older version (an empty field once saved 0). | Type your mount's real value (5 by default) and **Save**. Since 1.3.0 an empty field keeps the saved value. |
@@ -217,6 +229,10 @@ file in your user folder: `.shobs_sched_settings.json`, `.shobs_sched_targets.js
 Renaming keeps a copy in case you want it back.
 
 ## Reporting a problem
+
+Report problems as **GitHub Issues** on SHOBS-SCHED's page: <https://github.com/SHOBS-S/SHOBS-SCHED/issues>
+(press **New issue**; you need a GitHub account, which is free). Reports are not taken by email. You can drag the
+log files and screenshots into the issue.
 
 Include:
 

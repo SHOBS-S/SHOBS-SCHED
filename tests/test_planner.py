@@ -321,6 +321,28 @@ class LockedAndWeather(unittest.TestCase):
                                                                                  self.site.tz)})
         k = p2.blocks_obj()[0]
         self.assertTrue(any("Dew expected from 02:00" in c for c in k.cautions), k.cautions)
+        # reshoot finding (John 7 Dec): a block that starts after the onset runs in dew all the way: warned too
+        start = k.start
+        before = start - 1.0 / 24
+        p3 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
+                                 weather={"hours": [], "dew_onset": before})
+        k3 = p3.blocks_obj()[0]
+        self.assertAlmostEqual(k3.start, start, places=6)
+        dew3 = [c for c in k3.cautions if c.startswith("⚠ Dew expected from")]
+        self.assertEqual(len(dew3), 1, k3.cautions)
+        self.assertTrue(dew3[0].endswith("(before this block starts)"), dew3)
+        from models import serious_caution
+        self.assertTrue(serious_caution(dew3[0]), "it marks the tab like the other dew caution")
+        # dew arriving exactly at the block's start is dew during the block: the plain caution, no "before"
+        p5 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
+                                 weather={"hours": [], "dew_onset": start})
+        dew5 = [c for c in p5.blocks_obj()[0].cautions if c.startswith("⚠ Dew expected from")]
+        self.assertEqual(len(dew5), 1, p5.blocks_obj()[0].cautions)
+        self.assertNotIn("before this block starts", dew5[0])
+        # a block that ends before the dew gets none
+        p4 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
+                                 weather={"hours": [], "dew_onset": k.end + 1.0 / 24})
+        self.assertFalse(any("Dew" in c for c in p4.blocks_obj()[0].cautions), p4.blocks_obj()[0].cautions)
 
     def test_no_site(self):
         p = planner.build_night(self.d, Site(), self.optics, [gtarget(self.g, "NGC 7789")], {})

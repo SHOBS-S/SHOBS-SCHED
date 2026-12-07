@@ -15,13 +15,14 @@ This chapter covers:
 - **Export to NINA**,
 - the camera angle in both lists.
 
-![The OBSPlan page: the night ticks with their block counts, Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Sun 06 and Mon 07 Dec (the other nights unticked), each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 3 %, down all night"); under Sun 06 Dec, the ASIAIR result line with Open folder, Open in Notepad and Show file contents; in each table the Exposure cell with its verdict word under it (DY Peg 20 s est., Detectable? on green)](img/07-obsplan-page.png)
+![The OBSPlan page: the night ticks with their block counts (Sun 06 Dec, past, unticked), Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Mon 07 and Tue 08 Dec (the other nights unticked), each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 1 %, down all night"); under Mon 07 Dec, the ASIAIR result line with Open folder, Open as text and Show file contents; in each table the Exposure cell with its verdict word under it (U Peg 10 s est., Detectable? on green)](img/07-obsplan-page.png)
 
 ## Choose the nights
 
 Under **Nights** is one tick per night of the schedule, with its number of blocks, for example **Tue 20 Oct (3
 blocks)**. Tonight and the nights after it are ticked at first; past nights are not. The card below shows the ticked
-nights; **Print plan card** prints them.
+nights; **Print plan card** prints them. With no night ticked the button is gray (rest the pointer on it: *Tick
+one or more nights above first.*).
 
 With no schedule yet, the page says *No schedule yet: build one on the Schedule page.*
 
@@ -29,7 +30,7 @@ With no schedule yet, the page says *No schedule yet: build one on the Schedule 
 
 The printed card's title is **Photometry plan, Tue 20 Oct 2026** for one night, or **Photometry plan, Tue 20 Oct
 to Mon 26 Oct 2026** for several. Under it is your site line: the site's name, its latitude and longitude, and your
-observer code if SHOBS-P gave one (*Example Observatory · 40.000° N, 100.000° W*).
+observer code (Setup, or from SHOBS-P) when there is one (*Example Observatory · 40.000° N, 100.000° W*).
 
 For each night:
 
@@ -37,7 +38,7 @@ For each night:
   the dark night meets it (*Moon 62 %, down at dusk, rises 23:10*, or *Moon 95 %, up all night*; the same words as the
   Schedule page, chapter 6), and which clock the times are on (*Times: Local time (UTC−5)*).
 - **The weather**: *Weather (Open-Meteo): Clear until 02:00, then 60–80 % cloud. High 12 °C, low 4 °C, wind up
-  to 15 km/h. ⚠ Dew from 04:05*.
+  to 15 km/h. Dew from 04:05*.
 - **The night plot** (when **Include night plots** is ticked; printed card only).
 - **The nightly table**: **Time**, **Target**, **RA / Dec (J2000)**, **Alt**, **Meridian**, **Exposure**, **Frames**
   and **Notes**. The times are big and bold, so you can read them at the telescope. On screen each target's name sits on
@@ -63,9 +64,13 @@ you will actually do.
    remembered.
 3. Press **Print plan card**.
 4. While the plots are drawn, the busy bar at the lower left says *Drawing the night plots for the plan card…*
-   (with a count, *2 of 7*, for several nights). **Print plan card** is grayed until it is done.
+   (with a count, *2 of 7*, for several nights). **Print plan card** is gray until it is done (*Still drawing the
+   night plots for the plan card: it opens when they are done.*).
 5. The card opens in your web browser, and the result line says *✔ The plan card is open in your browser; print it
-   from there.* Print it from the browser (in most browsers, **Ctrl+P**).
+   from there.* Print it from the browser (in most browsers, **Ctrl+P**). If a night's plot could not be drawn,
+   the card still opens, and the line carries a ⚠ and says which one is missing and why: *⚠ The plan card is open
+   in your browser; print it from there. Without the plot for Tue 08 Dec (…).* (When every plot fails it names
+   every night; when the drawing job itself fails: *⚠ … The night plots could not be drawn (…), so it has none.*)
 
 The card is black on white with no colors you need, so it prints well on any printer. It is set up to print in
 landscape. With plots, each night takes
@@ -75,7 +80,7 @@ pages if it fits on one.
 The card is saved as `plan_card.html` in SHOBS-SCHED's cache folder (chapter 2), replaced each time you print. If the
 browser does not open, the result line gives the file's full path so you can open it yourself.
 
-![The plan card open in a browser: the title "Photometry plan, Sun 15 Nov to Mon 16 Nov 2026", the site line, Sun 15 Nov's facts and weather, its night plot in print colors, the nightly table (its Exposure cells with the verdict in bold under them), and the Flats, Darks and Free time lists](img/07-plan-card-print.png)
+![The plan card open in a browser: the title "Photometry plan, Mon 07 Dec to Tue 08 Dec 2026", the site line, Mon 07 Dec's facts and weather (its plain "Dew from 01:00"), its night plot in print colors (gray bars, the "dew from 01:00" label), and the start of the nightly table (its Exposure cells with the verdict in bold under them)](img/07-plan-card-print.png)
 
 > **Tip:** Untick past nights before printing: the card is easier to use at the telescope with only the nights to
 > come.
@@ -91,8 +96,8 @@ not import times or exposures; those are on your plan card.
 3. A result line under the night's heading says where the file went: *✔ ASIAIR: saved 3 targets for Tue 20 Oct to
    C:\Users\you\Downloads\SHOBS-SCHED_ASIAIR_2026-10-20.csv. In ASIAIR's Plan: Add → Import, and paste the file's
    text. Position angle 0.00° (set your usual camera angle in Setup).*
-4. Under the line are **Open folder**, **Open in Notepad** and **Show file contents ▸** (which shows the file's text
-   right there).
+4. Under the line are **Open folder**, **Open as text** (Notepad on Windows, TextEdit on the Mac, a text editor on
+   Linux) and **Show file contents ▸** (which shows the file's text right there).
 5. In ASIAIR, open **Plan**, choose **Add → Import**, and paste the file's text.
 
 The file is named `SHOBS-SCHED_ASIAIR_<date>.csv`. Its format is the one Telescopius gives ASIAIR (*Pane, RA, DEC,

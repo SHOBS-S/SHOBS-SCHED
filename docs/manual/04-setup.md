@@ -24,11 +24,11 @@ This chapter covers:
 - saving, and leaving the page with unsaved changes,
 - the planner settings that are not on the page.
 
-![The Setup page: Site, Mount and limits (with Moon distance at least: By Moon phase, Fixed, Off and the four phase values), Weather and the Photometry noise box on the left; Telescope and camera, Horizon profile, Suggestions and darks (darks on hand 60, 120, 180) and the New versions box on the right; Save at the bottom](img/04-setup-page.png)
+![The Setup page: Site, Mount and limits (with Moon distance at least: By Moon phase, Fixed, Off and the four phase values), Weather and the Photometry noise box on the left; Telescope and camera, Horizon profile, and Suggestions and darks (darks on hand 60, 120, 180) on the right; Save at the bottom](img/04-setup-page.png)
 
 The boxes sit in two columns when the window is wide enough: **Site**, **Mount and limits**, **Weather** and
-**Photometry noise (exposure by S/N)** on the left; **Telescope and camera**, **Horizon profile**, **Suggestions
-and darks** and **New versions** on the right. In a narrow window
+**Photometry noise (exposure by S/N)** on the left; **Telescope and camera**, **Horizon profile** and
+**Suggestions and darks** on the right. In a narrow window
 they sit in one column, in the order this chapter follows. The page scrolls when it does not fit.
 
 ## Where the values came from
@@ -40,9 +40,28 @@ The line at the top of the page says where the values on the page came from:
 - When values came from SHOBS-P or a FITS frame, a **✔** line says so, for example *✔ Site and telescope read from
   SHOBS-P (settings of 2026-10-20). Change them there, or override here. Camera values read from a FITS frame. Tags:
   from SHOBS-P, from FITS, set here.*
-- When SHOBS-P's *Tonight's transits* finder gave SHOBS-SCHED its first limits, the line adds: *The minimum altitude,
-  darkness and the “Suggestions and darks” filter started from SHOBS-P's Tonight's-transits finder (once; later
-  changes there do not move them).*
+- When an older SHOBS-P (before 2.3.0, which still had the *Tonight's transits* finder) gave SHOBS-SCHED its first
+  limits, the line adds: *The minimum altitude, darkness and the “Suggestions and darks” filter started from an
+  older SHOBS-P's Tonight's-transits finder (before 2.3.0; taken once, never again).*
+- When SHOBS-P's settings file is there but could not be used, the line says so in plain words:
+  *SHOBS-P's settings file could not be read (SHOBS-P may have been saving it); its values were not used this
+  time.* (start SHOBS-SCHED again later), *SHOBS-P's settings file could not be opened (Permission denied); its
+  values were not used this time.* (the file is locked or you may not read it; the words in brackets are the
+  computer's own), *SHOBS-P's settings file was written by a newer SHOBS-P; update
+  SHOBS-SCHED to read it. Its values were not used.*, or *SHOBS-P's settings file is not in a form SHOBS-SCHED
+  knows; its values were not used.* When the file has only part of a site, and the box for the missing value is
+  empty here too, it names what is missing, for example *SHOBS-P's settings have no site latitude or longitude;
+  enter them here.* (*… no site latitude; enter it here.* for one), or for the zone *SHOBS-P's settings have no
+  time zone; check the one guessed here and Save.* (the box then shows a zone guessed from this computer's
+  clock). Once SHOBS-SCHED has the value itself, nothing is said. Beside a note that the file was not used, the
+  line's first sentence is just *Enter your site and equipment once (or read the camera from a FITS frame).*; the
+  missing-value notes follow the ✔ line instead.
+- When SHOBS-SCHED cannot write its own settings file, the line starts with a standing **✖**: *✖ SHOBS-SCHED
+  cannot write its settings file (C:\Users\you\.shobs_sched_settings.json): changes last only until it is
+  closed. Check that the folder can be written to.* It stays until the next start finds the file writable.
+
+SHOBS-SCHED reads the settings file of SHOBS-P 2.4.0 and of older versions. It only reads it: it never changes it,
+and it never leaves a file of its own beside it.
 
 Beside many fields, a small gray **tag** says where that one value came from:
 
@@ -59,10 +78,11 @@ and *estimate* (a rough value SHOBS-SCHED uses because nothing better is known).
 The tag changes as soon as you type: a value you change shows *set here* at once. If you type a field back to exactly
 SHOBS-P's value and save, it follows SHOBS-P again.
 
-> **Note:** The minimum altitude, the darkness and the suggested-transits filter (the V range, depth and baseline in
-> the **Suggestions and darks** box) are taken from SHOBS-P's finder only
-> **once**, and only while SHOBS-SCHED still has its own default there. After that, changing them in SHOBS-P does
-> not move them here. This stops a later change in one program from quietly changing your plans in the other.
+> **Note:** SHOBS-P took its *Tonight's transits* finder out in 2.3.0. A settings file from an older SHOBS-P may
+> still hold that finder's limits. The minimum altitude, the darkness and the suggested-transits filter (the V
+> range, depth and baseline in the **Suggestions and darks** box) are taken from them only **once**, and only
+> while SHOBS-SCHED still has its own default there. After that, nothing in SHOBS-P moves them here. This stops a
+> change in one program from quietly changing your plans in the other.
 
 ## Site
 
@@ -71,10 +91,18 @@ SHOBS-P's value and save, it follows SHOBS-P again.
 | **Name** | Your observatory's name. It is printed on the plan card. Optional. |
 | **Latitude** | Degrees, north positive, south negative (e.g. `40.0`). Required. |
 | **Longitude** | Degrees, **east positive, west negative** (e.g. `-100.0` for 100° W). Required. |
-| **Elevation** | Height above sea level, in meters or feet (see **Lengths**). Optional; it fine-tunes the sky noise estimate. |
+| **Elevation** | Height above sea level, in meters or feet (see **Lengths**). Optional; it sets the scintillation in the noise estimate (higher sites twinkle less). |
 | **Time zone** | Your site's time zone, by its standard name (`America/Chicago`, `Europe/London`, `Australia/Sydney`). Required. |
 | **Temperatures** | **°C** or **°F**, for the weather and the dew setting. Display only. |
 | **Lengths** | **m** or **ft**, for the elevation (and wind in km/h or mph). Display only. |
+| **Dates** | How a day is written: **Wed 04 Nov**, **Wed Nov 04** or **Wed 2026-11-04**. Display only. |
+| **Observer code** | Your AAVSO observer code, printed on the plan card (*AAVSO code, for the plan card (optional)*). Tagged like the other fields: *from SHOBS-P* when SHOBS-P gave it, *set here* when you typed it. It is saved in capitals, without spaces around it, and after **Save** the box shows it that way (`jaba` becomes `JABA`). |
+
+**Dates.** Every day label in SHOBS-SCHED follows this choice: the night tabs, the Targets page, the "next chance"
+in **Didn't fit, and why**, the History page, the exported files' messages, the plan card and the night plot's
+title. The Schedule page's **first night** box follows it at once too, a date you typed there included. Where a
+day stands without its weekday (History's clear nights by week), the ISO style gives the full date
+(*2026-11-30*). Day and month names are always English (Wed, Nov), whatever language the computer is set to.
 
 ### The time zone
 
@@ -104,7 +132,8 @@ remote observatory in another zone, or a laptop that travels, still gets the tim
 | **Linear limit** | Raw ADU a star's peak should stay under (32000 if empty). | The exposure estimate keeps peaks under it. |
 
 Two ticks under these say whether a value is from the spec sheet rather than measured: **Full well is from the spec
-sheet** and **Linear limit is from the spec sheet**. A ticked one shows **⚠ estimate** beside it.
+sheet** and **Linear limit is from the spec sheet**. A ticked one shows a gray *(an estimate)* beside it. That is
+information, not a warning: a spec-sheet value is fine to plan with.
 
 Why the linear limit matters for photometry: above a certain level, a camera's pixels stop responding in proportion
 to the light, long before they saturate. A star whose peak goes past that level is measured too faint. SHOBS-SCHED
@@ -162,8 +191,11 @@ Values read from a frame are tagged *from FITS* and win over SHOBS-P's. Type ove
 | **Maximum airmass** | No block is planned at a higher airmass. 2.0 by default (about 30° altitude). |
 | **Darkness to plan in** | **Astronomical (Sun −18°)** or **Nautical (Sun −12°)**. |
 | **Moon distance at least** | **By Moon phase** (the default), **Fixed** or **Off**: how close the Moon may come to any target that has no Moon limit of its own (see "The Moon distance" below). |
-| **Fixed** | Degrees, used when **Fixed** is chosen. 30° by default. |
-| **By phase** | Four small boxes, **crescent**, **quarter**, **gibbous** and **full**, used when **By Moon phase** is chosen. 20°, 35°, 50° and 70° by default. |
+| **Fixed** | Degrees, used when **Fixed** is chosen. 30° by default. The box is gray unless **Fixed** is chosen. |
+| **By phase** | Four small boxes, **crescent**, **quarter**, **gibbous** and **full**, used when **By Moon phase** is chosen. 20°, 35°, 50° and 70° by default. The boxes are gray unless **By Moon phase** is chosen. |
+
+A gray Moon box keeps its value; it comes back when you choose its setting again. Rest the pointer on a gray box
+and it says when it is used (*Used when Fixed is chosen above.*, *Used when By Moon phase is chosen above.*).
 
 ### Meridian flips
 
@@ -236,7 +268,8 @@ Transit baselines may run into nautical twilight even when you plan in astronomi
 (ingress to egress) must be in the dark, but the out-of-transit stretches can start a little earlier and end a little
 later.
 
-If SHOBS-P's finder used another darkness (for example Sun −15°), that value appears in the drop-down too.
+If an older SHOBS-P's finder (before 2.3.0) gave another darkness (for example Sun −15°), that value appears in
+the drop-down too.
 
 ### The Moon distance
 
@@ -276,7 +309,8 @@ Some details:
 - **When the Moon spoils a target**, the reason says which limit was used, for example *Moon too close (38° at best;
   default for a gibbous Moon 50°)*, *Moon too close (38° at best; Setup's default 30°)* with **Fixed**, or *Moon too
   close (38° at best; your limit 40°)* for a target's own limit (chapter 6).
-- **The limits:** each value is 0 to 180 degrees. An empty box goes back to its default when you save. A wrong
+- **The limits:** each value is 0 to 180 degrees. An empty box goes back to its default when you save, and the box
+  shows that value at once. A wrong
   value gives, for example, *Moon distance for a gibbous Moon must be between 0 and 180 degrees.*
 
 How this differs from **Moon-brightened sky up to** (in **Suggestions and darks**, below): that one is about how
@@ -334,14 +368,15 @@ Some details:
 - **The V range and variables.** **Find suggested variables…** starts its own **Brightness** range from this V
   range. Once you have searched, that window remembers its own range.
 - **The depth** is typed in percent (`0.5` for 0.5 %). The settings file keeps it as a fraction (0.005).
-- **An empty field** goes back to its default when you save.
+- **An empty field** goes back to its default when you save, and the box shows that value at once.
 - **The limits:** V from −2 to 25, depth 0 to 100 %, baseline 0 to 600 minutes, Moon-brightened sky 0 to 15 mag.
 - **Darks you already have.** Separate the exposures with commas, semicolons or spaces; a trailing `s` is allowed
   (`60s`). Each must be more than 0 and at most 7200 seconds. A value that is not a number gives *Darks you already
   have: “abc” is not an exposure in seconds (e.g. 60, 120, 180).* The night's **Darks to shoot** line (chapter 6)
   leaves these exposures out. When every exposure of the night is on hand, it says *Darks: all on hand (…)* instead.
 - **The tags.** The V range, depth and baseline show a source tag like the other fields (*from SHOBS-P* when
-  SHOBS-P's finder seeded them, see the note above). The Moon limit and the darks have no tag.
+  an older SHOBS-P's finder (before 2.3.0) seeded them, see the note above). The Moon limit and the darks have no
+  tag.
 
 Why the Moon limit matters for photometry: moonlight raises the sky background, and the sky's noise rises with it.
 A 1 % transit on a V 12 star that is easy on a dark night can be lost in the noise when the Moon is near and bright.
@@ -366,7 +401,7 @@ Each number is taken from the first of these that has it:
 
 1. **A SHOBS-FLUX instrument profile** (tag *from FLUX*). SHOBS-FLUX is the SHOBS program that measures your
    telescope and camera, on the bench and from your nights under the sky. It keeps what it measured in profiles in the
-   `.shobs` folder in your user folder. SHOBS-SCHED only reads them: it never writes them, and it works fully without
+   SHOBS data folder (`.shobs` in your user folder). SHOBS-SCHED only reads them: it never writes them, and it works fully without
    them. A value from the profile is shown grayed, and you cannot type over it: what was measured wins.
 2. **What you type in this box** (tag *set here*).
 3. **A rough estimate** (tag *estimate*, with the value used, for example *estimate 21.5*). This is either the
@@ -387,7 +422,7 @@ The **Instrument profile** drop-down chooses the SHOBS-FLUX profile to read:
 
 The line under the drop-down says what is used:
 
-- *✔ SHOBS-FLUX profile … (matches the telescope and camera above; revision 3, 2026-11-06). Its values are shown greyed
+- *✔ SHOBS-FLUX profile … (matches the telescope and camera above; revision 3, 2026-11-06). Its values are shown grayed
   below (from FLUX); empty fields use rough estimates. SCHED only reads it.* (With a profile you chose, it says
   *chosen here* instead of *matches the telescope and camera above*.)
 - *No SHOBS-FLUX profile matches the telescope and camera above (SCHED works without one): the values below, or rough
@@ -456,8 +491,9 @@ chapter 5, "How SHOBS-SCHED works out the S/N".
 Press the green **Save** button at the bottom. It says **✔ Saved.**, and the status strip says **✔ Setup saved.**
 
 If a value is wrong, nothing is saved and the line says why, for example *✖ Not saved: Longitude must be between
-−180 and 180 (degrees, east positive, west negative).* When several values are wrong, it shows the first and says how
-many more there are.
+−180 and 180 (degrees, east positive, west negative).* A value with only one limit says *must be at least …* or
+*must be at most …* (*Gain setting must be at least 0.*). Words such as `nan` and `inf` are not numbers: *… must be
+a number (you typed “nan”).* When several values are wrong, it shows the first and says how many more there are.
 
 **Leaving the page with unsaved changes.** If you go to another page (or close the window) with valid changes, they
 are saved for you, and the status strip says *✔ Setup saved: you left the page with changes, so they were kept.* If
@@ -465,13 +501,6 @@ the changes cannot be saved, SHOBS-SCHED asks whether to drop them.
 
 **Changing Setup after a schedule was built.** The schedule was worked out with the old values. The Schedule and
 OBSPlan pages then show a ⚠ line asking you to build again (chapter 6).
-
-## New versions
-
-New in 1.4.1. One tick box, **Check for new versions at start** (on by default): SHOBS-SCHED asks GitHub once a
-day whether a newer version is out and says so on the status strip (chapter 2, "Updating to a new version"). It
-never downloads anything. The tick is saved as soon as you change it (no **Save** needed); unticking clears a note
-already on the strip.
 
 ## Planner settings that are not on the page
 
@@ -488,7 +517,7 @@ editing the file by hand.
 | `flip_lead_min` | 12 | How long before the meridian a block starts so the mount flips at the start. |
 | `flip_settle_min` | 4 | Minutes lost to a flip. |
 | `min_gap_report_min` | 15 | Free gaps shorter than this are not listed. |
-| `tc_sigma_warn_min` | 10 | A transit whose predicted mid-time uncertainty is larger than this many minutes gets a ⚠. |
+| `tc_sigma_warn_min` | 10 | A transit whose predicted mid-time uncertainty is larger than this many minutes says so in its block's cautions (a ⚠ only when the uncertainty is longer than the block's shorter baseline; chapter 6). |
 | `fwhm_arcsec` | 3.0 | Typical seeing (star width), for the exposure estimate. |
 | `target_peak_frac` | 0.8 | The exposure estimate aims the star's peak at this fraction of the linear limit. |
 

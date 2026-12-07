@@ -61,10 +61,19 @@ CREDITS = [
          "https://exofop.ipac.caltech.edu/tess"),
         ("APASS DR9 (via VizieR)", "The comp check in a target's Edit window (Check comps: stars near the target's "
          "V and B−V), and Build schedule's comp step (the likely comps whose peaks the exposure must protect, for "
-         "targets with no saved check; 1.4.1).",
+         "targets with no saved check; 1.4.1), and the V of a star added by its Gaia number, a name with its "
+         "position, or a typed position (1.5.0).",
          "\"This research was made possible through the use of the AAVSO Photometric All-Sky Survey (APASS), funded "
          "by the Robert Martin Ayers Sciences Fund and NSF AST-1412587.\" Henden, A. A. et al. 2016, VizieR On-line "
          "Data Catalog II/336.", "https://www.aavso.org/apass"),
+        ("Gaia DR3 and DR2 (via VizieR)", "The position of a star added by its Gaia DR3 or DR2 source number, for "
+         "stars SIMBAD does not list (1.5.0).",
+         "\"This work has made use of data from the European Space Agency (ESA) mission Gaia "
+         "(https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, "
+         "https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national "
+         "institutions, in particular the institutions participating in the Gaia Multilateral Agreement.\" Gaia "
+         "Collaboration, Vallenari, A. et al. 2023, A&A 674, A1 (DR3); Gaia Collaboration, Brown, A. G. A. et al. "
+         "2018, A&A 616, A1 (DR2).", "https://www.cosmos.esa.int/gaia"),
         ("Open-Meteo", "Hourly cloud cover, temperature, dew point and wind for each planned night (the weather "
          "strip and the dew onset).",
          "Weather data by Open-Meteo.com, licensed under CC BY 4.0. Zippenfenig, P. 2023, Open-Meteo.com Weather "
@@ -86,7 +95,7 @@ CREDITS = [
          "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-DATA: Shiloh Hill Observatory Data Ingest and "
          "Library, Zenodo, doi:10.5281/zenodo.24841136 (all versions).", "https://github.com/SHOBS-S/SHOBS-DATA"),
         ("SHOBS-P", "SCHED's sky arithmetic (Sun, Moon, twilight, altitude, meridian, the most precise ephemeris) "
-         "started from SHOBS-P's transit planner; SCHED reads SHOBS-P's settings when SHOBS-P is installed.",
+         "started from the transit planner of SHOBS-P before 2.3.0; SCHED reads SHOBS-P's settings when SHOBS-P is installed.",
          "Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-P: Shiloh Hill Observatory Photometry, Zenodo, "
          "doi:10.5281/zenodo.23417063 (all versions).", "https://github.com/SHOBS-S/SHOBS-P"),
     ]),
@@ -106,10 +115,10 @@ CREDITS = [
         ("Scintillation", "The scintillation part of the noise budget (exposure by S/N).",
          "Young, A. T. 1967, AJ 72, 747; Osborn, J. et al. 2015, MNRAS 452, 1707 (modified Young approximation, as "
          "SHOBS-P and SHOBS-FLUX).", ""),
-        ("A Sun-like star's colours", "Carrying a target's V into another band for the S/N (red or blue channel, "
+        ("A Sun-like star's colors", "Carrying a target's V into another band for the S/N (red or blue channel, "
          "B, R, I, Sloan) when the profile has a zero point there.",
          "Willmer, C. N. A. 2018, ApJS 236, 47 (the Sun's absolute magnitudes).", ""),
-        ("Precession", "J2000 positions to the equator of date for meridian times and the ASIAIR list.",
+        ("Precession", "J2000 positions to the equator of date for meridian times.",
          "Lieske, J. H. et al. 1977, A&A 58, 1 (IAU 1976 precession).", ""),
         ("Transit timing uncertainty", "The predicted mid-transit uncertainty from the ephemeris errors, and the "
          "choice of the most precise published ephemeris.", "As SHOBS-P (propagated period and epoch errors).", ""),

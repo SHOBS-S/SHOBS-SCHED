@@ -26,16 +26,28 @@ This chapter covers:
    default; pick tonight or one of the next 13 nights from the list, or type any date (`2026-11-03`, `3 Nov`). These are the
    same nights as the Targets page's **Nights** row.
 2. Press **Build schedule**.
-3. The busy bar at the lower left of the window shows each step: *Getting the forecast from Open-Meteo…*, then
+3. The busy bar at the lower left of the window shows each step: first, for ticked targets with no comp check
+   yet, *Checking comp stars for WASP-12 b (1 of 2)…*; then *Getting the forecast from Open-Meteo…*, then
    *Building 7 nights…*, then *Working out twilight and Moon times…*. **Build schedule** and **Re-review
-   schedule** are grayed out until it finishes.
+   schedule** are gray until it finishes (rest the pointer on one: *A build is running.*).
 4. When it is done, the busy bar goes, and the line under the controls says what was built, for example *✔ Built 7
    nights: 11 blocks; 2 targets didn't fit (see each night).* That line is the only result: nothing extra appears
    beside the button.
 
-If the forecast could not be fetched, the plan is still built, and the line says so with a ⚠: *⚠ Built 7 nights: 11
-blocks. No forecast (Open-Meteo did not answer (timed out)), so it was built without weather.* When an older saved
-forecast was used instead, the line says how old it is.
+The forecast is said in a plain note after the ✔, because nothing failed and nothing needs you now:
+
+- a saved forecast an hour old or more: *✔ Built 1 night: 3 blocks. Forecast from 2 h ago.*
+- Open-Meteo did not answer and a saved forecast was used: *✔ Built 7 nights: 11 blocks. Open-Meteo did not answer
+  (timed out); using the forecast from 5 h ago.*
+- no forecast at all: the plan is still built. *✔ Built 7 nights: 11 blocks. No forecast (Open-Meteo did not answer
+  (timed out)), so it was built without weather; build again later for the weather.*
+- Open-Meteo did not answer, and the saved forecast has no hours for the nights you built (nights in the past, or
+  beyond its days): *✔ Built 1 night: 3 blocks. No forecast (Open-Meteo did not answer (timed out); the saved
+  forecast does not reach these nights), so it was built without weather; build again later for the weather.*
+
+Before a build, SHOBS-SCHED asks APASS about comparison stars for ticked targets that have no comp check yet
+(chapter 5). When APASS does not answer, the line adds *Comp stars not checked for 2 targets (APASS did not
+answer); their exposures are judged on the target alone.*
 
 The schedule is saved after every change, so it is there the next time you start SHOBS-SCHED.
 
@@ -45,18 +57,48 @@ by hand** asks first, for example: *BL Cam has 2 blocks you locked or set by han
 Their targets are not ticked to plan. Remove them too? (Cancel keeps them in the schedule, with a note that the
 target is not planned.)* The middle sentence says *… no longer in your list.* for removed targets, and *Their targets
 are not ticked to plan, or no longer in your list.* for a mix. **Remove** takes them out; **Cancel** keeps them, and
-each kept block gets the note *⚠ This target is not ticked to plan* (or *⚠ This target is no longer in your list*).
-If you keep them, SHOBS-SCHED does not ask about the same blocks again until you restart it. **Re-review schedule**
+each kept block gets the plain note *This target is not ticked to plan* (or *This target is no longer in your list*).
+If you keep them, SHOBS-SCHED does not ask about the same blocks again until you restart it. The answer holds for
+the build that follows: after **Remove** the blocks are gone from the new schedule. **Re-review schedule**
 asks the same question (from tonight on), and so does the Targets page when you untick or remove such a target
 (chapter 5), but not while a build is running.
 
 Building again keeps your work: every block you **locked**, set the times of, or **marked** (Done, Partial, Clouded
-out) stays on its night with its times and its mark, and the rest of the night is rebuilt around it. A build that
-starts later than the saved schedule moves the nights before it into the history, marks included.
+out) on a night you build again stays on its night with its times and its mark, and the rest of the night is
+rebuilt around it.
+
+**Nights that have passed.** A build files in the history every saved night before tonight that the nights you
+are building do not cover, marks included, whatever first night you typed. A night that has not happened yet is
+never moved into the history, even when you build with a later first night.
+
+**Nights the new build leaves out.** A saved night from tonight on that the nights you are building (the first
+night and **Nights**) leave out leaves the schedule. Its **marked** blocks (Done, Partial, Clouded out) are filed
+in the history: they happened. When such a night holds still-planned blocks you locked or set the times of, a
+window titled **Build** asks first, for example: *Wed 04 Nov has 2 blocks you locked or set, outside the nights
+you are building. Keep them (build 3 nights from Wed 04 Nov), or drop them? Marked blocks are kept in History
+either way.*
+
+- **Keep them** makes the build cover those nights too, and the **Nights** box follows.
+- **Drop them** builds the nights you asked for; the locked and set blocks on the nights left out are gone.
+- **Cancel** builds nothing.
+
+For a single block the question reads *… has 1 block you locked or set, … Keep it (build … nights from …), or drop
+it? …* and the buttons are **Keep it** and **Drop it**.
+
+When keeping them would take more than 7 nights, the window says *… Building now drops them (keeping them would
+take more than 7 nights). Marked blocks are kept in History.* and offers **Drop them and build** (**Drop it and
+build** for one block) or **Cancel**.
+
+**A first night in the past.** You can type a past date as the first night and build it again. A night built
+again this way is never filed in the history twice, the History page shows it only once (from its newer plan), and
+a mark (Done, Partial, Clouded out) is never lost: the newer plan replaces only the records that were never
+marked. The other past nights still in the schedule, before or after the nights you build, go to the history
+with their marks.
 
 > **Tip:** Building needs your site (latitude, longitude, time zone) and at least one ticked target. Without a site
-> the page says *✖ Enter your site on the Setup page first (latitude, longitude, time zone); then build.* Without a
-> ticked target it says *⚠ No targets are ticked to plan (☑ on the Targets page).*
+> the page says *Enter your site on the Setup page first (latitude, longitude, time zone); then build.* Without a
+> ticked target it says *No targets are ticked to plan (☑ on the Targets page).* Until both are there, **Build
+> schedule** is gray, and resting the pointer on it says what is missing.
 
 ### How a night is filled
 
@@ -71,7 +113,7 @@ The planner fills each night in a fixed order. Knowing it helps you read the pla
    above your limits, and, while the Moon is up, no closer to it than the target's **Moon at least** or Setup's
    default **Moon distance at least** (chapter 4); the baselines may run into nautical twilight, and may be shortened
    to fit the night. When two
-   fixed-time targets collide, their baselines are trimmed first, down to 20 minutes a side (*⚠ Baseline trimmed*).
+   fixed-time targets collide, their baselines are trimmed first, down to 20 minutes a side (*Baseline trimmed*).
    If they still collide, one wins: higher priority first, then the rarer chance (a transit not seen again for a
    month beats one that comes back in three nights), then the better signal-to-noise.
 3. **Flexible targets last.** Campaigns and any-time variables, High priority first, then Normal, then Low. A
@@ -79,7 +121,7 @@ The planner fills each night in a fixed order. Knowing it helps you read the pla
    (or less when there is less room, but never under its **Shortest useful block**), placed at the best part of the
    night for it: on an equatorial mount wholly before its meridian when a full block fits there, otherwise starting
    about 12 minutes before its meridian (see *Flexible blocks and the meridian flip*, below); on an alt-az mount
-   centred on the meridian. Its own rules apply: **Own minimum altitude**, **Moon at least** (or, when that is empty,
+   centered on the meridian. Its own rules apply: **Own minimum altitude**, **Moon at least** (or, when that is empty,
    Setup's default **Moon distance at least**, by the Moon's phase that night), **Only between**, and its no-transit
    windows.
 4. **Overheads.** A few minutes between blocks for slewing and plate solving, autofocus at the start of the night,
@@ -122,22 +164,23 @@ is inside the transit).
 
 Each night has a tab named by its date, for example **Tue 20 Oct**. A **⚠** in front of the name means the night
 needs your attention: a block still planned (not yet marked) has a caution you should act on, or the night has a
-night-wide ✖ (no dark time). A target that didn't fit, a cloudy forecast, a night-wide ⚠ line above the plot (such as
-*⚠ Dew expected from 04:05*; a block that the dew reaches still has its own caution), and the
-cautions *⚠ Baseline trimmed*, *⚠ Ephemeris uncertain*, *⚠ This target is no longer in your list* and *⚠ This target
+night-wide ✖ (no dark time). A target that didn't fit, a cloudy forecast, the plain night-wide line *Dew expected
+from 04:05* above the plot (a block that the dew reaches, or that starts after the dew onset, has its own *⚠ Dew expected from …*
+caution, and that one does mark the tab), and the plain
+cautions *Baseline trimmed*, *Ephemeris uncertain*, *This target is no longer in your list* and *This target
 is not ticked to plan* do not put a ⚠ on the tab; you still see them on the night itself. A night that has passed says **(past)**.
 
 A tab is built the first time you open it. At the top is the night's line: the date, the dark hours and which darkness
 (*Dark 19:42–05:58 (astronomical)*), the Moon (below) and the weather summary (*Clear until 02:00, then 60–80 %
-cloud; dew from 04:05*). Under it come any night-wide warnings, such as *⚠ Dew expected from
-04:05*, or *✖ No dark time tonight: the Sun gets no lower than −15.2° (planning darkness −18.0°); nautical darkness
+cloud; dew from 04:05*). Under it come any night-wide lines, such as the plain *Dew expected from 04:05* (a
+forecast, so no ⚠), or *✖ No dark time tonight: the Sun gets no lower than −15.2° (planning darkness −18.0°); nautical darkness
 (Sun below −12°) is possible if you allow it in Setup*.
 
 The Moon is given in the order the dark night meets it: whether it is up or down at dusk, then what it does before
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Mon 30 Nov (past), its tab marked ⚠): the night's line, the ⚠ dew line and the ⚠ "has passed: this tab is the record of that night" line, the weather strip with its dew-onset marker above the night plot, the HAT-P-32 b transit selected and drawn bright with its ▼ flip at 22:06, the HD 219134 block (marked Done, ✓); the nightly table with its 1 s (est.) and 20 s (S/N) exposures and its notes (each led by the verdict), the selected block's notes with "⚠ Meridian flip during the transit (22:06)" and "⚠ Dew expected from 00:20", the Lock, Remove, Move to night… (grayed for a transit), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (with Plan this instead) and Free time boxes](img/06-night-tab.png)
+![A night tab (Wed 02 Dec (past), its tab marked ⚠): the night's line (Moon 30 %; dew from 18:51), the plain dew line and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) with its dew-onset marker above the night plot, the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes with "⚠ Dew expected from 18:51 (before this block starts)", the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b out of reach; DY Peg and HD 219134 kept out by the dew) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -163,7 +206,7 @@ The night plot shows the whole night at a glance. Its design follows the airmass
 - **Locked blocks** and blocks you set the times of have a gold box edge.
 - **Weather strip** (above the plot, on the same time axis): gray bars for cloud %, a red line for temperature and a
   blue line for the dew point, the spread (temperature minus dew point) as numbers along the top, a blue fill where
-  dew is likely (spread under your Setup threshold), and a dashed line with *⚠ dew from 04:05* at the dew onset. With
+  dew is likely (spread under your Setup threshold), and a dashed line with *dew from 04:05* at the dew onset. With
   no forecast, the strip says *No forecast for this night*.
 
 Point at the plot to read the values under the pointer on the line under it: the time, the target or Moon line
@@ -193,7 +236,7 @@ One row per block, in time order, tinted by the target's type:
 | **Notes** | The verdict first (new in 1.4.0), then what to know about this block (below), then its cautions. |
 
 Click a row to select it (and pick it out on the plot). The line under the table shows its notes and cautions in
-full, with each caution on its own ⚠ line.
+full, each caution on its own line: a ⚠ line for one that needs you, a plain line for information.
 
 ### Notes you will see
 
@@ -231,12 +274,15 @@ full, with each caution on its own ⚠ line.
 - **Defocused targets**: *Refocus after this block*.
 - Your own notes from the target's Edit dialog.
 
-### Cautions (⚠)
+### Cautions
+
+A caution that needs you to do something carries a **⚠**. One that is only information is a plain line.
 
 | Caution | What it means |
 |---|---|
-| *⚠ Ephemeris uncertain: mid-time ± 25 min* | The transit may come early or late. Worth observing; consider extra baseline. |
-| *⚠ Baseline trimmed (next to WASP-12 b)* | It shares the night with another fixed-time target; its baseline is shorter. |
+| *Ephemeris uncertain: mid-time ± 25 min* | Information. The transit may come early or late, but the uncertainty is no longer than the block's shorter baseline. Worth observing; consider extra baseline. |
+| *⚠ Mid-time uncertain by ± 45 min, longer than the 30 min baseline: the block may miss ingress or egress (Edit times… to lengthen it, or skip it)* | The uncertainty is longer than the shorter of the block's two baselines. Lengthen the block with **Edit times…**, or skip the transit. |
+| *Baseline trimmed (next to WASP-12 b)* | Information. It shares the night with another fixed-time target; its baseline is shorter. |
 | *⚠ Meridian flip during the transit (23:05)* | The flip falls between ingress and egress. Expect a gap and a step in the light curve. |
 | *⚠ Meridian flip in the middle of the run (~01:10): a pier-side step in the series* | A flexible block that could not avoid a mid-run flip. Expect a step in the light curve at the flip. |
 | *⚠ Starts 20 min after its meridian: the mount may flip at once (start before 22:40 if you can)* | Start before the meridian time if you can. |
@@ -244,19 +290,23 @@ full, with each caution on its own ⚠ line.
 | *⚠ Zenith keyhole: 87° at 23:40* | Alt-az mount: the target passes too near the zenith to track smoothly. |
 | *⚠ estimate: peak ~45k, near your 32k limit — check a frame* | Your exposure may go past the linear limit. Take a test frame. |
 | *⚠ estimate: even 0.75 s may saturate…; defocus* | A star too bright for the shortest standard exposure. Defocus, and write "defocus" in its notes. |
-| *⚠ Dew expected from 04:05* | Dew is forecast during the block (*…: the block ends there* when the dew setting cut it short). |
-| *⚠ Below your limits 03:10–03:40* | One of your own (locked) blocks now runs below your limits. |
+| *⚠ Dew expected from 04:05* | Dew is forecast during the block (*… (before this block starts)* when the dew is already there when the block begins; *…: the block ends there* when the dew setting cut it short). |
+| *⚠ Below your limits 03:10–03:40* (or *… at 03:10* for a moment) | One of your own (locked) blocks now runs below your limits. A marked block (Done, Partial, Clouded out) gets no such caution: it is a record of what happened. |
 | *⚠ Overlaps your block …* / *⚠ Inside a blackout: …* | One of your own blocks clashes with another or with a no-transit window. |
-| *⚠ This target is no longer in your list* | A block you locked or set by hand, kept when its target was removed. Remove it if you no longer want it. |
-| *⚠ This target is not ticked to plan* | A block you locked or set by hand, kept when its target was unticked (it is still in your list). Remove it, or tick the target again. |
+| *This target is no longer in your list* | Information. A block you locked or set by hand, kept when its target was removed. Remove it if you no longer want it. |
+| *This target is not ticked to plan* | Information. A block you locked or set by hand, kept when its target was unticked (it is still in your list). Remove it, or tick the target again. |
 
-*⚠ Baseline trimmed*, *⚠ Ephemeris uncertain*, *⚠ This target is no longer in your list* and *⚠ This target is not
-ticked to plan* are for your information: they do not put a ⚠ on the night's tab. The others do, while the block is
-still planned.
+*Baseline trimmed*, *Ephemeris uncertain*, *This target is no longer in your list* and *This target is not
+ticked to plan* are for your information: they carry no ⚠ and do not put one on the night's tab. The ⚠ cautions
+do, while the block is still planned. (A schedule saved by an older version shows them the same way.)
 
 ## Change a block
 
 Select a row, then use the buttons under the table. A result line under the buttons says what happened.
+
+Until a block is selected, the buttons and the **Status** box are gray; rest the pointer on one and it says
+*Select a block in the table first.* A button that cannot work for the selected block is gray too, with its own
+reason.
 
 - **Lock** keeps the block's times through every rebuild (*✔ HAT-P-23 b locked: it keeps its times when you
   rebuild.*). The button reads **Unlock** for a locked block or one you set the times of.
@@ -264,25 +314,39 @@ Select a row, then use the buttons under the table. A result line under the butt
 - **Move to night…** moves a flexible block to another night of the schedule. It keeps its place in the sky, so it
   starts about 4 minutes earlier on the clock for each night later (later for an earlier night); the planner checks
   it is still up. The block is kept there (the table says *set by you*), and that night is rebuilt around it. A
-  transit or a timed event cannot move: its time is set by the sky, so the button is grayed for those (should you get
-  there anyway, the line says *✖ WASP-12 b happens at a time set by the sky (a transit or a timed event); it cannot
-  move to another night.*).
+  transit or a timed event cannot move: its time is set by the sky, so the button is gray for those, and resting
+  the pointer on it says *WASP-12 b happens at a time set by the sky (a transit or a timed event); it cannot move
+  to another night.* It is also gray when the schedule has only one night (*There is no other night in the
+  schedule: build more nights first.*).
 - **Edit times…** asks for a new start and end (`HH:MM` on the site's clock). The block is marked *set by you*, keeps
   those times through rebuilds, and the night is rebuilt around it. The times must be between sunset and sunrise, and
   must not overlap a block that stays put (fixed, locked, set by you, or marked).
-- **Status** and **Edit mark…** record what happened (see "After the night" below). **Edit mark…** is grayed until
-  the block is marked.
+- **Status** and **Edit mark…** record what happened (see "After the night" below). **Edit mark…** is gray until
+  the block is marked (*Set the block's Status first (Done, Partial or Clouded out); then its mark can be
+  edited.*).
 
-When the change leaves a problem, the result line says so with a ⚠, for example *⚠ BL Cam set by you: 23:10–01:00.
-Below your limits 00:40–01:00*.
+When the change leaves a problem you should act on, the result line of **Move to night…** or **Edit times…** says
+so with a ⚠, for example *⚠ BL Cam set by you: 23:10–01:00. Below your limits 00:40–01:00.* A caution that is only
+information follows the ✔ plainly: *✔ BL Cam set by you: 23:10–01:00. This target is not ticked to plan.*
 
-While a build or rebuild runs, these buttons wait: *⚠ Wait for the build to finish.*
+While a build or rebuild runs, these buttons are gray, and so is **Plan this instead** (below): *Wait for the
+build to finish: a change now would be lost.*
+
+**The night the clocks go back.** On the night daylight saving ends, one hour happens twice, so a time such as
+`01:30` could mean either. In **Edit times…** and in the mark window (below), SHOBS-SCHED takes the one nearest
+the time the box held, and a time you did not change keeps its exact value. A target's **Only between** window
+(chapter 5) that names a doubled hour gets the widest window: the first 01:30 for its start, the second for its
+end.
+
+**The night the clocks go forward.** On the night daylight saving starts, one hour does not happen: the clock
+jumps from 02:00 to 03:00 (in the United States). A time typed inside it, such as `02:30`, is read as it always
+was, on the clock from before the change: 02:30 becomes 03:30 on the new clock, never an hour early.
 
 ## Flats and darks, didn't fit, free time
 
 Under the table are three boxes.
 
-![The same night with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:52–19:52, 0.75 s × 210 (from the frames)." and "Your note: Defocused (+125 steps after autofocus)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
+![Another past night (Tue 01 Dec) with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:47–19:46, 0.75 s × 210 (from the frames)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
 
 **Flats and darks to shoot.** For example *Flats: one set at the night's camera angle; a meridian flip's 180° turn
 needs no new flats*, and *Darks to shoot: 0.75 s, 45 s, 60 s*. A defocused target adds *flats at the defocus position
@@ -308,6 +372,7 @@ keeps the camera angle fixed.
 When another block took the room (a collision, or no free stretch left), a green **Plan this instead** button appears
 under the line. It rebuilds the night with that target first; the one that gave way then appears here instead. It
 only ever plans a ticked target. The result line says *✔ Rebuilt with WASP-12 b first.*, or *✖ Still didn't fit: …* when it cannot be done.
+The button is gray while a build or rebuild runs (*Wait for the build to finish: a change now would be lost.*).
 
 **Free time.** Gaps of 15 minutes or more in the dark with nothing planned, for example *Free 00:36–01:02 (26 min)*. A good place
 for an extra any-time variable, or for flats and darks.
@@ -359,8 +424,15 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
 - **Lights folder**, with **Browse…** and **Read frames**. When SHOBS-DATA is installed, SHOBS-SCHED fills in the
   night's folder from SHOBS-DATA's library (for example `W:\Exoplanet\HD 219134\4Dec26\Lights`) and says *Found in
   SHOBS-DATA's library: Read frames to fill the values from it.* Without SHOBS-DATA it fills in the last folder you
-  used (*The last folder you used: Read frames if it is this night's.*), or leaves the box empty. **Browse…** picks a
-  folder and reads it at once.
+  used (*The last folder you used: Read frames if it is this night's.*), or leaves the box empty (*Browse… to the
+  night's Lights folder to fill the values from its frames, or type them.*). The folder is looked for in the
+  background: the window opens at once, its own busy bar (lower left of the window) and the line under the
+  folder both say *Looking for this night's Lights folder…*, and the folder
+  fills in when it is found. A folder you typed or browsed to in the meantime is kept. If the
+  search fails, the line says so: *The search for this night's Lights folder failed (…); Browse… to it, or type
+  the values.* **Browse…** picks a folder and reads it at once. **Read frames** is gray until there is a
+  folder (*Choose the night's Lights folder first (Browse…).*, or *Looking for this night's Lights folder…* while
+  the search runs) and while it is reading.
 - **Read frames** reads the headers of the light frames in that folder (never the frames themselves, and it changes
   nothing). A frame counts when its `OBJECT` names the target (any spelling: *HD 219134 b*, *HD219134*), or else when
   it points within 10′ of the target. The line under the folder then says, for example, *✔ 612 frames of HD 219134
@@ -414,7 +486,7 @@ and what happened. It is a look back, not a step: **Back** returns to the page y
 changed on the Schedule page.
 
 Its subtitle reads: *What was planned on past nights and what happened. Mark blocks on the Schedule page (Done,
-Partial, Clouded out); greyed rows were replaced by another block that night and are not counted.*
+Partial, Clouded out); grayed rows were replaced by another block that night and are not counted.*
 
 **What it lists.** Every block that has gone into the history (by **Re-review** or a later **Build**), every block of
 the nights still in the schedule that are already past, and any block already marked on a later night.
@@ -423,7 +495,7 @@ the nights still in the schedule that are already past, and any block already ma
 
 | Column | What it shows |
 |---|---|
-| **Night** | The night, by the date it starts on (*4 Dec 2026*). |
+| **Night** | The night, by the date it starts on, with the year, in Setup's **Dates** style (*Fri 04 Dec 2026*). |
 | **Target**, **Mode** | The block's target and its SHOBS-P mode (V, T or D). |
 | **Status** | *Done*, *Partial*, *Clouded out*, *Not marked*, or *Replaced* (below). |
 | **Planned** | The planned times (*20:10–02:30*). Records from before 1.5.0 kept only the length (*325 min*). |
@@ -444,14 +516,17 @@ again goes back to that order.
 **The summary**, above the table: *Nights planned 26 · Clear nights (a Done) 15 of 26 (58 %) · Hours observed 41.5 of
 58.0 h · Not marked 6* (and *Replaced 2 (not counted)* when there are any). Hours observed are Done and Partial
 blocks, by their recorded times where there are some, else as planned. Under it, each target's count (*HD 219134: 12
-Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*).
+Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*; the Monday's date follows Setup's **Dates**:
+*Nov 30 3/5*, or the full date *2026-11-30 3/5* in the ISO style).
 
-![The History page, sorted by night (newest first): the summary (Nights planned 18 · Clear nights (a Done) 6 of 18 (33 %) · Hours observed 13.2 of 80.4 h · Not marked 30 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from 5 Dec back to 16 Nov with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, two grayed U Peg rows marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
+![The History page, sorted by night (newest first): the summary (Nights planned 19 · Clear nights (a Done) 6 of 19 (32 %) · Hours observed 13.2 of 86.4 h · Not marked 33 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from Sun 06 Dec 2026 back to Tue 17 Nov 2026 (the Night column in Setup's Dates style) with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, a grayed U Peg row marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
 
 **Export CSV…** saves the rows as listed (in the order shown) as a CSV file for a spreadsheet: the night (ISO date),
 target, mode, status, planned start, end and minutes, actual start, end and minutes, exposure, frames, where the
 values came from (*frames*, *typed* or *as planned*) and the note. Times are on the site's clock, like everywhere in
-SHOBS-SCHED; the first line says so and names the version. The button is grayed while the list is empty.
+SHOBS-SCHED; the first line says so and names the version. The button is gray while the list is empty; resting
+the pointer on it says *No past nights to export yet: blocks show here once their night has passed (or once
+marked).*
 
 ## Weekly goals for campaigns
 
@@ -473,10 +548,10 @@ The Targets page's **This week** column shows the progress, for example *2 of 3 
   priority), the schedule was built from the old values. The page says *⚠ Setup or targets changed since this
   schedule was built: press Build schedule (or Re-review) to rebuild it with the changes.* The OBSPlan page shows a
   similar warning, and still lets you print and export. Unticked suggestions coming and going do not count.
-- **The schedule starts before tonight.** *⚠ The schedule starts on Mon 19 Oct, before tonight. Mark what happened
-  and press Re-review schedule to roll it forward.* Past nights stay visible as a record, with a ⚠ line above the
-  plot: *⚠ Mon 19 Oct has passed: this tab is the record of that night (mark what happened, then Re-review
-  schedule).*
+- **The schedule starts before tonight.** A plain line, because it is a routine morning step: *The schedule starts
+  on Mon 19 Oct, before tonight. Mark what happened and press Re-review schedule to roll it forward.* Past nights
+  stay visible as a record, with a plain line above the plot: *Mon 19 Oct has passed: this tab is the record of
+  that night (mark what happened, then Re-review schedule).*
 - **Every night has passed.** *⚠ Last built for Thu 22 Oct (past): press Build schedule.*
 
 ---

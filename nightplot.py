@@ -676,14 +676,13 @@ class NightPlot:
         onset = (self.weather or {}).get("dew_onset")
         if onset and self.j0 <= onset <= self.j1:
             axw.axvline(float(self.x(onset)), color="#8a5a00", lw=1.2, ls=(0, (4, 3)), zorder=4)
-            self.dew_box = axw.text(float(self.x(onset)), 96, f" ⚠ dew from {self.hhmm(onset)}", color="#8a5a00", fontsize=7.5,
+            self.dew_box = axw.text(float(self.x(onset)), 96, f" dew from {self.hhmm(onset)}", color="#8a5a00", fontsize=7.5,
                      va="top", ha="left", zorder=5, fontweight="bold",
                      bbox=dict(boxstyle="round,pad=0.15", fc="#fff3c4", ec="#8a5a00", lw=0.5))
 
     def _title(self):
         fig, look, site = self.fig, self.look, self.site
-        fmt = site.date_format or "%a %d %b"
-        when = f"{self.d.strftime(fmt)} {self.d.year}"
+        when = sky.day_text(self.d, site, year=True)
         bits = [when] + ([site.name] if site.name else []) + [f"Moon {self.illum * 100:.0f} %  (dashed gold; "
                                                                "thicker = fuller)"]
         self.title = fig.text(0.01, 0.99, "  ·  ".join(bits), fontsize=11, fontweight="bold", color=look["text"],
@@ -693,7 +692,7 @@ class NightPlot:
         tu = (self.site.temp_unit or "C").upper()
         lim = float(self.options.get("dew_spread_c", 2.5))
         lim_t = f"{lim * 1.8:.1f} °F" if tu == "F" else f"{lim:g} °C"
-        wx_txt = (f"Weather ({src}): grey bars = cloud %;  red = temperature, blue = dew point;  numbers = spread "
+        wx_txt = (f"Weather ({src}): gray bars = cloud %;  red = temperature, blue = dew point;  numbers = spread "
                   f"°{tu} (blue fill = dew risk, spread < {lim_t})") if self.has_wx else "Weather"
         self.wx_title = fig.text(0.01, 0.9, wx_txt, fontsize=7.5, color="#37474f", ha="left", va="bottom")
 
@@ -792,7 +791,7 @@ class NightPlot:
              every mark and the label boxes;
           0./3. a twilight label on a mark (first), or still on a number or a flip label (last), moves to another
              row or to the other side of its time when that is free;
-          4. a spread number under the "⚠ dew from" box is hidden."""
+          4. a spread number under the "dew from" box is hidden."""
         try:
             r = self.fig.canvas.get_renderer()
         except Exception:

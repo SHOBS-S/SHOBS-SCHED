@@ -1,6 +1,6 @@
 #!/bin/bash
-# SHOBS-SCHED self-test on a Mac (as SHOBS-P 2.2.19, #33): double-click this file in Finder (the first time: right-click, Open).
-# Checks this copy of SHOBS-SCHED with the same Python "Start SHOBS-SCHED.command" uses (NumPy, Matplotlib, Tk).
+# SHOBS-SCHED self-test on a Mac (SHOBS-P 2.2.19, #33): double-click this file in Finder (the first time: right-click, Open).
+# Checks this copy of SHOBS-SCHED with the same Python "Start SHOBS-SCHED.command" uses (NumPy, Matplotlib, time zones, Tk).
 # It changes no data. The log goes to selftest_log.txt here and to ~/Downloads/SHOBS-SCHED_selftest_log.txt (when that
 # folder exists).
 cd "$(dirname "$0")" || exit 1
@@ -12,8 +12,8 @@ log_where='selftest_log.txt in this folder'
 [ -d "$HOME/Downloads" ] && log_where="$log_where (a copy is in your Downloads folder)"
 case "$code" in
     0) echo "✔ Self-test passed. The log is $log_where." ;;
-    10) n=$(grep -m1 '^FAILED:' selftest_log.txt 2>/dev/null | grep -oE '[0-9]+' | head -n 1)
-        echo "✖ Self-test: ${n:-some} check$([ "$n" = 1 ] && echo '' || echo 's') failed (the FAILED line above names them)."
+    10) n=$(grep -m1 '^RESULT:' selftest_log.txt 2>/dev/null | grep -oE '[0-9]+' | head -n 1)
+        echo "✖ Self-test: ${n:-some} check$([ "$n" = 1 ] && echo '' || echo 's') failed (the RESULT line above names them)."
         echo "  Send $log_where." ;;
     11) echo '✖ The self-test itself crashed (see CRASHED above).'
         echo "  Send $log_where." ;;

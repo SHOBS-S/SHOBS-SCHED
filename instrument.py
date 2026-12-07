@@ -278,7 +278,7 @@ def resolve_words(optics, options: dict | None) -> str:
     rev = doc.get("revision")
     when = _text(doc.get("updated"))[:10]
     how = "matches the telescope and camera above" if res["how"] == "matched" else "chosen here"
-    return (f"✔ SHOBS-FLUX profile {res['id']} ({how}; revision {rev}, {when}). Its values are shown greyed below "
+    return (f"✔ SHOBS-FLUX profile {res['id']} ({how}; revision {rev}, {when}). Its values are shown grayed below "
             "(from FLUX); empty fields use rough estimates. SCHED only reads it.")
 
 

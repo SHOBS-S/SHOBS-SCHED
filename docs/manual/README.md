@@ -3,7 +3,7 @@
 **Shiloh Hill Observatory Photometry Scheduler (SHOBS-SCHED)**
 *Plans each night's photometry: transits, variable stars and campaigns.*
 
-> Sixth edition, December 2026. Written for SHOBS-SCHED 1.5.0 and checked against the program; the screenshots
+> 1.5.0 edition, December 2026. Written for SHOBS-SCHED 1.5.0 and checked against the program; the screenshots
 > are real captures from SHOBS-SCHED on Windows, using a made-up example site. Each chapter is its own file in this
 > folder; this page is the table of contents. A PDF of the whole manual is built with
 > `python tools/build_manual_pdf.py`.
@@ -22,7 +22,7 @@
 4. **[Setup](04-setup.md)**: site and time zone, telescope and camera, reading a FITS frame, mount and meridian
    flips, limits and darkness, the default **Moon distance** (by Moon phase), the horizon profile, weather and dew,
    **Suggestions and darks**, the new **Photometry noise** box (SHOBS-FLUX instrument profiles, or your own values),
-   the source tags (*from SHOBS-P*, *from FITS*, *set here*, *from FLUX*, *estimate*), and the planner settings you do
+   **Dates** and the **Observer code**, the source tags (*from SHOBS-P*, *from FITS*, *set here*, *from FLUX*, *estimate*), and the planner settings you do
    not see.
 5. **[Targets](05-targets.md)**: the Campaigns, Transits and Variables boxes, the **Plan** tick, **Priority**,
    **Keep**, adding by name, the **Verdict** column, the **Edit** dialog (its new **Exposure** section: Best
@@ -43,16 +43,16 @@
 ## Part 3: Reference
 
 8. **[The busy bar and messages](08-busy-bar-and-messages.md)**: the busy bar in the status strip, the ✔ / ⚠ / ✖
-   result lines, the status strip, common messages.
+   result lines, gray buttons, the status strip, common messages.
 9. **[Credits and citing](09-credits-and-citing.md)**: the Credits and sources page (now with APASS, SHOBS-FLUX and
-   the noise-model methods), how to cite SHOBS-SCHED (its Zenodo DOI and CITATION.cff) and SHOBS-P (its concept DOI),
+   the noise-model methods, and the **Check for new versions** tick), how to cite SHOBS-SCHED (its Zenodo DOI and CITATION.cff) and SHOBS-P (its concept DOI),
    the license.
 10. **[Troubleshooting](10-troubleshooting.md)**: the self-test log, the program log (and the Mac's logs), the
     missing-matplotlib message on each system, network failures (including ExoClock and ExoFOP), the cache, starting
-    afresh.
+    afresh, where to report a problem.
 11. **[Glossary](11-glossary.md)**: airmass, baseline, ephemeris, linear limit, meridian flip, O − C, and the other
     photometry words this manual uses (now with S/N, verdict, zero point, scintillation, noise budget, ppt, Best
     precision and Longest safe).
 
 ---
-*Screenshots taken from SHOBS-SCHED 1.4.0 on Windows.*
+*Screenshots taken from SHOBS-SCHED 1.5.0 on Windows.*

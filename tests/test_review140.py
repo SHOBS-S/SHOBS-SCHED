@@ -96,7 +96,7 @@ class TestCompCheck(unittest.TestCase):
         three_red = self.rows(me, (300, 0, 11.0, 1.2), (0, 400, 12.1, 1.1), (-200, 50, 10.8, 1.4), (90, 90, 14, 0.6))
         self.assertEqual(T.comp_check_text(11.4, self.RA, self.DEC, three_red),
                          "Comps: 3 within 1 mag (APASS, 12′ around the target); none within 0.3 in B−V (the star's "
-                         "B−V 0.62). Expect colour and extinction trends.")
+                         "B−V 0.62). Expect color and extinction trends.")
         good = self.rows(me, (300, 0, 11.0, 0.7), (0, 400, 12.1, 1.1))
         self.assertIn("1 within 0.3 in B−V", T.comp_check_text(11.4, self.RA, self.DEC, good))
         self.assertNotIn("Expect", T.comp_check_text(11.4, self.RA, self.DEC, good))

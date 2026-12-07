@@ -328,6 +328,21 @@ def migrate_v1_limits(s: dict) -> list[str]:
     return marked
 
 
+def settings_writable() -> bool:
+    """Fable S-12: can SHOBS-SCHED write its settings file here (asked once at start)? A test file is made beside
+    it and removed; an existing settings file must also be writable."""
+    path = settings_path()
+    folder = os.path.dirname(path) or "."
+    probe = os.path.join(folder, ".shobs_sched_write_test.tmp")
+    try:
+        with open(probe, "w", encoding="utf-8") as fh:
+            fh.write("ok")
+        os.remove(probe)
+    except OSError:
+        return False
+    return not os.path.exists(path) or os.access(path, os.W_OK)
+
+
 def save_settings(s: dict) -> bool:
     return _write_json(settings_path(), s)
 
@@ -346,15 +361,59 @@ SHOBS_P_FIELDS = {
     # SHOBS-P key -> (section, SCHED key)
     "site_lat": ("site", "lat"), "site_lon": ("site", "lon"), "site_elevation": ("site", "elevation_m"),
     "aperture_mm": ("optics", "aperture_mm"), "focal_mm": ("optics", "focal_mm"), "pixel_um": ("optics", "pixel_um"),
-    "telescope_name": ("optics", "telescope"), "linear_limit": ("optics", "linear_limit_adu"),
+    "telescope_name": ("optics", "telescope"),
     "linear_limit_adu": ("optics", "linear_limit_adu"), "site_tz": ("site", "tz"),
 }
+# Fable SCHED-7 / D5: SHOBS-P 2.4.0 names its settings file's format; older SHOBS-P files have no format keys
+SHOBS_P_FORMAT = "shobs-p-settings"
+SHOBS_P_FORMAT_VERSION = 1
+SHOBS_P_SITE_KEYS = ("site_lat", "site_lon", "site_tz")
+# a plain note about the last read of SHOBS-P's file ("" = nothing to say); the Setup page shows it
+shobs_p_note = ""
+# the site keys a SHOBS-P file that has others lacks ("site_lat", ...): Setup says so only when its own box is empty
+shobs_p_missing: list = []
 
 
 def read_shobs_p() -> dict | None:
-    """SHOBS-P's saved settings, or None when SHOBS-P is not installed (no file). Never writes."""
-    data = _read_json(shobs_p_settings_path())
-    return data if isinstance(data, dict) else None
+    """SHOBS-P's saved settings, or None when SHOBS-P is not installed (no file) or its file can't be used now.
+    Never writes, and never leaves a file beside SHOBS-P's (Fable X-9: no .bad copy of another app's file).
+    shobs_p_note says why a file that is there was not used, or which site keys it lacks."""
+    global shobs_p_note, shobs_p_missing
+    shobs_p_note, shobs_p_missing = "", []
+    try:
+        with open(shobs_p_settings_path(), encoding="utf-8-sig") as fh:      # a byte-order mark is fine
+            data = json.load(fh)
+    except FileNotFoundError:
+        return None                                    # SHOBS-P is not installed
+    except OSError as exc:
+        # there, but not readable now (locked while SHOBS-P saves it, or no permission): review R1-12
+        shobs_p_note = (f"SHOBS-P's settings file could not be opened ({exc.strerror or exc}); its values were not "
+                        "used this time.")
+        return None
+    except ValueError:
+        shobs_p_note = ("SHOBS-P's settings file could not be read (SHOBS-P may have been saving it); its values "
+                        "were not used this time.")
+        return None
+    if not isinstance(data, dict):
+        shobs_p_note = "SHOBS-P's settings file is not in a form SHOBS-SCHED knows; its values were not used."
+        return None
+    fmt, ver = data.get("format"), data.get("format_version")
+    if fmt is not None and fmt != SHOBS_P_FORMAT:
+        shobs_p_note = "SHOBS-P's settings file is not in a form SHOBS-SCHED knows; its values were not used."
+        return None
+    if fmt is not None:
+        if not isinstance(ver, int) or isinstance(ver, bool) or ver < 1:
+            shobs_p_note = "SHOBS-P's settings file is not in a form SHOBS-SCHED knows; its values were not used."
+            return None
+        if ver > SHOBS_P_FORMAT_VERSION:
+            shobs_p_note = ("SHOBS-P's settings file was written by a newer SHOBS-P; update SHOBS-SCHED to read "
+                            "it. Its values were not used.")
+            return None
+    data = {k: v for k, v in data.items() if k not in ("format", "format_version")}
+    has_site = [k for k in SHOBS_P_SITE_KEYS if data.get(k) not in (None, "")]
+    if has_site and len(has_site) < len(SHOBS_P_SITE_KEYS):
+        shobs_p_missing = [k for k in SHOBS_P_SITE_KEYS if k not in has_site]
+    return data
 
 
 def _num(v):

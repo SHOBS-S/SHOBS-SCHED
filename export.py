@@ -15,7 +15,8 @@ import unicodedata
 from datetime import date, timedelta
 
 import sky
-from models import STATUS_LABELS, TYPE_NAMES, Block, NightPlan, Site, Target, block_type_code, join_notes
+from models import (STATUS_LABELS, TYPE_NAMES, Block, NightPlan, Site, Target, block_type_code, caution_shown,
+                    join_notes)
 
 TABLE_COLUMNS = ("Time", "Target", "RA / Dec (J2000)", "Alt", "Meridian", "Exposure", "Frames", "Notes")
 TABLE_KEYS = ("time", "target", "radec", "alt", "meridian", "exposure", "frames", "notes")
@@ -62,8 +63,7 @@ def _date_label(iso: str, site: Site, year: bool = False) -> str:
         d = date.fromisoformat(str(iso)[:10])
     except ValueError:
         return str(iso or "")
-    text = d.strftime(site.date_format or "%a %d %b")
-    return f"{text} {d.year}" if year else text
+    return sky.day_text(d, site, year=year)
 
 
 def fmt_exposure(s: float | None) -> str:
@@ -138,7 +138,7 @@ def table_rows(night, site: Site, targets_by_id: dict | None = None) -> list[dic
         ra, dec = _coords(b, targets_by_id)
         radec = f"{sky.fmt_ra(ra, 0)} {sky.fmt_dec(dec)}" if ra is not None else "—"
         notes = [str(x) for x in (b.notes or []) if str(x).strip()]
-        cautions = [str(x) for x in (b.cautions or []) if str(x).strip()]
+        cautions = [caution_shown(x) for x in (b.cautions or []) if str(x).strip()]   # Fable S-7
         rows.append({
             "time": f"{_hhmm(b.start, tz)}–{_hhmm(b.end, tz)}",
             "target": b.name,
@@ -510,7 +510,7 @@ def _night_facts(n: NightPlan, site: Site, weather_by_date: dict | None, setting
             if winds:
                 wline += f", wind up to {_w.fmt_wind(max(winds), site.length_unit or 'm')}"
         if _jd_ok(w.get("dew_onset")):
-            wline += f". ⚠ Dew from {_hhmm(w['dew_onset'], tz)}"
+            wline += f". Dew from {_hhmm(w['dew_onset'], tz)}"       # a forecast: plain (review R2-13)
         if w.get("note") and w.get("ok", True):
             wline += f" ({w['note']})"
         if wline:

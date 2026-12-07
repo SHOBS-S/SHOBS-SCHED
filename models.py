@@ -106,7 +106,7 @@ class Site:
     past_meridian_min: float = 5.0            # how long the mount may track past the meridian before it must flip
     temp_unit: str = "C"                      # "C" or "F" (display only)
     length_unit: str = "m"                    # "m" or "ft" (display only)
-    date_format: str = "%a %d %b"             # strftime format for night labels
+    date_format: str = "dmy"                  # Setup's Dates choice: "dmy", "mdy" or "iso" (sky.DATE_STYLES)
 
     def complete(self) -> bool:
         return self.lat is not None and self.lon is not None and bool(self.tz)
@@ -230,7 +230,8 @@ class Target:
     priority: str = "Normal"
     enabled: bool = True
     suggested: bool = False
-    source: str = ""                          # "NEA", "VSX", "VizieR VSX", "SIMBAD", "typed"
+    source: str = ""                          # "NEA", "VSX", "VizieR VSX", "SIMBAD", "typed" (typed values);
+    #                                           1.5.0: "Gaia DR3", "Gaia DR2", "<catalog> name", "J-name", "typed position"
     planet: dict | None = None                # Planet fields (kind == "transit")
     elements: dict | None = None              # VarElements fields (kind == "variable")
     rules: list = field(default_factory=list) # Rule dicts (campaigns; any kind may carry rules)
@@ -404,10 +405,17 @@ def clear_actuals(block: "Block") -> None:
     block.actual_source = block.actual_lights = ""
 
 
-# Block cautions that are information, not a call to act: they never raise a night tab's ⚠ (fix list 25)
+# Block cautions that are information, not a call to act: they never raise a night tab's ⚠ (fix list 25). Since
+# the Fable review (S-7) the planner writes them without the ⚠; these prefixes are kept for schedules saved before.
 INFO_CAUTIONS = ("⚠ Baseline trimmed", "⚠ Ephemeris uncertain",
                  "⚠ This target is no longer in your list",    # a hand-set block the user chose to keep (review)
                  "⚠ This target is not ticked to plan")        # the same, its target unticked but listed (1.3.0)
+
+
+def caution_shown(text: str) -> str:
+    """A block caution as shown and exported: an information caution saved by an older build loses its ⚠."""
+    text = str(text or "").strip()
+    return text[1:].lstrip() if text.startswith(INFO_CAUTIONS) else text
 
 
 def serious_caution(text: str) -> bool:
@@ -419,7 +427,7 @@ def serious_caution(text: str) -> bool:
 
 def serious_night(night: dict) -> bool:
     """Does this night's tab carry ⚠? Only a serious caution on a still-planned block, or a night-wide ✖ (no dark
-    time). "Didn't fit" suggestions, clouds and night-wide ⚠ notes never do (John 27 Oct 13:23)."""
+    time). "Didn't fit" suggestions, clouds and night-wide notes (the dew forecast is plain) never do (John 27 Oct 13:23)."""
     for b in night.get("blocks", []) or []:
         if b.get("status", "planned") == "planned" and any(serious_caution(c) for c in b.get("cautions") or []):
             return True

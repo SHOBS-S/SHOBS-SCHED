@@ -54,7 +54,7 @@ class TestVersionAndDoi(unittest.TestCase):
         with open(os.path.join(HERE, "CITATION.cff"), encoding="utf-8") as fh:
             cff = fh.read()
         for s in ('title: "SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler"', "version: 1.5.0",
-                  "doi: 10.5281/zenodo.23674791", "family-names: Armbrust", "given-names: John William"):
+                  "doi: 10.5281/zenodo.23674791", "family-names: Armbrust", "given-names: John W."):
             self.assertIn(s, cff)
         with open(os.path.join(HERE, "README.md"), encoding="utf-8") as fh:
             readme = fh.read()
@@ -190,9 +190,9 @@ class TestFlipRule(unittest.TestCase):
                      locked=True)
         plan = planner.build_night(d, SITE, OPTICS, [t], {}, locked=[lk, gone])
         by = {b.target_id: b for b in plan.blocks_obj()}
-        self.assertIn("⚠ This target is not ticked to plan", by["A"].cautions)
-        self.assertNotIn("⚠ This target is no longer in your list", by["A"].cautions)
-        self.assertIn("⚠ This target is no longer in your list", by["Z"].cautions)
+        self.assertIn("This target is not ticked to plan", by["A"].cautions)       # plain since Fable S-7
+        self.assertNotIn("This target is no longer in your list", by["A"].cautions)
+        self.assertIn("This target is no longer in your list", by["Z"].cautions)
         self.assertFalse(serious_caution("⚠ This target is not ticked to plan"), "information only")
         self.assertEqual(len(plan.blocks), 2, "the unticked target is not planned again")
 
@@ -398,7 +398,7 @@ class TestApp(Base):
         t = next(x for x in app.targets if x.name == "V1298 Tau")
         self.assertEqual(t.source, "NASA Exoplanet Archive")
         msg = page.add_ind.var.get()
-        self.assertTrue(msg.startswith("⚠ Added V1298 Tau (NASA Exoplanet Archive). Position from the NASA "
+        self.assertTrue(msg.startswith("✔ Added V1298 Tau (NASA Exoplanet Archive). Position from the NASA "
                                        "Exoplanet Archive (SIMBAD did not answer)."), msg)
         self.assertNotIn("..", msg)
         page.add_star("HD 1", {"ra": 1.0, "dec": 2.0, "vmag": 8.0, "main_id": "HD 1"}, "?", [],

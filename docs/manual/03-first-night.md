@@ -18,7 +18,7 @@ tagged *from SHOBS-P*; check them and go on.
    - **Elevation**: your height above sea level.
 2. Check **Time zone**. SHOBS-SCHED guesses it from the computer's clock and says so under the box (*Times show as
    Local time (UTC−5) now; guessed from this computer's clock: check it and Save.*). For our example site pick
-   `America/Chicago`. You can type in the box to jump through the list.
+   `America/Chicago`: choose it from the drop-down list, or type its name.
 3. In **Telescope and camera**, type the **Aperture** (`250` mm), **Focal length** and **Pixel size**. The pixel
    scale appears beside **Binning** (for example *1.24″ per pixel*). If you have a FITS frame from this camera and
    telescope, **Read from a FITS frame…** fills the camera fields for you (chapter 4).
@@ -61,13 +61,13 @@ transit is in the dark this week. Pick another planet, or try **Find suggested t
 ## Step 3: Build the schedule
 
 1. Click **3 Schedule** in the sidebar.
-2. Check **Nights** (1 to 7) and **first night** (tonight by default). These are the same nights the Targets page
-   shows; change them on either page.
+2. Set **Nights** to 7 (it starts at 1; you can plan 1 to 7) and check **first night** (tonight by default). These
+   are the same nights the Targets page shows; change them on either page.
 3. Press **Build schedule**.
-4. The busy bar at the lower left says what it is doing, step by step: first *Getting the forecast from
-   Open-Meteo…*, then *Building 7 nights…*, then *Working out twilight and Moon times…*. When it is done, the busy
-   bar goes, and the line under the button says what was built, for example *✔ Built 7 nights: 7 blocks; 2 targets
-   didn't fit (see each night).*
+4. The busy bar at the lower left says what it is doing, step by step: first, for new targets, *Checking comp
+   stars for WASP-12 b (1 of 2)…*, then *Getting the forecast from Open-Meteo…*, then *Building 7 nights…*, then
+   *Working out twilight and Moon times…*. When it is done, the busy bar goes, and the line under the button says
+   what was built, for example *✔ Built 7 nights: 7 blocks; 2 targets didn't fit (see each night).*
 
 Each night gets a tab, named by its date (for example **Sat 14 Nov**). A **⚠** in front of a tab's name means that
 night has something that needs your attention, for example a meridian flip during a transit, dew cutting a block,
@@ -89,7 +89,7 @@ WASP-12 b, then its times: *Ingress 22:00, mid 23:30, egress 01:00 (±1 min)*. W
 before its meridian, its notes say so: *Start before the meridian and let it flip (~20:13). Pre-flip frames carry no
 weight in the night mean.*
 
-![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; 50–100 % cloud until 06:00, dew from 01:00), the weather strip, the night plot with the DY Peg block (19:44–21:06) and the WASP-12 b transit block (21:09–02:00) selected, and the nightly table under it, its notes led by each block's verdict](img/03-night-tab.png)
+![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; overcast until 03:00, then clear; dew from 20:00), the plain line "Dew expected from 20:00", the weather strip, the night plot with the DY Peg block (18:57–20:00) and the WASP-12 b transit block (21:09–02:00) selected, the nightly table under it, its notes led by each block's verdict, and the selected block's own "⚠ Dew expected from 20:00 (before this block starts)"](img/03-night-tab.png)
 
 ## Step 4: Print the plan card
 
@@ -107,7 +107,7 @@ The card is black on white with big times, so you can read it at the telescope b
 2. Press **Export to ASIAIR**. A line under the heading says where the file went, for example *✔ ASIAIR: saved 2
    targets for Sat 14 Nov to C:\Users\you\Downloads\SHOBS-SCHED_ASIAIR_2026-11-14.csv. In ASIAIR's Plan: Add →
    Import, and paste the file's text.*
-3. Open the file (**Open in Notepad**), copy its text, and in ASIAIR's **Plan**, choose **Add → Import** and paste.
+3. Open the file (**Open as text**), copy its text, and in ASIAIR's **Plan**, choose **Add → Import** and paste.
 
 ASIAIR takes the targets' positions, in time order. The times, exposures and notes are on your plan card.
 
@@ -117,10 +117,15 @@ ASIAIR takes the targets' positions, in time order. The times, exposures and not
 ## Step 6: The morning after
 
 1. Open the Schedule page and the night's tab.
-2. Click each row and set its **Status**: **Done**, **Partial** or **Clouded out**.
-3. When the week moves on, press **Re-review schedule**. The past nights go into the history, the schedule rolls
+2. Click each row and set its **Status**: **Done**, **Partial** or **Clouded out**. **Done** and **Partial** open
+   a small window for what really happened: the night's Lights folder, **Read frames** (it fills in the start,
+   end, exposure and frames from the frames themselves) and a note. Saving it as it is means "as planned".
+   **Clouded out** asks only for a note. Chapter 6 has the details.
+3. When the week moves on, press **Re-review schedule**. If blocks on past nights were never marked, it asks
+   first: **Mark them now** or **Go on anyway**. Then the past nights go into the history, the schedule rolls
    forward to tonight, and targets that were clouded out or only partly observed go back into the pool to be
    planned again.
+4. The **History** button in the sidebar shows what was planned and what happened, night by night (chapter 6).
 
 That is the whole cycle. Chapters 4 to 7 cover every page in detail.
 

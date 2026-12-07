@@ -104,7 +104,7 @@ users will see first. Never use the real observatory's SHOBS-FLUX profile (its t
 | `img/07-plan-card-print.png` | The printed card's Exposure column now has the verdict in bold under the exposure (and *(S/N)*). | Print plan card with Include night plots, as in 1.3.0; capture so the nightly table's Exposure column is readable. |
 | `img/08-busy-bar.png` | Sidebar version in the crop. | Start **Find suggested variables…** and capture the lower left while the green bar runs. |
 | `img/08-busy-bar-find.png` | Sidebar version in the crop. | **Find suggested transits…** in its second pass ("…: the best with their most precise ephemeris… N of M"). |
-| `img/09-credits-page.png` | Header now "SHOBS-SCHED 1.4.0"; new **APASS DR9 (via VizieR)** entry; SHOBS-FLUX, Scintillation and Sun-like colours entries; SHOBS-P's concept DOI. | Credits and sources page scrolled so How to cite and CATALOGS AND SERVICES (down to APASS DR9) show; ideally after **Copy**. |
+| `img/09-credits-page.png` | Header now "SHOBS-SCHED 1.4.0"; new **APASS DR9 (via VizieR)** entry; SHOBS-FLUX, Scintillation and Sun-like colors entries; SHOBS-P's concept DOI. | Credits and sources page scrolled so How to cite and CATALOGS AND SERVICES (down to APASS DR9) show; ideally after **Copy**. |
 
 ### NEW shots
 
@@ -156,3 +156,68 @@ the real observatory's coordinates or name. Save as PNG in `docs/manual/img/` wi
 | `img/05-remove-dialog.png` | 5 | The app's own Remove targets window: "Remove DY Peg from the list? …" with Remove and Cancel. |
 | `img/06-night-tab-lower.png` | 6 | A second night: a block with "stop by … at the latest", a transit whose Meridian reads "(flip)", its "⚠ Meridian flip during the transit" caution, the Notes led by the verdict, the tab marked ⚠. |
 | `img/08-busy-bar-find.png` | 8 | The green busy bar during Find suggested transits, showing the stage and its count ("…: the best with their most precise ephemeris… 10 of 37"). |
+
+## 1.5.0 run-through fix: reshoot (7 Dec 2026)
+
+DONE 7 Dec 2026 on build-1.5.0-fable 066c6b3 + the start-up fix (#32), example home, maximized, scrolled to the top as before; raw shot `sched_shots\img\r150g\09-credits-page.png` (3840 px), resized to 2200 px. Ch 9 alt text updated. The status line at the foot of every window (*Data: NASA Exoplanet Archive, AAVSO VSX, CDS (VizieR, SIMBAD), …, APASS*) does not name Gaia: Gaia is reached through VizieR (named there), its acknowledgement is on this page, and adding it to the foot would mean reshooting every shot.
+
+| Shot | What changed | How to shoot it |
+|---|---|---|
+| `img/09-credits-page.png` | CATALOGS AND SERVICES has a new **Gaia DR3 and DR2 (via VizieR)** entry after APASS DR9, and the APASS DR9 *Used for* line now ends *…and the V of a star added by its Gaia number, a name with its position, or a typed position (1.5.0).* (_changes_150 #30) | As the 7 Dec shot: How to cite at the top, the list scrolled as before, the bottom row (Save credits as text…, the Check for new versions tick, Back) showing. Alt text in ch 9: add Gaia to the list of catalogs. |
+
+## 1.5.0 Fable fixes: what was reshot (7 Dec 2026)
+
+Done on build-1.5.0-fable (installed in `C:\Astro\shobs_sched`, with changes 28–29 first), example site, no SHOBS-P,
+no SHOBS-FLUX profile, no SHOBS-DATA library. All 14 images in the table below were retaken; the rest were kept.
+
+- `02-first-start`, `03-setup-saved`, `04-setup-page`, `04-fits-summary`, `03-targets-two`, `03-night-tab`: a fresh
+  settings folder, the example values typed as in 1.5.0 (Example 10in, 250 mm, the FITS-read camera, horizon
+  0 20 / 90 25 / 180 15 / 270 22, darks 60, 120, 180). `02-first-start` and `04-setup-page` are two captures joined
+  (the sidebar taken whole from the first). `04-fits-summary` reads `example_frame2.fits` after Save. `03-targets-two`
+  caught within the 6 s by the shot helper's BURST command. `03-night-tab` is tonight's real Mon 07 Dec (dew from
+  20:00, before the WASP-12 b block: its new caution shows).
+- `05-targets-page`: the example home with its suggested transits taken out; `01-window-parts` made from it with the
+  1.5.0 labels laid over.
+- `06-history`, `09-credits-page`, `07-obsplan-page` (Mon 07 and Tue 08 Dec ticked, Export to ASIAIR on Mon 07) and
+  `07-plan-card-print` (Mon 07 to Tue 08 Dec, cropped to the page: no browser bar, no username) on the example home.
+- `06-night-tab`, `06-night-tab-lower`: every night of the 30 Nov schedule had passed (each tab then says to build),
+  so (John 7 Dec) a real rebuild from Tue 01 Dec to tonight: Wed 02 Dec with U Peg selected (dew from 18:51, before
+  its block), and Tue 01 Dec with HD 219134 Done (Recorded from the frames). No transit flip shows in these two now.
+
+## 1.5.0 Fable fixes: reshoots
+
+The fixes after the Fable review changed what these shots show. No image was edited; each one below is to be shot
+again on the fixed build (example site, as before). "Seen" means the old image was looked at; "by the code" means
+the change follows from the code and the image's caption.
+
+| File | What no longer matches |
+|---|---|
+| `img/02-first-start.png` | Setup page: the Site box now has the **Dates** radio buttons (Wed 04 Nov / Wed Nov 04 / Wed 2026-11-04) and the **Observer code** field; the **New versions** box is gone from the right column; the Moon **Fixed** box is gray (By Moon phase is chosen). The caption no longer names the New versions box. (By the code.) |
+| `img/03-setup-saved.png` | Setup page, as above: **Dates**, **Observer code**, no **New versions** box, gray **Fixed** box; a ticked spec-sheet box now shows a gray *(an estimate)*, not *⚠ estimate*. (By the code.) |
+| `img/04-setup-page.png` | Setup page, as above (the caption no longer names the New versions box). Shoot it with **By Moon phase** chosen so the gray **Fixed** box and the four live phase boxes show. (By the code.) |
+| `img/04-fits-summary.png` | Only if the Site box, the Moon boxes, a spec-sheet tick (*⚠ estimate* → *(an estimate)*) or the New versions box is inside the crop: then as above. The FITS summary itself did not change. (By the code.) |
+| `img/01-window-parts.png` | Made from `05-targets-page.png`: **Add** is now gray while the name box is empty, and **Keep** is gray unless a suggestion is selected; the Source cell of TOI-7303.01 reads *✔ ExoFOP · ⚠ Tc ± 71.3 min* and is now the plain *Tc ± 71.3 min (uncertain)*. Make it again from the new `05-targets-page.png`. (Seen.) |
+| `img/03-targets-two.png` | **Add** is green with an empty name box (now gray); **Keep (a suggestion stays when you Find again)** is live with DY Peg selected, which is not a suggestion (now gray). (Seen.) |
+| `img/05-targets-page.png` | The same two buttons: **Add** gray with the box empty, **Keep** gray with HAT-P-32 b (not a suggestion) selected. The **Source** column: TOI-7303.01 shows *✔ ExoFOP · ⚠ Tc ± 71.3 min*; it is now the plain *Tc ± 71.3 min (uncertain)*, no ⚠. A variable's timing note in the event column, if one is in the shot, is now plain too: *(time uncertain ±… min)* / *(no usable timing)* (none shows in the old image). (Seen.) |
+| `img/03-night-tab.png` | The night-wide line *⚠ Dew expected from 01:00* stands on yellow above the plot; it is now the plain line *Dew expected from 01:00* (no ⚠, no yellow). The selected block's own *⚠ Dew expected from 01:00* under the table stays. The weather strip's legend reads *grey bars = cloud %*; it now reads *gray bars*. (The buttons are right as they are: a transit is selected, so Move to night… and Edit mark… are gray.) (Seen.) The plot's *⚠ dew from 01:00* label is now *dew from 01:00*. |
+| `img/06-night-tab.png` | The *has passed: this tab is the record of that night* line is now a plain line, not a ⚠ line on yellow (the caption says so now); the night-wide dew line above the plot is plain too (*Dew expected from …*, no ⚠, no yellow; the caption now says "the plain dew line"), while the selected block's own *⚠ Dew expected from 00:20* stays; the weather strip's legend reads *gray bars*. Keep a block selected, so the buttons under the table are live. (By the code and the caption.) If the plot shows a *⚠ dew from …* label, it is now *dew from …*. |
+| `img/06-night-tab-lower.png` | If the upper part of the tab is in the crop: the plain *has passed* line, the plain night-wide *Dew expected from …* line and *gray bars*, as above. Any *Baseline trimmed*, *Ephemeris uncertain*, *This target is not ticked to plan* or *This target is no longer in your list* caution in the notes now has no ⚠. (By the code.) |
+| `img/06-history.png` | The **Night** column now follows Setup's Dates style with the weekday and year (*Sat 05 Dec 2026*, was *5 Dec 2026*). (By the code.) |
+| `img/07-obsplan-page.png` | The button under the ASIAIR result line reads **Open as text** (was **Open in Notepad**). (Seen.) |
+| `img/07-plan-card-print.png` | RESHOOT: the weather line's *⚠ Dew from …* is now *Dew from …*, the plot's yellow *⚠ dew from …* label is now *dew from …*, the notes cell's *⚠ Baseline trimmed (…)* is now plain, and *grey bars* is *gray bars*. |
+| `img/09-credits-page.png` | The bottom row now holds the tick **Check for new versions at start (asks GitHub once a day; never downloads anything)** between **Save credits as text…** and **Back**; the Methods entries read *A Sun-like star's colors* and *Precession … for meridian times*; the SHOBS-P entry says *started from the transit planner of SHOBS-P before 2.3.0*. Scroll so the bottom row shows. (By the code.) |
+
+Not changed, and fine to keep: `02-create-shortcuts.png`, `04-photometry-noise.png` (the box alone), `05-edit-dialog.png`
+and `06-mark-window.png` (both seen), `05-edit-exposure.png`, `05-find-transits.png`, `05-find-variables.png`,
+`05-remove-dialog.png`, `06-mark-clouded.png`, `08-busy-bar.png`, `08-busy-bar-find.png`.
+
+After the independent review fixes (7 Dec), also check when reshooting: no shot may show a red *✖ Enter your site
+on the Setup page first…* line (it is a plain line now, on the Schedule page and beside the Find buttons), a red
+*✖ Type a name first…* beside **Add**, or live (green) **Find suggested transits…** / **Find suggested
+variables…** buttons on a page with no site entered (they are gray then). None of the 1.5.0 images shows one of
+these (the Targets shots have a site, so their Find buttons are rightly live; `05-edit-dialog.png`, seen, has a
+position, so **Check comps** is rightly live, and **Look up and add** is below its crop).
+
+Worth a new shot if there is time (no chapter needs one yet): a gray button with its hover note (for chapter 8's
+"Gray buttons"), and the **Build** question with **Keep it** / **Drop it** (or **… them**) (chapter 6; its text now ends
+*Marked blocks are kept in History either way.*).

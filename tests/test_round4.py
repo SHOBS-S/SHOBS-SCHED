@@ -211,10 +211,10 @@ class TestRound4Page(Base):
         page.events[t.id] = {"night": date(2026, 10, 25), "t": sky.now_jd() + 0.5, "event": "min"}
         page.fill()
         tv = page.tables["variable"].tree
-        self.assertTrue(tv.set(t.id, "event").startswith("any time  ⚠ time uncertain ±"), tv.set(t.id, "event"))
+        self.assertTrue(tv.set(t.id, "event").startswith("any time  (time uncertain ±"), tv.set(t.id, "event"))
         page.select_target(t.id)
         page.keep_selected()
-        self.assertTrue(tv.set(t.id, "event").startswith("any time  ⚠"), "kept: the marker stays")
+        self.assertTrue(tv.set(t.id, "event").startswith("any time  (time uncertain"), "kept: the marker stays")
 
     def test_nights_row_on_targets_shared_with_schedule(self):
         """John 24 Oct: choose the nights on the Targets page (no trip to Schedule and back)."""
@@ -289,10 +289,18 @@ class TestRound4Page(Base):
         self.golden_home()
         self.open()
         st = ttk.Style()
-        for name in ("Step.TButton", "StepOn.TButton", "StepOnPlain.TButton"):
-            self.assertEqual(st.lookup(name, "background", ["pressed"]), st_.STEP_PRESSED, name)
+        def lum(c):
+            c = c.lstrip("#")
+            return sum(int(c[i:i + 2], 16) for i in (0, 2, 4))
+        # Fable X-13: one helper for every button: pressed is darker than both the normal and the hover color
+        for name, base in (("Step.TButton", st_.STEP), ("StepOn.TButton", st_.STEP_ACTIVE),
+                           ("StepOnPlain.TButton", st_.STEP_ACTIVE), ("Green.TButton", st_.GREEN),
+                           ("TButton", st_.BUTTON)):
+            pressed = st.lookup(name, "background", ["pressed"])
+            self.assertLess(lum(pressed), lum(base), name)
+            self.assertLess(lum(pressed), lum(st.lookup(name, "background", ["active"])), name)
             # a real click is pressed AND active: pressed must still win
-            self.assertEqual(st.lookup(name, "background", ["pressed", "active"]), st_.STEP_PRESSED, name)
+            self.assertEqual(st.lookup(name, "background", ["pressed", "active"]), pressed, name)
 
     def test_transit_popup_cap_and_wheel(self):
         self.golden_home()

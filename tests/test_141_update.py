@@ -149,10 +149,10 @@ class Window(Base):
         app.show_update(dict(note, highlights=[], text="SHOBS-SCHED 1.4.1 is available — see the release notes"))
         app.open_update()
         self.assertEqual(opened[-1], note["url"])
-        # Setup's checkbox: off clears the note and is saved at once
-        setup = app.pages[0]
-        setup.check_updates_var.set(False)
-        setup._set_check_updates()
+        # the Credits page's checkbox (Fable X-17: there in all four apps): off clears the note, saved at once
+        cp = app.credits_page
+        cp.check_updates_var.set(False)
+        cp._set_check_updates()
         self.assertEqual(app.update_var.get(), "")
         self.assertFalse(settings.load_settings()["check_updates"])
 

@@ -8,7 +8,6 @@
 - Re-review asks about EVERY unmarked block on past nights."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -53,11 +52,8 @@ def fits(path, **cards):
 
 class LinkCopy(unittest.TestCase):
     def test_shared_link_110(self):
-        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.1.0")     # raise with a new copy from SHOBS-DATA
-        here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shobs_data_link.py")
-        with open(here, "rb") as fh:
-            self.assertEqual(hashlib.sha256(fh.read()).hexdigest(),
-                             "427c741a848b4f2539264bba8e13f4411d4ef00d84fa5df9138af4e2e7e03ebc")
+        # the version SCHED's code was written against; the file's bytes are checked by shared_check (test_150_kit)
+        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.1.0")
 
 
 class OldFiles(unittest.TestCase):
@@ -88,6 +84,7 @@ class OneRecordHelper(unittest.TestCase):
         rolled = planner.roll_forward(sch, date(2026, 12, 6)).history[0]
         running = planner.running_records(sch.nights, "2026-12-06")[0]
         self.assertEqual(running.pop("scheduled"), True)
+        self.assertIsInstance(rolled.pop("block"), dict)     # review R4-2: a filed record keeps its whole block
         self.assertEqual(rolled, running)
         for k in ("mode", "kind", "start", "end", "exposure_s", "frames", "actual_start", "actual_end",
                   "actual_exposure_s", "actual_frames", "actual_source", "actual_lights", "note"):
@@ -168,7 +165,7 @@ class PageModel(unittest.TestCase):
         self.assertEqual([r.night for r in rows], ["2026-12-04", "2026-12-03", "2026-12-02"])
         c = H.cells(rows[0], TZ)
         self.assertEqual((c["night"], c["planned"], c["actual"], c["exposure"], c["frames"]),
-                         ("4 Dec 2026", "20:10–02:30", "20:14–02:22 (368 min)", "30 s", "612"))
+                         ("Fri 04 Dec 2026", "20:10–02:30", "20:14–02:22 (368 min)", "30 s", "612"))
         c = H.cells(rows[1], TZ)
         self.assertEqual((c["actual"], c["frames"]), ("as planned (360 min)", "300"))
         self.assertEqual(H.cells(rows[2], TZ)["actual"], "—")

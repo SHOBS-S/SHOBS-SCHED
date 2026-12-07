@@ -100,6 +100,9 @@ def s1_environment():
     import settings
     check("settings point at the test folder", settings.settings_path().startswith(TMP))
     check("time-zone guess", bool(settings.guess_tz()), settings.guess_tz())
+    import shared_check   # shobs-build-kit: the shared files re-hashed against shared_manifest.json (as SHOBS-P's)
+    problems = shared_check.check()
+    check("shared files match shared_manifest.json", problems == [], "; ".join(problems))
 
 
 def s2_sky():
@@ -380,7 +383,9 @@ def main() -> int:
     section("5. Window", s5_window)
     section("6. Live services (information only)", s6_live)
     say("")
-    say("ALL PASSED" if not FAILS else f"FAILED: {len(FAILS)} check(s): " + "; ".join(FAILS))
+    # Fable X-5: one result line in all four SHOBS apps (as SHOBS-P's): "RESULT: ALL PASSED" or
+    # "RESULT: N FAILED: …"; exit codes 0 passed, 10 checks failed, 11 crashed
+    say("RESULT: " + ("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED: " + "; ".join(FAILS)))
     text = OUT.getvalue()
     for path in (os.path.join(HERE, "selftest_log.txt"),
                  os.path.join(_downloads(), "SHOBS-SCHED_selftest_log.txt")):

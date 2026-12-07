@@ -77,6 +77,15 @@ def make_fakes():
             raise LookupError_("SIMBAD does not know “Nowhere 1”.")
         if name == "HD 1":
             raise NeedsMode(name, 10.0, 20.0, 8.1, "HD 1")
+        if name in ("Gaia DR3 440531844915790208", "02 48 12.2 +50 52 55"):     # 1.5.0 run-through: not in SIMBAD
+            typed = name[0].isdigit()
+            e = NeedsMode("J024812.2+505255" if typed else name, 42.050793, 50.881873, 13.44,
+                          "J024812.2+505255" if typed else name)
+            e.via, e.source = ("typed", "typed position") if typed else ("Gaia", "Gaia DR3")
+            e.note = ""
+            e.lead = ("Using the position you typed (J024812.2+505255)." if typed else
+                      f"{name} is not in SIMBAD; its position is from Gaia DR3 (VizieR).")
+            raise e
         if name == "Kepler-9":
             raise PlanetChoice("Kepler-9", ["Kepler-9 b", "Kepler-9 c"])
         if name == "WASP-9 b":
@@ -354,9 +363,9 @@ class TestAppWithFakes(Base):
             self.assertFalse(app.status_var.get().startswith("✖"), app.status_var.get())
         sch = app.pages[2]
         self.assertTrue(sch.placeholder.winfo_ismapped())
-        self.assertTrue(sch.msg_var.get().startswith("✖ Enter your site"))
+        self.assertTrue(sch.msg_var.get().startswith("Enter your site"))
         sch.build()
-        self.assertTrue(sch.ind.var.get().startswith("✖ Enter your site"))
+        self.assertTrue(sch.ind.var.get().startswith("Enter your site"))
         self.assertIn("No schedule yet", app.pages[3].card_text())
 
     # ---- round-2 review regressions ----
@@ -554,7 +563,7 @@ class TestAppWithFakes(Base):
         self.assertEqual(next(t for t in settings.load_targets() if t.name == "DY Peg").priority, "High")
         toi = next(t for t in app.targets if t.name == "TOI-2046 b")
         self.assertEqual(page.table_of(toi.id).group, "transit")
-        self.assertIn("⚠ Tc ± 12.5 min", tt.set(toi.id, "source"))
+        self.assertIn("Tc ± 12.5 min (uncertain)", tt.set(toi.id, "source"))
         self.assertRegex(tt.set(toi.id, "period"), r"^1\.497\d\d d$")
         self.assertEqual(tt.set(toi.id, "night"), "Fri 23 Oct")
         self.assertEqual([tt.set(toi.id, c) for c in ("ingress", "mid", "egress")], ["21:12", "22:24", "23:36"])
@@ -563,7 +572,7 @@ class TestAppWithFakes(Base):
         page.select_target(toi.id)
         app.update()
         self.assertIn("depth 1.47 %", page.detail_var.get())
-        self.assertIn("Tc ⚠ ± 12.5 min", page.detail_var.get())
+        self.assertIn("Tc ± 12.5 min (uncertain)", page.detail_var.get())
         hd = next(t for t in app.targets if t.name == "HD 219134")
         self.assertEqual(page.table_of(hd.id).group, "campaign")
         page.select_target(hd.id)
@@ -591,7 +600,7 @@ class TestAppWithFakes(Base):
         self.assertIn("Kepler-9 c", [t.name for t in app.targets])
         page.add("RR Lyr")
         self.pump()
-        self.assertTrue(page.add_ind.var.get().startswith("⚠ RR Lyr is already"))
+        self.assertTrue(page.add_ind.var.get().startswith("RR Lyr is already in the list (selected below)"))
         page.find_suggested()
         self.pump()
         w2 = next(t for t in app.targets if t.name == "WASP-2 b")
@@ -643,10 +652,13 @@ class TestAppWithFakes(Base):
             dlg.vars[key].set(value)
             self.assertFalse(dlg.save())
             self.assertTrue(dlg.msg_var.get().startswith(start), dlg.msg_var.get())
-            dlg.win.focus_force()
-            app.update()
-            dlg.win.event_generate("<Escape>")              # Escape = Cancel
-            app.update()
+            for _try in range(10):                          # a loaded test machine: focus can come late
+                if not dlg.win.winfo_exists():
+                    break
+                dlg.win.focus_force()
+                app.update()
+                dlg.win.event_generate("<Escape>")          # Escape = Cancel
+                app.update()
             self.assertFalse(dlg.win.winfo_exists())
 
     # ---- Schedule ----
@@ -681,7 +693,8 @@ class TestAppWithFakes(Base):
         self.assertTrue(any(s.count(".") == 1 and s[:1] in "12" and len(s) == 4 for s in texts),
                         "airmass at the block ends")
         wtexts = [t.get_text() for t in p.axw.texts]
-        self.assertTrue(any("⚠ dew from" in s for s in wtexts), wtexts)
+        self.assertTrue(any(" dew from" in s for s in wtexts), wtexts)
+        self.assertFalse(any("⚠ dew" in s for s in wtexts), "a forecast: plain (review R2-13)")
         self.assertGreater(len(tab.table.get_children()), 3)
         first = tab.table.get_children()[0]
         self.assertTrue(tab.table.tag_has("modeV", first) or tab.table.tag_has("modeT", first))
@@ -851,6 +864,9 @@ class TestAppWithFakes(Base):
             counts.clear()
             page.nb.select(3)
             self.settle()
+            t0 = time.time()
+            while not counts and time.time() - t0 < 3.0:       # a loaded test machine: wait for the debounced draw
+                self.settle(0.1)
             self.assertEqual(set(counts), {3})
             self.assertLessEqual(counts[3], 2)
         finally:
@@ -909,7 +925,7 @@ class TestAppWithFakes(Base):
                     "(HTTP 503)", "hours": [], "summary": "No forecast"} for k in range(n)}
         src.fetch = no_hours
         self.build(n=1)
-        self.assertTrue(page.msg_var.get().startswith("⚠ Built 1 night"))
+        self.assertTrue(page.msg_var.get().startswith("✔ Built 1 night"))     # Fable SCHED-5/S-7: plain note
         self.assertIn("built without weather", page.msg_var.get())
 
         def partial(self_, site, start, n, options=None):
@@ -919,7 +935,9 @@ class TestAppWithFakes(Base):
             return out
         src.fetch = partial
         self.build(n=1)
-        self.assertIn("Forecast: using the forecast from 5 h ago", page.msg_var.get())
+        self.assertIn("Using the forecast from 5 h ago.", page.msg_var.get())
+        self.assertNotIn("Forecast: ", page.msg_var.get())
+        self.assertTrue(page.msg_var.get().startswith("✔ Built"))
         self.assertNotIn("without weather", page.msg_var.get())
         src.fetch = real
 
@@ -1175,7 +1193,7 @@ class TestAppWithFakes(Base):
             v.set(False)
         self.assertIn("Tick one or more nights", page.card_text())
         page.copy_csv()
-        self.assertTrue(page.msg_var.get().startswith("⚠ Tick one or more nights"))
+        self.assertTrue(page.msg_var.get().startswith("Tick one or more nights"))
 
     def test_no_dark_site_and_missing_module(self):
         s = settings.default_settings()
@@ -1249,6 +1267,56 @@ class TestAppWithFakes(Base):
         finally:
             sky.now_jd = real
 
+    def test_no_gray_button_fault_at_start(self):
+        """1.5.0 (log during the 7 Dec reshoot): every start logged "gray-button reason TargetsPage… failed:
+        AttributeError('TargetsPage' object has no attribute 'tables')": Edit / Remove / Keep were judged before
+        the lists existed. They start gray (nothing selected), with no fault."""
+        self.golden_home()
+        logged = []
+        real = settings.log
+        settings.log = lambda msg, *a, **k: (logged.append(str(msg)), real(msg, *a, **k))[1]
+        try:
+            app = self.open()           # its Gates takes settings.log when the window is built
+        finally:
+            settings.log = real
+        self.assertFalse([m for m in logged if "gray-button reason" in m], logged)
+        page = app.pages[1]
+        self.assertEqual(page.selected_targets(), [])
+
+    def test_add_a_star_simbad_does_not_list(self):
+        """1.5.0 run-through: S033 by its Gaia DR3 number, and a typed position: added under its catalog name (a
+        typed position under its J-name), with that catalog as its Source, never "SIMBAD"."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[1]
+        app.show_page(1)
+        asked = []
+        real_ask = self.sa.ask_choice
+
+        def ask(app_, title, message, choices, ok_text="OK"):
+            asked.append(message)
+            return real_ask(app_, title, message, choices, ok_text)
+        self.sa.ask_choice = ask
+        try:
+            app.auto_answers = ["Campaign, reduced in Variables (V)"]
+            page.add("Gaia DR3 440531844915790208")
+            self.pump()
+            t = next(t for t in app.targets if t.name == "Gaia DR3 440531844915790208")
+            self.assertEqual((t.kind, t.mode, t.source, t.vmag), ("campaign", "V", "Gaia DR3", 13.44))
+            self.assertAlmostEqual(t.ra, 42.050793)
+            self.assertEqual(t.lookup_note, "")
+            # the window opens with targets' own sentence (Fable M1: it was garbled "is from from …")
+            self.assertTrue(asked[-1].startswith("Gaia DR3 440531844915790208 is not in SIMBAD; its position is "
+                                                 "from Gaia DR3 (VizieR). What is "), asked[-1])
+            app.auto_answers = ["Variable star (V)"]
+            page.add("02 48 12.2 +50 52 55")
+            self.pump()
+            self.assertTrue(asked[-1].startswith("Using the position you typed (J024812.2+505255). "), asked[-1])
+        finally:
+            self.sa.ask_choice = real_ask
+        t2 = next(t for t in app.targets if t.name == "J024812.2+505255")
+        self.assertEqual((t2.kind, t2.source), ("variable", "typed position"))
+
     def test_add_the_star_itself_and_change_group(self):
         self.golden_home()
         app = self.open()
@@ -1304,14 +1372,14 @@ class TestAppWithFakes(Base):
         page = app.pages[1]
         page.add("WASP-9 b")
         self.pump()
-        self.assertTrue(page.add_ind.var.get().startswith("⚠ Added WASP-9 b (NEA). The Archive did not answer"),
+        self.assertTrue(page.add_ind.var.get().startswith("✔ Added WASP-9 b (NEA). The Archive did not answer"),
                         page.add_ind.var.get())
         self.calls["catalog_note"] = "the catalog did not answer; using the saved copy from 9 days ago"
         page.find_suggested()
         self.pump()
         self.assertIn("Planet list: The catalog did not answer; using the saved copy from 9 days ago.",
                       page.find_ind.var.get())
-        self.assertTrue(page.find_ind.var.get().startswith("⚠"))
+        self.assertTrue(page.find_ind.var.get().startswith("✔"))     # Fable S-7: a saved copy is fine to plan with
         # a saved copy within its week is normal, not a caution (John 24 Oct)
         self.calls["catalog_note"] = "saved copy from 2 days ago"
         page.find_suggested()
@@ -1475,9 +1543,17 @@ class TestPlanetHosts(Base):
     def test_planet_moved_out_of_transits_becomes_the_star(self):
         """Review fix: "HD 219134 b" moved to Campaigns is named for its star (planet letter dropped)."""
         self.golden_home()
-        self.open()
+        app = self.open()
         t = Target(name="HD 219134 b", kind="transit", mode="T", ra=348.34, dec=57.17, vmag=5.57,
                    planet={"name": "HD 219134 b", "period": 3.09, "t0": 2457126.7, "t14": 0.04})
+        # Fable SCHEDb (seen in passing): with the golden list's own HD 219134 there, the rename is refused
+        dlg, saved = self.dialog(t)
+        dlg.vars["mode"].set(dict((v, k) for k, v in self.sa.MODE_CHOICES)["V"])
+        self.pump()
+        self.assertFalse(dlg.save())
+        self.assertIn("would become a second HD 219134", dlg.msg_var.get())
+        dlg.win.destroy()
+        app.targets = [x for x in app.targets if x.name != "HD 219134"]
         dlg, saved = self.dialog(t)
         dlg.vars["mode"].set(dict((v, k) for k, v in self.sa.MODE_CHOICES)["V"])
         self.pump()
@@ -1510,7 +1586,7 @@ class TestPlanetHosts(Base):
         self.assertTrue(dlg.nt_ind.var.get().startswith("✖ HD 219134 d: does not transit"), dlg.nt_ind.var.get())
         dlg.nt_name.set("HD219134 b")
         dlg._nt_add()
-        self.assertTrue(dlg.nt_ind.var.get().startswith("⚠ HD219134 b is already"), dlg.nt_ind.var.get())
+        self.assertTrue(dlg.nt_ind.var.get().startswith("HD219134 b is already"), dlg.nt_ind.var.get())
         dlg.nt_list.selection_set(0)
         dlg._nt_remove()
         self.assertFalse(dlg.pl_vars["HD 219134 b"].get())
@@ -1697,7 +1773,7 @@ class TestPlanetHosts(Base):
                                           "from 3 days ago", matched="position"))
             self.settle(0.2)
             self.assertGreaterEqual(dlg.sb.canvas.winfo_width(), body.winfo_reqwidth())
-            self.assertTrue(dlg.pl_ind.var.get().startswith("⚠ 3 known planets"))
+            self.assertTrue(dlg.pl_ind.var.get().startswith("✔ 3 known planets"))
             self.assertIn("found by position as HD 219134", dlg.pl_ind.var.get())
             dlg.win.destroy()
 

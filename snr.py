@@ -285,7 +285,7 @@ def saturates(rough: bool = False) -> str:
 
 
 def verdict_kind(word: str) -> str:
-    """The colour key of a verdict word: "good" (green), "marginal" (yellow), "" (plain)."""
+    """The color key of a verdict word: "good" (green), "marginal" (yellow), "" (plain)."""
     w = str(word or "")
     if w.startswith("Detectable"):
         return "good"

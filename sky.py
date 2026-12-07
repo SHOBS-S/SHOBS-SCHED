@@ -65,6 +65,43 @@ def hhmm(jd: float | None, tz_name: str) -> str:
     return t.strftime("%H:%M")
 
 
+# Fable SCHED-8 (house rule 2: dates as a setting): Setup's "Dates" choice. Day and month names are English.
+DATE_STYLES = {"dmy": "Wed 04 Nov", "mdy": "Wed Nov 04", "iso": "Wed 2026-11-04"}
+_MON = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_DOW = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def date_style(site_or_style) -> str:
+    """The date style key ("dmy", "mdy", "iso") of a Site (its date_format) or of a value; anything else
+    (an older settings file kept a strftime pattern there) is the default, "dmy"."""
+    v = getattr(site_or_style, "date_format", site_or_style)
+    v = str(v or "").strip().lower()
+    return v if v in DATE_STYLES else "dmy"
+
+
+def day_text(d, style="dmy", year: bool = False) -> str:
+    """ONE place every day label in SHOBS-SCHED comes from: "Wed 04 Nov" (dmy), "Wed Nov 04" (mdy) or
+    "Wed 2026-11-04" (iso); year=True adds the year ("Wed 04 Nov 2026", "Wed Nov 04, 2026"; iso has it).
+    `style` may be a Site. Names are English, whatever the computer's language."""
+    st = date_style(style)
+    dow, mon = _DOW[d.weekday()], _MON[d.month - 1]
+    if st == "iso":
+        return f"{dow} {d.year:04d}-{d.month:02d}-{d.day:02d}"
+    if st == "mdy":
+        return f"{dow} {mon} {d.day:02d}" + (f", {d.year}" if year else "")
+    return f"{dow} {d.day:02d} {mon}" + (f" {d.year}" if year else "")
+
+
+def short_day(d, style="dmy") -> str:
+    """A day without its weekday, in the Dates choice: "30 Nov", "Nov 30" or "2026-11-30" (iso: the full date,
+    review R2-12)."""
+    st = date_style(style)
+    mon = _MON[d.month - 1]
+    if st == "iso":
+        return f"{d.year:04d}-{d.month:02d}-{d.day:02d}"
+    return f"{mon} {d.day:02d}" if st == "mdy" else f"{d.day:02d} {mon}"
+
+
 def utc_offset_text(tz_name: str, jd: float | None = None) -> str:
     """'UTC−4', 'UTC+5:30', 'UTC+0' for the site zone at that moment (now when jd is None). Daylight saving included.
     An unknown or empty zone reads 'UTC' (times are then shown in UTC)."""
@@ -102,6 +139,22 @@ def night_local_label(d: date, tz_name: str, word: str = "Local time") -> str:
 def local_jd(d: date, hh: int, mm: int, tz_name: str) -> float:
     """JD (UTC) of a site clock time on a local date. In a daylight-saving gap/overlap, zoneinfo's fold=0 applies."""
     return jd_from_datetime(datetime.combine(d, dtime(hh, mm), tzinfo=zone(tz_name)))
+
+
+def local_jd_near(d: date, hh: int, mm: int, tz_name: str, near: float | None = None) -> float:
+    """Like local_jd, but on the night the clocks go back a time such as 01:30 happens twice: then the occurrence
+    nearest `near` (the value the box held, or the block's planned time) is taken (Fable SCHED-9). Without `near`,
+    or on any other night, it is local_jd."""
+    a = local_jd(d, hh, mm, tz_name)
+    try:
+        b = jd_from_datetime(datetime.combine(d, dtime(hh, mm), tzinfo=zone(tz_name)).replace(fold=1))
+    except Exception:
+        return a
+    # only a truly doubled time (fold=1 is the LATER instant) has two readings; a time that does not exist (the
+    # spring-forward gap: fold=1 comes out EARLIER) keeps local_jd's answer (review R1-6)
+    if near is None or b <= a + 1e-9:
+        return a
+    return a if abs(a - near) <= abs(b - near) else b
 
 
 def local_noon_jd(d: date, tz_name: str) -> float:
@@ -367,14 +420,25 @@ def night_window(d: date, site, sun_alt: float | None = None) -> tuple[float, fl
     j0, j1 = night_span(d, site)
     f = lambda j: sun_alt_at(site, j)
     xs = _crossings(f, j0, j1, level)
-    sets = [t for t, s in xs if s < 0]
-    rises = [t for t, s in xs if s > 0]
     if not xs:
         return (j0, j1) if float(f(np.array([j0]))[0]) < level else None
-    start = sets[0] if sets else j0
-    after = [t for t in rises if t > start]
-    end = after[0] if after else j1
-    return (start, end) if end > start else None
+    # Fable SCHED-4: take the LONGEST stretch with the Sun below the level. Near the poles the Sun can peep above
+    # it for minutes and set again before the next noon; the first set after such a peep is not the night's dusk.
+    dark = float(f(np.array([j0]))[0]) < level
+    runs, t_prev = [], j0
+    for t, sgn in sorted(xs):
+        if dark and sgn > 0:
+            runs.append((t_prev, t))
+        if sgn < 0:
+            dark, t_prev = True, t
+        else:
+            dark = False
+    if dark:
+        runs.append((t_prev, j1))
+    runs = [(a, b) for a, b in runs if b > a]
+    if not runs:
+        return None
+    return max(runs, key=lambda r: r[1] - r[0])
 
 
 def darkest_sun_alt(d: date, site) -> float:
