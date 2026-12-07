@@ -472,18 +472,253 @@ class Window(Base):
         self.assertIn("is already in the list", err)
         dlg.win.destroy()
 
+    def tick(self, seconds: float = 0.5):
+        """Let the app's own gate ticker run (no hand refresh: review R1-5)."""
+        t0 = datetime.now()
+        while (datetime.now() - t0).total_seconds() < seconds:
+            self.app.update()
+
+    def gate(self, text):
+        return [w for w, _y, _t in self.app.gates.items if str(w.cget("text")) == text][-1]
+
+    def test_gates_follow_the_user_without_a_hand_refresh(self):
+        """R1-1/R2-1: the ticker runs from the start: Add comes alive when a name is typed, Print plan card when
+        a night is ticked, the Moon boxes follow the radio buttons, Build after a build."""
+        self.golden_home()
+        app = self.open()
+        app.show_page(1)
+        page = app.pages[1]
+        page.add_var.set("")
+        self.tick()
+        self.assertTrue(self.gate("Add").instate(["disabled"]))
+        page.add_var.set("DY Peg")
+        self.tick()
+        self.assertFalse(self.gate("Add").instate(["disabled"]))
+        sch = app.pages[2]
+        app.show_page(2)
+        sch.build(date(2026, 10, 20), 2)
+        self.pump()
+        self.tick()
+        self.assertFalse(sch.build_btn.instate(["disabled"]), "Build comes back after a build")
+        app.show_page(1)
+        tbl = next(t for t in page.tables.values() if t.tree.get_children())
+        tbl.tree.selection_set(tbl.tree.get_children()[0])
+        self.tick()
+        self.assertFalse(self.gate("Edit…").instate(["disabled"]), "Edit… alive after a build and a selection")
+        setup = app.pages[0]
+        app.show_page(0)
+        setup.vars["options.moon_sep_mode"].set("fixed")
+        self.tick()
+        fixed = [w for w, _y, _t in app.gates.items
+                 if str(w.cget("textvariable")) == str(setup.vars["options.moon_sep_fixed"])][0]
+        self.assertFalse(fixed.instate(["disabled"]))
+
+    def test_build_remove_in_hand_set_question_honoured(self):
+        """R2-3: answering Remove in "Blocks set by hand" during a Build removes the block."""
+        self.golden_home()
+        app = self.open()
+        self.fakes["planner"].left_out_kept = planner.left_out_kept
+        page = app.pages[2]
+        app.show_page(2)
+        tonight = app.tonight()
+        page.build(tonight, 1)
+        self.pump()
+        nd = NightPlan.from_dict(app.schedule.nights[0])
+        bl = nd.blocks_obj()
+        if not bl:
+            self.skipTest("no block tonight")
+        bl[0].locked = True
+        tid = bl[0].target_id
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[0] = nd.to_dict()
+        for t in app.targets:
+            if t.id == tid:
+                t.enabled = False
+        seen = {}
+        real = self.fakes["planner"].build_schedule
+
+        def spy(start, n, site, optics, targets, options, prior=None, **kw):
+            seen["prior"] = prior
+            return real(start, n, site, optics, targets, options, prior=prior, **kw)
+        self.fakes["planner"].build_schedule = spy
+        app.auto_answers = [True]                                   # Remove
+        page.build(tonight, 1)
+        self.pump()
+        kept = [b for n in seen["prior"].nights for b in n.get("blocks", []) if b.get("target_id") == tid
+                and b.get("locked")]
+        self.assertEqual(kept, [], "the block removed in the question does not come back from the copy")
+
+    def test_past_first_night_files_later_past_nights(self):
+        """R1-2/R2-2: a typed past first night never loses the other past nights' marks."""
+        sch = Schedule(nights=[night("2026-12-04", blk("A", "2026-12-04", 20, "done")),
+                               night("2026-12-05", blk("B", "2026-12-05", 20, "done")),
+                               night("2026-12-07", blk("C", "2026-12-07", 20, "done")),
+                               night("2026-12-08", blk("D", "2026-12-08", 20, locked=True))])
+        out = planner.prepare_build(sch, date(2026, 12, 1), 1, date(2026, 12, 7))
+        self.assertEqual(sorted((r["date"], r["status"]) for r in out.history),
+                         [("2026-12-04", "done"), ("2026-12-05", "done"), ("2026-12-07", "done")])
+        self.assertEqual(out.nights, [], "tonight and later left out: marks filed, the plan dropped")
+        inside = planner.prepare_build(sch, date(2026, 12, 4), 2, date(2026, 12, 7))
+        self.assertEqual([n["date"] for n in inside.nights], ["2026-12-04", "2026-12-05"])
+
+    def test_history_shows_a_rebuilt_night_once(self):
+        """R1-3: History collect leaves out older never-marked records of a night back in the schedule."""
+        import history as H
+        old = planner.roll_forward(Schedule(nights=[night("2026-12-02", blk("A", "2026-12-02", 20))]),
+                                   date(2026, 12, 6))
+        again = Schedule(nights=[night("2026-12-02", blk("A", "2026-12-02", 20))], history=old.history)
+        rows = H.collect(again, "2026-12-06")
+        self.assertEqual(len(rows), 1)
+
+    def test_mark_window_lookup_on_its_own_bar(self):
+        """R2-5: the Lights lookup shows on the mark window's own busy bar, with words in the window."""
+        self.golden_home()
+        app = self.open()
+        import threading
+
+        import actuals
+        import sched_app as sa
+        page = app.pages[2]
+        app.show_page(2)
+        page.build(date(2026, 10, 20), 1)
+        self.pump()
+        nd = page.night(0)
+        b = nd.blocks_obj()[0]
+        hold = threading.Event()
+        real = actuals.lights_for
+
+        def slow(*a, **k):
+            hold.wait(3)
+            return ("", "")
+        actuals.lights_for = slow
+        try:
+            w = sa.MarkWindow(app, nd, b, "done", modal=False)
+            self.tick(0.6)
+            self.assertTrue(w.busy_bar.jobs, "the window's own bar")
+            self.assertIn("Looking for this night's Lights folder", w.read_var.get())
+            self.assertIn("Looking for", app.gates.reason(w.read_btn))
+            hold.set()
+            self.tick(0.6)
+            w.close()
+        finally:
+            actuals.lights_for = real
+
+    def test_edit_refuses_clearing_a_transit_ephemeris(self):
+        """SCHEDb-3."""
+        self.golden_home()
+        app = self.open()
+        app.show_page(1)
+        t = next(x for x in app.targets if x.kind == "transit" and (x.planet or {}).get("period"))
+        dlg = self.sa.EditTargetDialog(app, t, modal=False)
+        app.update()
+        dlg.vars["period"].set("")
+        got, err = dlg.build()
+        self.assertIsNone(got)
+        self.assertIn("needs its period and Tc", err)
+        dlg.win.destroy()
+
+    def test_targets_box_lists_a_far_first_night(self):
+        """SCHEDb-5."""
+        self.golden_home()
+        app = self.open()
+        far = app.tonight() + timedelta(days=20)
+        app.plan_start = far
+        app.show_page(1)
+        page = app.pages[1]
+        page._fill_span()
+        self.assertIn(far, page._span_dates)
+        self.assertEqual(page.span_start.get().split(" (")[0], sky.day_text(far, app.site))
+
+    def test_dialog_bar_green_and_spacer(self):
+        """X-14, X-15."""
+        import style
+        from tkinter import ttk
+        self.golden_home()
+        app = self.open()
+        self.assertEqual(ttk.Style().lookup("Card.Horizontal.TProgressbar", "background"), style.BUSY_GREEN)
+        bar = style.BusyBar(app)
+        self.assertTrue(bar._spacer.winfo_manager(), "the spacer always stays packed")
+        tok = bar.begin("x")
+        bar.end(tok)
+        self.assertTrue(bar._spacer.winfo_manager())
+
+    def test_open_as_text_label(self):
+        """SCHEDb-9: no program named on the button."""
+        import sched_app as sa
+        import inspect
+        src = inspect.getsource(sa)
+        self.assertIn('text="Open as text"', src)
+        self.assertNotIn('text="Open in Notepad"', src)
+
     def test_forecast_note_plain(self):
         """SCHED-5: a fresh saved forecast's age is a plain note after the ✔, never "Forecast: forecast"."""
         self.golden_home()
         app = self.open()
         page = app.pages[2]
         app.show_page(2)
-        src = self.fakes["weather"].SOURCES["Open-Meteo"] if hasattr(self, "fakes") else None
-        page.build(date(2026, 10, 20), 1)
-        self.pump()
-        self.assertTrue(page.msg_var.get().startswith("✔ Built"), page.msg_var.get())
-        self.assertNotIn("Forecast: forecast", page.msg_var.get())
-        del src
+        src = self.fakes["weather"].SOURCES["Open-Meteo"]
+        real = src.fetch
+
+        def aged(self_, site, start, n, options=None):
+            out = real(self_, site, start, n, options)
+            for v in out.values():
+                v["note"] = "forecast from 2 h ago"
+            return out
+        src.fetch = aged
+        try:
+            page.build(date(2026, 10, 20), 1)
+            self.pump()
+        finally:
+            src.fetch = real
+        msg = page.msg_var.get()
+        self.assertTrue(msg.startswith("✔ Built"), msg)
+        self.assertIn("Forecast from 2 h ago.", msg)
+        self.assertNotIn("Forecast: forecast", msg)
+
+
+class Tools(unittest.TestCase):
+    """X-7 and S-12."""
+
+    def test_release_zip_refusals(self):
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        import make_release_zip as m
+        reasons = m.refuse_reasons()
+        self.assertIsInstance(reasons, list)
+        self.assertFalse([r for r in reasons if r.startswith("CITATION.cff version")], reasons)
+
+    def test_settings_writable(self):
+        tmp = tempfile.mkdtemp()
+        old = os.environ.get("SHOBS_SCHED_HOME")
+        os.environ["SHOBS_SCHED_HOME"] = tmp
+        try:
+            self.assertTrue(settings.settings_writable())
+            self.assertFalse(os.path.exists(os.path.join(tmp, ".shobs_sched_write_test.tmp")))
+            missing = os.path.join(tmp, "not", "there")
+            os.environ["SHOBS_SCHED_HOME"] = missing
+            self.assertFalse(settings.settings_writable())
+        finally:
+            if old is None:
+                os.environ.pop("SHOBS_SCHED_HOME", None)
+            else:
+                os.environ["SHOBS_SCHED_HOME"] = old
+
+    def test_comp_note_on_the_result_line(self):
+        import sched_app as sa
+
+        class CM:
+            @staticmethod
+            def prefetch(targets, optics, step, tg=None):
+                return {"asked": 2, "got": 0, "failed": 2}
+        saved = dict(sa._MODULES)
+        try:
+            sa._MODULES["comps"] = CM
+            sa._MODULES["targets"] = object()
+            note = sa.SchedulePage._prefetch_comps([], None, lambda *_a: None)
+        finally:
+            sa._MODULES.clear()
+            sa._MODULES.update(saved)
+        self.assertEqual(note, "Comp stars not checked for 2 targets (APASS did not answer); their exposures are "
+                               "judged on the target alone.")
 
 
 if __name__ == "__main__":
