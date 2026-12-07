@@ -791,7 +791,7 @@ class NightPlot:
              every mark and the label boxes;
           0./3. a twilight label on a mark (first), or still on a number or a flip label (last), moves to another
              row or to the other side of its time when that is free;
-          4. a spread number under the "⚠ dew from" box is hidden."""
+          4. a spread number under the "dew from" box is hidden."""
         try:
             r = self.fig.canvas.get_renderer()
         except Exception:

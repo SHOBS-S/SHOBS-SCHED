@@ -1097,12 +1097,14 @@ class App(tk.Tk):
                                                                         for d, b in pairs}
         return 0
 
-    def ask_stale_hand_set(self, start: date) -> int:
-        """Build and Re-review: blocks set by hand from `start` on whose targets are unticked or removed — ask
-        whether they go (the same question as Untick and Remove), except those already kept this session."""
+    def ask_stale_hand_set(self, start: date, end: date | None = None) -> int:
+        """Build and Re-review: blocks set by hand from `start` on (to `end`: the nights being built; review R3-2:
+        never a night the Build is about to leave out) whose targets are unticked or removed — ask whether they go
+        (the same question as Untick and Remove), except those already kept this session."""
         kept = getattr(self, "_kept_hand_set", set())
+        last = end.isoformat() if end is not None else "9999"
         stale = [(d, b) for d, b in self.hand_set_blocks(None, start.isoformat())
-                 if (d, b.get("target_id"), round(float(b.get("start") or 0), 6)) not in kept]
+                 if d <= last and (d, b.get("target_id"), round(float(b.get("start") or 0), 6)) not in kept]
         if not stale:
             return 0
         ids = {t.id for t in self.targets}
@@ -2032,8 +2034,13 @@ class SetupPage:
         words = {"site_lat": "latitude", "site_lon": "longitude", "site_tz": "time zone"}
         gone = [k for k in getattr(settings, "shobs_p_missing", []) if site_now.get(own[k]) in (None, "")]
         if gone and not pnote:
-            pnote = (f"SHOBS-P's settings have no site {' or '.join(words[k] for k in gone)}; "
-                     f"enter {'it' if len(gone) == 1 else 'them'} here.")
+            coords = [k for k in gone if k != "site_tz"]
+            if coords:
+                pnote = (f"SHOBS-P's settings have no site {' or '.join(words[k] for k in coords)}; "
+                         f"enter {'it' if len(coords) == 1 else 'them'} here.")
+            if "site_tz" in gone:                       # the box shows a zone guessed from the clock (review R3-4)
+                pnote = (pnote + " " if pnote else "") + ("SHOBS-P's settings have no time zone; check the one "
+                                                          "guessed here and Save.")
         if pnote:
             if not text.startswith("✔"):              # never "SHOBS-P, if you add it later" beside a SHOBS-P note
                 text = "Enter your site and equipment once (or read the camera from a FITS frame)."
@@ -5477,7 +5484,7 @@ class SchedulePage:
         if start >= tonight:
             app.plan_start = start                      # the Targets page follows the built nights
         site, optics, opts = app.site, app.optics, dict(app.options)
-        app.ask_stale_hand_set(start)
+        app.ask_stale_hand_set(start, start + timedelta(days=max(1, n) - 1))
         # the copy AFTER the hand-set question, so a Remove there is not undone (review R2-3)
         prior = Schedule.from_dict(app.schedule.to_dict())
         # every target goes to the planner (it plans only the ticked ones): a kept hand-set block of an unticked
@@ -5944,8 +5951,9 @@ class MarkWindow:
             if exc is not None:
                 # review R2-8 (house rule 11): said in the window, not only the log
                 settings.log(f"Lights pre-fill: {exc!r}")
-                self.read_var.set(f"SHOBS-DATA's library could not be read ({exc}); Browse… to the night's Lights "
-                                  "folder, or type the values.")
+                why = (exc.strerror or str(exc)) if isinstance(exc, OSError) else str(exc)
+                self.read_var.set(f"The search for this night's Lights folder failed ({why}); Browse… to it, or "
+                                  "type the values.")       # review R3-9: plain words, whatever the fault
                 return
             self.read_var.set(self.PREFILL_WORDS.get(where, self.NO_FOLDER_WORDS))
         self.app.jobs.run(work, done, self.read_label, "Looking for this night's Lights folder")
@@ -6438,7 +6446,9 @@ class NightTab:
         # night-wide lines from the planner (✖ no dark time, the dew forecast ...), each colored by its icon
         for w in self.notes_box.winfo_children():
             w.destroy()
-        lines = [str(x) for x in (night.notes or []) if str(x).strip()]
+        # review R3-8: a schedule saved before the plain dew forecast still shows it plainly
+        lines = [str(x)[1:].lstrip() if str(x).startswith("⚠ Dew expected") else str(x)
+                 for x in (night.notes or []) if str(x).strip()]
         if (not night.dusk or not night.dawn) and not any("dark" in x.lower() for x in lines):
             pl = mod("planner")
             darkest = (info or {}).get("darkest_sun_alt")
@@ -7816,6 +7826,7 @@ class ExportPage:
                 note = f" The night plots could not be drawn ({exc}), so it has none."
             elif getattr(self, "_plot_faults", None):
                 note = f" Without the plot for {and_list(self._plot_faults)}."
+                self._card_warn = True                  # review R3-9: a missing plot is a fault: ⚠, not ✔
             self._make_card(ex, nights, plots, open_browser, note)
         self.app.jobs.run(work, done, None, "Drawing the night plots for the plan card", counted=True)
         return None
@@ -7864,7 +7875,9 @@ class ExportPage:
                 self._msg(f"✖ The browser did not open ({why}). The plan card is saved at {path}: open it "
                           "yourself and print it from there.")
                 return path
-        self._msg(self._stale_mark("✔ The plan card is open in your browser; print it from there." + note))
+        icon = "⚠" if (getattr(self, "_card_warn", False) or note) else "✔"
+        self._card_warn = False
+        self._msg(self._stale_mark(f"{icon} The plan card is open in your browser; print it from there." + note))
         return path
 
 

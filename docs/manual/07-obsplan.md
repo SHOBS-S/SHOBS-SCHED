@@ -68,9 +68,9 @@ you will actually do.
    night plots for the plan card: it opens when they are done.*).
 5. The card opens in your web browser, and the result line says *✔ The plan card is open in your browser; print it
    from there.* Print it from the browser (in most browsers, **Ctrl+P**). If a night's plot could not be drawn,
-   the card still opens, and the line says which one is missing and why: *✔ The plan card is open in your
-   browser; print it from there. Without the plot for Tue 08 Dec (…).* When none could be drawn: *… The night
-   plots could not be drawn (…), so it has none.*
+   the card still opens, and the line carries a ⚠ and says which one is missing and why: *⚠ The plan card is open
+   in your browser; print it from there. Without the plot for Tue 08 Dec (…).* (When every plot fails it names
+   every night; when the drawing job itself fails: *⚠ … The night plots could not be drawn (…), so it has none.*)
 
 The card is black on white with no colors you need, so it prints well on any printer. It is set up to print in
 landscape. With plots, each night takes

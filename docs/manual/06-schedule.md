@@ -326,8 +326,8 @@ reason.
   edited.*).
 
 When the change leaves a problem you should act on, the result line of **Move to night…** or **Edit times…** says
-so with a ⚠, for example *⚠ BL Cam set by you: 23:10–01:00. Below your limits 00:40–01:00*. A caution that is only
-information follows the ✔ plainly: *✔ BL Cam set by you: 23:10–01:00. This target is not ticked to plan*.
+so with a ⚠, for example *⚠ BL Cam set by you: 23:10–01:00. Below your limits 00:40–01:00.* A caution that is only
+information follows the ✔ plainly: *✔ BL Cam set by you: 23:10–01:00. This target is not ticked to plan.*
 
 While a build or rebuild runs, these buttons are gray, and so is **Plan this instead** (below): *Wait for the
 build to finish: a change now would be lost.*
@@ -429,8 +429,8 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
   background: the window opens at once, its own busy bar (lower left of the window) and the line under the
   folder both say *Looking for this night's Lights folder…*, and the folder
   fills in when it is found. A folder you typed or browsed to in the meantime is kept. If the library cannot be
-  read, the line says so: *SHOBS-DATA's library could not be read (…); Browse… to the night's Lights folder, or
-  type the values.* **Browse…** picks a folder and reads it at once. **Read frames** is gray until there is a
+  search fails, the line says so: *The search for this night's Lights folder failed (…); Browse… to it, or type
+  the values.* **Browse…** picks a folder and reads it at once. **Read frames** is gray until there is a
   folder (*Choose the night's Lights folder first (Browse…).*, or *Looking for this night's Lights folder…* while
   the search runs) and while it is reading.
 - **Read frames** reads the headers of the light frames in that folder (never the frames themselves, and it changes

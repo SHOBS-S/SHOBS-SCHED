@@ -196,12 +196,12 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *✖ … is outside the night (sunset … to sunrise …).* | **Edit times…** outside the night. | Choose times between sunset and sunrise. |
 | *✖ Still didn't fit: ….* | **Plan this instead** could not make room. | Read the reason; try another night. |
 | *⚠ … set by you: …. Below your limits …* / *⚠ Moved … to … (…). …* | **Edit times…** or **Move to night…** left a caution you should act on. | Read it; choose other times or another night. |
-| *✔ … set by you: …. This target is not ticked to plan* (or another information caution after *✔ Moved … to … (…).*) | The change was made; the caution after it is information only, so there is no ⚠. | Nothing to do. |
+| *✔ … set by you: …. This target is not ticked to plan.* (or another information caution after *✔ Moved … to … (…).*) | The change was made; the caution after it is information only, so there is no ⚠. | Nothing to do. |
 | *✔ … Done: 20:14–02:22, 612 frames (from the frames).* / *✔ … Done, as planned.* / *✔ … Clouded out.* | A mark saved (1.5.0), with what was recorded. | Nothing to do. |
 | *✖ Type the start and end as HH:MM on the site clock, e.g. 20:14.* / *✖ The end must come after the start.* / *✖ Exposure is a number of seconds and Frames a whole number (or leave them empty).* | In the mark window: a value it cannot read. | Correct the box, then **Save**. |
 | *No frames of … found in this folder. Pick another folder, or type the values.* (with, for example, *(212 frames of other nights skipped)* when the folder holds the target's frames of other nights only) | **Read frames** found no light frame of the target (by name or position) taken on this night in the folder. | **Browse…** to the night's Lights folder, or type the values. |
 | *The frames could not be read: the folder is not there.* (or *… there are no FITS frames in it.*) | **Read frames** on a folder that is missing or empty. | Pick the right folder. |
-| *SHOBS-DATA's library could not be read (…); Browse… to the night's Lights folder, or type the values.* | In the mark window: the search for the night's Lights folder failed; the brackets say why. | **Browse…** to the folder, or type the values. |
+| *The search for this night's Lights folder failed (…); Browse… to it, or type the values.* | In the mark window: the search for the night's Lights folder failed; the brackets say why. | **Browse…** to the folder, or type the values. |
 | *… blocks on past nights were never marked (…). Unmarked blocks go to the history as not marked (not Done). Mark them now, or go on anyway?* | A question when you press **Re-review schedule** (1.5.0: any unmarked block, locked or not). | **Mark them now**, **Go on anyway** or **Cancel**. |
 | *✖ The schedule changed while the window was open: select the block and mark it again.* | Rare: the block moved while its mark window was open. | Select it and mark it again. |
 
@@ -213,7 +213,7 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *⚠ … Left out (no coordinates): ….* | Some targets had no position. | As above. |
 | *⚠ Copied … targets for …; left out (no coordinates): …. In ASIAIR's Plan: Add → Import, and paste. …* | **Copy ASIAIR list** left out targets with no position. | As above. |
 | *⚠ The chosen folder … is missing, so the file went to … instead.* | The ASIAIR export folder is not there. | Reconnect it, or choose another. |
-| *✔ The plan card is open in your browser; print it from there. Without the plot for … (…).* (or *… The night plots could not be drawn (…), so it has none.*) | The card was made, but a night's plot (or every plot) could not be drawn; the brackets say why. | Print it as it is, or press **Print plan card** again; if it stays, see chapter 10. |
+| *⚠ The plan card is open in your browser; print it from there. Without the plot for … (…).* (or *⚠ … The night plots could not be drawn (…), so it has none.*) | The card was made, but a night's plot (or every plot) could not be drawn; the brackets say why. | Print it as it is, or press **Print plan card** again; if it stays, see chapter 10. |
 | *✖ The browser did not open (…). The plan card is saved at …* | No browser answered. | Open the file yourself and print it. |
 | *⚠ Plan out of date (Setup or targets changed since the build). …* | The file was made from an old plan. | Build again, then export again. |
 

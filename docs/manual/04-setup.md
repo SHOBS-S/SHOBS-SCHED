@@ -50,10 +50,12 @@ The line at the top of the page says where the values on the page came from:
   computer's own), *SHOBS-P's settings file was written by a newer SHOBS-P; update
   SHOBS-SCHED to read it. Its values were not used.*, or *SHOBS-P's settings file is not in a form SHOBS-SCHED
   knows; its values were not used.* When the file has only part of a site, and the box for the missing value is
-  empty here too, it names what is missing, for example *SHOBS-P's settings have no site time zone; enter it
-  here.* (*… no site latitude or longitude; enter them here.* for more than one). Once SHOBS-SCHED has the value
-  itself, nothing is said. Beside any of these notes the line's first sentence is just *Enter your site and
-  equipment once (or read the camera from a FITS frame).*
+  empty here too, it names what is missing, for example *SHOBS-P's settings have no site latitude or longitude;
+  enter them here.* (*… no site latitude; enter it here.* for one), or for the zone *SHOBS-P's settings have no
+  time zone; check the one guessed here and Save.* (the box then shows a zone guessed from this computer's
+  clock). Once SHOBS-SCHED has the value itself, nothing is said. Beside a note that the file was not used, the
+  line's first sentence is just *Enter your site and equipment once (or read the camera from a FITS frame).*; the
+  missing-value notes follow the ✔ line instead.
 - When SHOBS-SCHED cannot write its own settings file, the line starts with a standing **✖**: *✖ SHOBS-SCHED
   cannot write its settings file (C:\Users\you\.shobs_sched_settings.json): changes last only until it is
   closed. Check that the folder can be written to.* It stays until the next start finds the file writable.

@@ -2227,8 +2227,33 @@ def prepare_build(schedule: Schedule, start: date, n_nights: int, tonight: date)
 
     def inside(iso):
         return first <= iso <= last
-    return file_nights(schedule, lambda iso: iso < t and not inside(iso),
-                       marked_only=lambda iso: iso >= t and not inside(iso))
+    out = file_nights(schedule, lambda iso: iso < t and not inside(iso),
+                      marked_only=lambda iso: iso >= t and not inside(iso))
+    # review R3-1: a night built again gets its filed marks back (the block shows Done on its tab, and History
+    # shows it once); records from before 1.5.0 without times stay in the history
+    back, hist = {}, []
+    for r in out.history:
+        if (isinstance(r, dict) and inside(str(r.get("date", ""))) and (r.get("status") or "planned") != "planned"
+                and r.get("start") is not None and r.get("end") is not None):
+            back.setdefault(r["date"], []).append(Block.from_dict(r))
+        else:
+            hist.append(r)
+    if not back:
+        return out
+    nights = {n["date"]: NightPlan.from_dict(n) for n in out.nights}
+    for iso, blocks in back.items():
+        n = nights.get(iso) or NightPlan(date=iso)
+        have = n.blocks_obj()
+        for b in blocks:
+            same = [x for x in have if x.target_id == b.target_id and abs(x.start - b.start) < 1e-6]
+            for x in same:                              # the record's mark wins over a never-marked copy
+                if (x.status or "planned") == "planned":
+                    have.remove(x)
+            if not any((x.status or "planned") != "planned" for x in same):
+                have.append(b)
+        n.blocks = [x.to_dict() for x in sorted(have, key=lambda x: x.start)]
+        nights[iso] = n
+    return Schedule(nights=[nights[k].to_dict() for k in sorted(nights)], history=hist, built=out.built)
 
 
 def _iso_ok(iso: str) -> bool:

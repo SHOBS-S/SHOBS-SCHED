@@ -243,6 +243,11 @@ class ShobsPSettings(unittest.TestCase):
         settings.read_shobs_p()
         self.assertEqual(settings.shobs_p_missing, ["site_lat"])     # Setup says it when its own box is empty
 
+    def test_unreadable_file_said(self):
+        os.makedirs(self.path)                     # a folder where the file should be: open() fails, not "missing"
+        self.assertIsNone(settings.read_shobs_p())
+        self.assertIn("could not be opened", settings.shobs_p_note)
+
     def test_byte_order_mark(self):
         with open(self.path, "w", encoding="utf-8-sig") as fh:
             json.dump({"site_lat": 35.3}, fh)
@@ -676,15 +681,157 @@ class Window(Base):
         self.assertNotIn("Forecast: forecast", msg)
 
 
+    def test_keep_it_drop_it_words_and_no_second_question(self):
+        """R2-9 one block: "Keep it" / "Drop it"; R3-2: after Drop, the hand-set question is not asked again
+        about the dropped night."""
+        self.golden_home()
+        app = self.open()
+        self.fakes["planner"].left_out_kept = planner.left_out_kept
+        page = app.pages[2]
+        app.show_page(2)
+        tonight = app.tonight()
+        page.build(tonight, 2)
+        self.pump()
+        nd = NightPlan.from_dict(app.schedule.nights[1])
+        bl = nd.blocks_obj()
+        if not bl:
+            self.skipTest("no block on night 2")
+        bl[0].set_by_user = True
+        tid = bl[0].target_id
+        nd.blocks = [b.to_dict() for b in bl]
+        app.schedule.nights[1] = nd.to_dict()
+        for t in app.targets:
+            if t.id == tid:
+                t.enabled = False                       # also stale: the old flow asked about it a second time
+        asked = []
+        real = self.sa.ask_two
+
+        def spy(app_, title, message, first, second):
+            asked.append((first, second, message))
+            return "second"
+        self.sa.ask_two = spy
+        n_yes = []
+        real_yes = self.sa.ask_yes_no
+        self.sa.ask_yes_no = lambda a, t, m, y="Continue": n_yes.append(m) or True
+        try:
+            page.build(tonight, 1)
+            self.pump()
+        finally:
+            self.sa.ask_two = real
+            self.sa.ask_yes_no = real_yes
+        self.assertEqual([(a, b) for a, b, _m in asked], [("Keep it", "Drop it")])
+        self.assertIn("Marked blocks are kept in History either way.", asked[0][2])
+        self.assertEqual(n_yes, [], "no second question about the dropped night's block")
+
+    def test_marks_come_back_to_a_rebuilt_night(self):
+        """R3-1: a night built again gets its filed Done mark back on its tab."""
+        sch = Schedule(nights=[night("2026-12-07", blk("A", "2026-12-07", 20, "done"))])
+        later = planner.prepare_build(sch, date(2026, 12, 8), 1, date(2026, 12, 7))
+        self.assertEqual([r["status"] for r in later.history], ["done"])
+        back = planner.prepare_build(Schedule(nights=later.nights, history=later.history), date(2026, 12, 7), 1,
+                                     date(2026, 12, 7))
+        self.assertEqual(back.history, [])
+        self.assertEqual([b["status"] for b in back.nights[0]["blocks"]], ["done"])
+
+    def test_more_gates(self):
+        """R2-6/R2-12: Find buttons need the site, Look up and add a name, History's Export CSV… a past night."""
+        self.golden_home()
+        app = self.open()
+        self.tick()
+        find = self.gate("Find suggested transits…")
+        self.assertFalse(find.instate(["disabled"]))
+        lat = app.settings["site"]["lat"]
+        app.settings["site"]["lat"] = None
+        self.tick()
+        self.assertTrue(find.instate(["disabled"]))
+        self.assertIn("Enter your site", app.gates.reason(find))
+        app.settings["site"]["lat"] = lat
+        app.show_history()
+        self.tick()
+        exp = app.history_page.export_btn
+        if not app.history_page.rows:
+            self.assertTrue(exp.instate(["disabled"]))
+            self.assertIn("No past nights to export yet", app.gates.reason(exp))
+
+    def test_observer_code_shown_in_capitals(self):
+        """R2-11."""
+        self.golden_home()
+        app = self.open()
+        setup = app.pages[0]
+        app.show_page(0)
+        setup.vars["observer_code"].set(" jaba ")
+        self.assertTrue(setup.save())
+        self.assertEqual(setup.vars["observer_code"].get(), "JABA")
+
+    def test_first_night_box_follows_the_dates_choice(self):
+        """R1-9."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[2]
+        app.show_page(2)
+        page.start_var.set(page._label(app.tonight(), True))
+        app.settings["site"]["date_format"] = "iso"
+        page._fill_controls()
+        self.assertTrue(page.start_var.get().startswith(sky.day_text(app.tonight(), "iso")), page.start_var.get())
+
+    def test_plot_fault_said_with_a_warning(self):
+        """R2-8/R3-9: a missing night plot is said on the plan card result line, with ⚠."""
+        self.golden_home()
+        app = self.open()
+        sch = app.pages[2]
+        app.show_page(2)
+        sch.build(date(2026, 10, 20), 1)
+        self.pump()
+        ob = app.pages[3]
+        app.show_page(3)
+        self.pump()
+
+        class Ex:
+            @staticmethod
+            def plan_card_html(*a, **k):
+                return "<html></html>"
+        ob._plot_faults = ["Tue 20 Oct (bad axis)"]
+        ob._card_warn = True
+        ob._make_card(Ex, [sch.night(0)], None, False, " Without the plot for Tue 20 Oct (bad axis).")
+        msg = ob.msg_var.get() if hasattr(ob, "msg_var") else ""
+        self.assertIn("⚠ The plan card is open in your browser", msg)
+        self.assertIn("Without the plot for Tue 20 Oct (bad axis).", msg)
+
+
 class Tools(unittest.TestCase):
     """X-7 and S-12."""
 
     def test_release_zip_refusals(self):
+        """X-7 / R1-11 in a throw-away repository: an untracked app file with a space in its name, run from
+        tools/, an edited CITATION.cff."""
+        import shutil
+        import subprocess
         sys.path.insert(0, os.path.join(HERE, "tools"))
         import make_release_zip as m
-        reasons = m.refuse_reasons()
-        self.assertIsInstance(reasons, list)
-        self.assertFalse([r for r in reasons if r.startswith("CITATION.cff version")], reasons)
+        tmp = tempfile.mkdtemp()
+        try:
+            for f in ("settings.py", "CITATION.cff"):
+                shutil.copy(os.path.join(HERE, f), tmp)
+            os.makedirs(os.path.join(tmp, "tools"))
+            git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+            subprocess.run(git + ["init", "-q"], cwd=tmp, check=True)
+            subprocess.run(git + ["add", "-A"], cwd=tmp, check=True)
+            subprocess.run(git + ["commit", "-qm", "x"], cwd=tmp, check=True)
+            old = os.getcwd()
+            os.chdir(os.path.join(tmp, "tools"))
+            try:
+                self.assertEqual(m.refuse_reasons(), [])
+                with open(os.path.join(tmp, "new helper.py"), "w") as fh:
+                    fh.write("x = 1\n")
+                with open(os.path.join(tmp, "CITATION.cff"), "a") as fh:
+                    fh.write("# edited\n")
+                got = m.refuse_reasons()
+            finally:
+                os.chdir(old)
+            self.assertTrue(any("new helper.py" in r for r in got), got)
+            self.assertTrue(any("not committed" in r and "CITATION.cff" in r for r in got), got)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_settings_writable(self):
         tmp = tempfile.mkdtemp()
