@@ -133,6 +133,9 @@ SHOBS-SCHED tells a service that does not answer from one that does not know the
 
 - *SIMBAD does not know HD 12345. Check the spelling, or type the coordinates by hand.* SIMBAD answered: check the
   name.
+- *No planet, variable star, SIMBAD object or Gaia star is called …* for a star you know is real (a new discovery,
+  a faint field star): SIMBAD simply does not list it. Type its Gaia DR3 number, a name with its position in it
+  (APASS J…, 2MASS J…) or its RA and Dec instead (chapter 5).
 - *SIMBAD did not answer (…) and there is no saved copy for HD 12345. Try again later.* SIMBAD (and its mirror) could
   not be reached, or reported a problem on its side: the name may be fine.
 

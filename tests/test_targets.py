@@ -626,7 +626,7 @@ class TestAddTarget(Base):
         ])
         with self.assertRaises(T.NotFound) as cm:
             T.add_target("nosuchthing 12345")
-        self.assertIn("No planet, variable star or SIMBAD object", cm.exception.message)
+        self.assertIn("No planet, variable star, SIMBAD object or Gaia star", cm.exception.message)
 
     def test_offline(self):
         self.route([([""], DOWN)])

@@ -157,6 +157,12 @@ the real observatory's coordinates or name. Save as PNG in `docs/manual/img/` wi
 | `img/06-night-tab-lower.png` | 6 | A second night: a block with "stop by … at the latest", a transit whose Meridian reads "(flip)", its "⚠ Meridian flip during the transit" caution, the Notes led by the verdict, the tab marked ⚠. |
 | `img/08-busy-bar-find.png` | 8 | The green busy bar during Find suggested transits, showing the stage and its count ("…: the best with their most precise ephemeris… 10 of 37"). |
 
+## 1.5.0 run-through fix: reshoot (7 Dec 2026)
+
+| Shot | What changed | How to shoot it |
+|---|---|---|
+| `img/09-credits-page.png` | CATALOGS AND SERVICES has a new **Gaia DR3 and DR2 (via VizieR)** entry after APASS DR9, and the APASS DR9 *Used for* line now ends *…and the V of a star added by its Gaia number, a name with its position, or a typed position (1.5.0).* (_changes_150 #30) | As the 7 Dec shot: How to cite at the top, the list scrolled as before, the bottom row (Save credits as text…, the Check for new versions tick, Back) showing. Alt text in ch 9: add Gaia to the list of catalogs. |
+
 ## 1.5.0 Fable fixes: what was reshot (7 Dec 2026)
 
 Done on build-1.5.0-fable (installed in `C:\Astro\shobs_sched`, with changes 28–29 first), example site, no SHOBS-P,

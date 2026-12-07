@@ -77,6 +77,13 @@ def make_fakes():
             raise LookupError_("SIMBAD does not know “Nowhere 1”.")
         if name == "HD 1":
             raise NeedsMode(name, 10.0, 20.0, 8.1, "HD 1")
+        if name in ("Gaia DR3 440531844915790208", "02 48 12.2 +50 52 55"):     # 1.5.0 run-through: not in SIMBAD
+            typed = name[0].isdigit()
+            e = NeedsMode("J024812.2+505255" if typed else name, 42.050793, 50.881873, 13.44,
+                          "J024812.2+505255" if typed else name)
+            e.via, e.source = ("typed", "typed position") if typed else ("Gaia", "Gaia DR3")
+            e.note = "position as typed" if typed else "position from Gaia DR3 (VizieR)"
+            raise e
         if name == "Kepler-9":
             raise PlanetChoice("Kepler-9", ["Kepler-9 b", "Kepler-9 c"])
         if name == "WASP-9 b":
@@ -1257,6 +1264,26 @@ class TestAppWithFakes(Base):
             self.assertEqual(app.pages[2].review_start(), date(2026, 10, 22))
         finally:
             sky.now_jd = real
+
+    def test_add_a_star_simbad_does_not_list(self):
+        """1.5.0 run-through: S033 by its Gaia DR3 number, and a typed position: added under its catalog name (a
+        typed position under its J-name), with that catalog as its Source, never "SIMBAD"."""
+        self.golden_home()
+        app = self.open()
+        page = app.pages[1]
+        app.show_page(1)
+        app.auto_answers = ["Campaign, reduced in Variables (V)"]
+        page.add("Gaia DR3 440531844915790208")
+        self.pump()
+        t = next(t for t in app.targets if t.name == "Gaia DR3 440531844915790208")
+        self.assertEqual((t.kind, t.mode, t.source, t.vmag), ("campaign", "V", "Gaia DR3", 13.44))
+        self.assertAlmostEqual(t.ra, 42.050793)
+        self.assertIn("Gaia DR3", t.lookup_note)
+        app.auto_answers = ["Variable star (V)"]
+        page.add("02 48 12.2 +50 52 55")
+        self.pump()
+        t2 = next(t for t in app.targets if t.name == "J024812.2+505255")
+        self.assertEqual((t2.kind, t2.source), ("variable", "typed position"))
 
     def test_add_the_star_itself_and_change_group(self):
         self.golden_home()

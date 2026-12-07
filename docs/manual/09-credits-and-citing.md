@@ -12,11 +12,13 @@ used.
    SHOBS-SCHED** with the citation and a **Copy** button (see "How to cite SHOBS-SCHED" below).
 3. Below that, the full list, in four parts:
    - **CATALOGS AND SERVICES**: the NASA Exoplanet Archive, AAVSO VSX, VizieR (CDS), SIMBAD (CDS), ExoClock,
-     ExoFOP-TESS, **APASS DR9 (via VizieR)** and Open-Meteo. The VizieR and SIMBAD entries also name the mirrors
+     ExoFOP-TESS, **APASS DR9 (via VizieR)**, **Gaia DR3 and DR2 (via VizieR)** and Open-Meteo. The VizieR and SIMBAD entries also name the mirrors
      SHOBS-SCHED asks when CDS does not answer: VizieR's at the CfA and at IDIA (Cape Town), and SIMBAD's at IDIA.
      ExoClock and ExoFOP-TESS give the optional priorities of **Find suggested transits…** (chapter 5). APASS (new
      in 1.4.0) answers **Check comps** in a target's Edit dialog and, since 1.4.1, **Build schedule**'s comp step for
-     targets with no saved comp check (the stars whose peaks the exposure must protect).
+     targets with no saved comp check (the stars whose peaks the exposure must protect), and since 1.5.0 the V of a
+     star added by its Gaia number, a name with its position or a typed position. Gaia (new in 1.5.0) gives the
+     position of a star added by its Gaia DR3 or DR2 number (chapter 5).
    - **DESIGN AND CODE**: TAPIR (the night plot's design), **SHOBS-FLUX** (new in 1.4.0: the instrument profiles
      behind the exposure by S/N, which SHOBS-SCHED only reads), **SHOBS-DATA** (new in 1.5.0: its library fills in
      the mark window's Lights folder, read only) and SHOBS-P (where SHOBS-SCHED's sky arithmetic started). Since 1.5.0

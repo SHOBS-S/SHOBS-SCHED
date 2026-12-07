@@ -147,7 +147,10 @@ remembered between sessions; the first night goes back to tonight each time you 
 ## Add a target by name
 
 1. Type a name in **Add a target**: a planet (`WASP-12 b`, `TrES-3b`, `toi 2046 b`), a variable star (`DY Peg`,
-   `V0404 Lyr`) or any star SIMBAD (or the NASA Exoplanet Archive) knows.
+   `V0404 Lyr`) or any star SIMBAD (or the NASA Exoplanet Archive) knows. A star SIMBAD does not list (a new
+   discovery, a faint field star) can be typed by its **Gaia DR3 number** (`Gaia DR3 440531844915790208`), by a
+   **name with its position in it** (`APASS J024812.2+505255`, `2MASS J02481220+5052548`, `ZTF J…`) or as its **RA
+   and Dec** (`02 48 12.2 +50 52 55`, RA in hours; or decimal degrees, `42.0508 +50.8819`).
 2. Press **Enter** or click **Add**.
 3. The busy bar at the lower left says *Looking up DY Peg…*. When it is done, a result line beside **Add** says
    *✔ Added DY Peg (VSX).* For a planet it names the source and the ephemeris in one bracket, for example
@@ -173,6 +176,14 @@ How the name is looked up:
    Position from the NASA Exoplanet Archive (SIMBAD did not answer).* When the position is already known and only the star's planets are
    still to be looked up, the busy bar says *Looking up V1298 Tau's known planets…* instead of *Looking up the star
    V1298 Tau…*.
+4. Otherwise (new in 1.5.0), a **Gaia DR3 or DR2 number** is looked up in Gaia's table at **VizieR**, and a **name
+   with its position in it** gives that position (SIMBAD is still asked first, so a J-name SIMBAD knows keeps its V
+   and type). A **typed RA and Dec** skips the name services and is used as typed; the target is named by its J-name
+   (`02 48 12.2 +50 52 55` becomes **J024812.2+505255**; rename it in the Edit dialog if you like). The star's V is
+   **APASS DR9**'s V at that place (within 3″), or none when APASS has no star there. The window asks what the star
+   is for you, as for any star, and says where the position came from, for example *Gaia DR3 440531844915790208 is
+   not in SIMBAD; its position is from Gaia DR3 (VizieR).* The Source column shows **✔ Gaia DR3**, **✔ APASS name**
+   or **✔ typed position**.
 
 Some results need a word from you:
 
@@ -190,10 +201,12 @@ Some results need a word from you:
   row is selected so you can see it.
 - **Cancel** in one of these windows adds nothing; the line says *Not added.*
 - **A name nobody knows.** When SIMBAD answers that it does not know the name (and no other service knows it
-  either), the result line says *✖ No planet, variable star or SIMBAD object is called Foo 123. Check the
-  spelling.* When a star's position is looked up and neither SIMBAD nor the Archive knows the name, it says *✖ Could
-  not find Foo 123's position: Neither SIMBAD nor the NASA Exoplanet Archive knows Foo 123. Check the spelling, or
-  type the coordinates by hand.* SHOBS-SCHED says this only when SIMBAD's reply really says the name is unknown. Any other error from
+  either), the result line says *✖ No planet, variable star, SIMBAD object or Gaia star is called Foo 123. Check
+  the spelling; a star SIMBAD does not list can be added by its Gaia DR3 number (Gaia DR3 440531844915790208), a
+  name with its position (APASS J024812.2+505255) or its RA and Dec (02 48 12.2 +50 52 55).* When a star's position
+  is looked up and neither SIMBAD nor the Archive knows the name, it says *✖ Could not find Foo 123's position:
+  Neither SIMBAD nor the NASA Exoplanet Archive knows Foo 123. Check the spelling; …* with the same three ways.
+  SHOBS-SCHED says this only when SIMBAD's reply really says the name is unknown. Any other error from
   SIMBAD counts as SIMBAD not answering (next point), so a problem on SIMBAD's side is never reported as a wrong
   name.
 - **A service that does not answer.** If the name was looked up before, the saved copy is used, and the result

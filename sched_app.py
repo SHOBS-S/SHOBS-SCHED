@@ -3277,7 +3277,15 @@ class TargetsPage:
             label = getattr(exc, "main_id", "") or name
             pos = {"ra": getattr(exc, "ra", None), "dec": getattr(exc, "dec", None),
                    "vmag": getattr(exc, "vmag", None), "main_id": label,
-                   "via": str(getattr(exc, "via", "") or ""), "note": str(getattr(exc, "note", "") or "")}
+                   "via": str(getattr(exc, "via", "") or ""), "note": str(getattr(exc, "note", "") or ""),
+                   "source": str(getattr(exc, "source", "") or "")}
+            if pos["via"] in ("typed", "name", "Gaia"):
+                # 1.5.0 (run-through): a star SIMBAD does not list, from its Gaia number, its name's position or a
+                # typed RA and Dec: named by its catalog name (a typed position by its J-name)
+                name = getattr(exc, "name", "") or label
+                self.star_lookup(name, pos, f"{label} is not in SIMBAD; its position is from "
+                                 f"{pos['note'].replace('position ', '', 1) if pos['note'] else 'the catalog'}.")
+                return
             if "exoplanet" in str(getattr(exc, "source", "")).lower():
                 # a planet that does not transit (or has no transit ephemeris): never an empty transit target —
                 # offer its star instead (same position), with the star's transiting planets if it has any
@@ -3404,8 +3412,10 @@ class TargetsPage:
         kind, mode = km
         # the position's real source: resolve_star falls back to the Archive's host position when SIMBAD fails
         via_nea = str(pos.get("via") or "") == "NEA"
+        catalog = str(pos.get("via") or "") in ("typed", "name", "Gaia")      # 1.5.0: not from SIMBAD
         t = Target(name=name, kind=kind, mode=mode, ra=pos.get("ra"), dec=pos.get("dec"), vmag=pos.get("vmag"),
-                   source="NASA Exoplanet Archive" if via_nea else "SIMBAD")
+                   source=(str(pos.get("source") or "typed position") if catalog else
+                           "NASA Exoplanet Archive" if via_nea else "SIMBAD"))
         t.lookup_note = str(pos.get("note") or "")        # e.g. "position from the NASA Exoplanet Archive (…)"
         if kind == "variable":
             t.elements = {"vtype": "", "any_time": True}

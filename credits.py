@@ -61,10 +61,19 @@ CREDITS = [
          "https://exofop.ipac.caltech.edu/tess"),
         ("APASS DR9 (via VizieR)", "The comp check in a target's Edit window (Check comps: stars near the target's "
          "V and B−V), and Build schedule's comp step (the likely comps whose peaks the exposure must protect, for "
-         "targets with no saved check; 1.4.1).",
+         "targets with no saved check; 1.4.1), and the V of a star added by its Gaia number, a name with its "
+         "position, or a typed position (1.5.0).",
          "\"This research was made possible through the use of the AAVSO Photometric All-Sky Survey (APASS), funded "
          "by the Robert Martin Ayers Sciences Fund and NSF AST-1412587.\" Henden, A. A. et al. 2016, VizieR On-line "
          "Data Catalog II/336.", "https://www.aavso.org/apass"),
+        ("Gaia DR3 and DR2 (via VizieR)", "The position of a star added by its Gaia DR3 or DR2 source number, for "
+         "stars SIMBAD does not list (1.5.0).",
+         "\"This work has made use of data from the European Space Agency (ESA) mission Gaia "
+         "(https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, "
+         "https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national "
+         "institutions, in particular the institutions participating in the Gaia Multilateral Agreement.\" Gaia "
+         "Collaboration, Vallenari, A. et al. 2023, A&A 674, A1 (DR3); Gaia Collaboration, Brown, A. G. A. et al. "
+         "2018, A&A 616, A1 (DR2).", "https://www.cosmos.esa.int/gaia"),
         ("Open-Meteo", "Hourly cloud cover, temperature, dew point and wind for each planned night (the weather "
          "strip and the dew onset).",
          "Weather data by Open-Meteo.com, licensed under CC BY 4.0. Zippenfenig, P. 2023, Open-Meteo.com Weather "
