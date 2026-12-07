@@ -39,6 +39,19 @@ Calls (John, 5 Dec 11:22 and 17:16): see the handoff and `SCHED 1.5.0 History bu
 | 18 | **Fable re-check of 15**: `join_notes` no longer gives ";;" (a note ending in ";") or a lone separator (a note that is only "."), and an abbreviation keeps its dot ("et al.", "~3 hr.", "e.g.", whole words only: "RVs." is still a sentence; Fable round 2); the weather-source notes and the comp-check note use it too. Test: `tests/test_export.py` TestJoinNotesEdges | — | — |
 | 19 | **Fable re-check of 16 + house rule**: the sidebar test now also checks the lit Credits style uses the plain step font (the width test alone passed by luck of the font); every step button, the lit one too, darkens when pressed (`STEP_PRESSED`). Test: `tests/test_round4.py` test_step_buttons_darken_when_pressed | — | — |
 
+## Part 4: after the independent review of the Fable build (7 Dec)
+
+| # | Change | Manual | Shots |
+|---|--------|--------|-------|
+| 20 | **Build**: every saved night before tonight that the new span does not cover goes to the history with its marks, whatever first night is typed; a night from tonight on that is left out leaves the schedule and its marked blocks are filed; the Build question asks only about still-planned locked / set blocks (**Keep it** / **Drop it**, **Keep them** / **Drop them**, *Marked blocks are kept in History either way.*); a Remove in **Blocks set by hand** holds for the build; History shows a night built again once | ch 6 (Build a schedule), ch 8, README | — |
+| 21 | **Result lines**: *No forecast (…; the saved forecast does not reach these nights)…*; Move to night… / Edit times… give ⚠ only for a serious caution (information follows the ✔); the plan card line names a plot that could not be drawn | ch 6, ch 7, ch 8 | — |
+| 22 | **Gray with a reason**: the two Find buttons (no site), Look up and add, Check comps, Plan this instead (during a build), History's Export CSV…; Enter in the empty Add box and the *Enter your site…* lines are plain (no ✖) | ch 5, ch 6, ch 8 | — |
+| 23 | **Plain, not ⚠**: the night-wide *Dew expected from …* line (the block it reaches keeps its ⚠); variables' *(time uncertain …)* / *(no usable timing)* | ch 5, ch 6, ch 8 | RESHOOT `03-night-tab.png`, `06-night-tab.png`, `05-targets-page.png`, `01-window-parts.png` (see `_shots.md`) |
+| 24 | **Mark window**: the Lights search runs on the window's own busy bar and the line says *Looking for this night's Lights folder…*; a library that cannot be read is said in the window | ch 6, ch 8 | — |
+| 25 | **Setup**: Observer code shown in capitals after Save; SHOBS-P's file *could not be opened (…)*; a missing site key said only when the box here is empty too; the first-night box and History's week labels follow **Dates** (ISO: the full date) | ch 4, ch 6, ch 8 | — |
+| 26 | **Spring-forward night**: a time in the missing hour is read as before (02:30 → 03:30 on the new clock), not an hour early | ch 6 | — |
+| 27 | **Manual only** (R2-14 to R2-18): ch 2's self-test sections (nine, 4c added), ch 5's "Days are written…" line, ch 3 / ch 6 Build steps name the comp check, curly quotes in two ch 8 messages, `_shots.md` reshoot rows | ch 2, 3, 5, 6, 8, `_shots.md` | — |
+
 ## Reshoot list (done 6 Dec 2026: see `_shots.md`, 1.5.0)
 
 Every shot with the sidebar version line (now **Version 1.5.0**, and the sidebar now has the **History** button), plus:

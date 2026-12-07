@@ -76,9 +76,10 @@ If you ever move the SHOBS-SCHED folder, run **Create shortcuts.bat** again so t
    `Leave this window open and copy the message above.`
 
 The test changes none of your settings, targets or schedule: it works in a temporary folder that it deletes at the
-end. It checks, in seven sections: your Python and its packages (Matplotlib and time zones included); the sky
-arithmetic (dark times, meridian times, transit times) against a known week of plans; the planner; the weather
-reader and the exports; the exposure by S/N (new in 1.4.0); the History page and reading a block's frames (new in
+end. It checks, in nine sections (1, 2, 3, 4, 4b, 4c, 4d, 5, 6): your Python and its packages (Matplotlib and
+time zones included); the sky arithmetic (dark times, meridian times, transit times) against a known week of
+plans; the planner; the weather reader and the exports; the exposure by S/N (new in 1.4.0); the exposure bounds
+and the new-version check (4c, new in 1.4.1); the History page and reading a block's frames (new in
 1.5.0); the window itself (every page, a build, the ASIAIR list, marking a block and the History page, with the
 network switched off);
 and, for information only, whether the online services and the SIMBAD and VizieR mirrors answer.

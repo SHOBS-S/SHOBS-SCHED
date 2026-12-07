@@ -29,7 +29,7 @@ You see it while SHOBS-SCHED is:
 | Drawing the night plots for the printed card | *Drawing the night plots for the plan card… 3 of 7* |
 | Checking comparison stars (Edit dialog, **Check comps**) | *Asking APASS (VizieR) for comparison stars…* (in the dialog's own busy bar) |
 | Reading a night's frames (mark window, **Read frames**; 1.5.0) | *Reading the frames' headers… 251 of 612* (in the window's own busy bar) |
-| Looking for the night's Lights folder (mark window, as it opens) | *Looking in SHOBS-DATA's library…* (in the window's own busy bar) |
+| Looking for the night's Lights folder (mark window, as it opens) | *Looking for this night's Lights folder…* (in the window's own busy bar, and on the line under the folder meanwhile) |
 
 Some things to know:
 
@@ -73,7 +73,8 @@ it.
 
 **A ⚠ is kept for what is serious and needs you.** News that needs nothing from you has no ⚠: it is a plain note
 after the ✔ (*✔ Built 1 night: 3 blocks. Forecast from 2 h ago.*), or a plain line with no icon (*DY Peg is already
-in the list (selected below).*, *Not added.* after your own Cancel).
+in the list (selected below).*, *Not added.* after your own Cancel, the night-wide forecast *Dew expected from
+04:05*, *Enter your site on the Setup page first…* on a new install).
 
 The same icons and colors are used everywhere: in the night's warnings, in the table's notes, on the Setup page, in
 the plan card. You never need color alone to tell them apart.
@@ -86,17 +87,22 @@ have to press a button to find out that it will not work. For example:
 | Gray button | When | The note says |
 |---|---|---|
 | **Add** (Targets) | Nothing typed. | *Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.* |
+| **Find suggested transits…**, **Find suggested variables…** (Targets) | The site is not entered. | *Enter your site on the Setup page first (latitude, longitude, time zone).* |
+| **Check comps** (Edit dialog) | The target has no position. | *The target has no position yet (RA and Dec under Target).* |
+| **Look up and add** (Edit dialog, no-transit windows) | The planet box is empty. | *Type the planet's name (e.g. HD 219134 c), or just its letter (c).* |
 | **Edit…**, **Remove**, **Keep** (Targets) | No fitting row is selected. | *Select one target in the lists to edit it.* and so on. |
 | **Build schedule**, **Re-review schedule** | A build is running, or the site is not entered; for Build, also when no target is ticked. | *A build is running.*, *Enter your site on the Setup page first (latitude, longitude, time zone).*, *No targets are ticked to plan: tick ☑ one or more on the Targets page.* |
 | **Lock**, **Remove**, **Move to night…**, **Edit times…**, **Status**, **Edit mark…** (a night's tab) | No block is selected, or a build is running. | *Select a block in the table first.*, *Wait for the build to finish: a change now would be lost.* |
 | **Move to night…** | The block is a transit or a timed event, or the schedule has one night. | *… happens at a time set by the sky (a transit or a timed event); it cannot move to another night.*, *There is no other night in the schedule: build more nights first.* |
 | **Edit mark…** | The block is not marked yet. | *Set the block's Status first (Done, Partial or Clouded out); then its mark can be edited.* |
+| **Plan this instead** (a night's tab, Didn't fit) | A build is running. | *Wait for the build to finish: a change now would be lost.* |
 | **Print plan card** (OBSPlan) | No night is ticked, or the plots are still drawing. | *Tick one or more nights above first.*, *Still drawing the night plots for the plan card: it opens when they are done.* |
-| **Read frames** (mark window) | No folder yet, or it is reading. | *Choose the night's Lights folder first (Browse…).*, *Reading the frames…* |
+| **Read frames** (mark window) | No folder yet, the folder is still being looked for, or it is reading. | *Choose the night's Lights folder first (Browse…).*, *Looking for this night's Lights folder…*, *Reading the frames…* |
+| **Export CSV…** (History) | The list is empty. | *No past nights to export yet: blocks show here once their night has passed (or once marked).* |
 | The **Fixed** box and the four **By phase** boxes (Setup, Moon distance) | Another Moon setting is chosen. | *Used when Fixed is chosen above.*, *Used when By Moon phase is chosen above.* |
 
 The button comes back by itself as soon as it can work. Should you reach a gray button's action another way (with
-the keyboard, say), a plain line says the same thing.
+the keyboard, say: **Enter** in the empty **Add** box), a plain line says the same thing, with no ✖.
 
 Every button darkens and looks pressed in while you press it, so you can see that the click landed.
 
@@ -123,7 +129,7 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 
 | Message | What it means | What to do |
 |---|---|---|
-| *✖ Enter your site on the Setup page first (latitude, longitude, time zone).* | The site is incomplete. | Fill in Setup and **Save**. |
+| *Enter your site on the Setup page first (latitude, longitude, time zone).* (on the Schedule page: *…; then build.*) | A plain line: the site is incomplete. Nothing failed, so there is no ✖; **Build schedule**, **Re-review schedule** and the two **Find** buttons are gray meanwhile. | Fill in Setup and **Save**. |
 | *✖ This copy of SHOBS-SCHED is missing ….py (or it did not load), so this part cannot run.* | A program file is missing or damaged. | Unzip SHOBS-SCHED again. |
 | *✖ Something went wrong: … Details are in ….* | An unexpected error. | Note what you were doing; see chapter 10. |
 | *✖ The target list could not be saved (the file is not writable).* | Your user folder could not be written. | Check the disk and its permissions. |
@@ -137,10 +143,11 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *✖ Not saved: … must be a number (you typed “…”).* | Not a number (`nan` and `inf` do not count as numbers). | Type a number. |
 | *✖ SHOBS-SCHED cannot write its settings file (…): changes last only until it is closed. Check that the folder can be written to.* | A standing line at the top of Setup: your user folder, or the settings file, cannot be written. | Check the disk and the folder's permissions, then start SHOBS-SCHED again. |
 | *SHOBS-P's settings file could not be read (SHOBS-P may have been saving it); its values were not used this time.* | At the top of Setup: SHOBS-P's file was there but could not be read at that moment. | Start SHOBS-SCHED again later. |
+| *SHOBS-P's settings file could not be opened (…); its values were not used this time.* | At the top of Setup: SHOBS-P's file is there but could not be opened (locked while SHOBS-P saves it, or no permission); the brackets hold the computer's own words. | Start SHOBS-SCHED again later; check the file's permissions if it stays. |
 | *SHOBS-P's settings file was written by a newer SHOBS-P; update SHOBS-SCHED to read it. Its values were not used.* | SHOBS-P is newer than this SHOBS-SCHED knows. | Install the newest SHOBS-SCHED (chapter 2). |
-| *SHOBS-P's settings have no site …; enter it here.* | SHOBS-P's file has only part of a site. | Type the missing value on Setup and **Save**. |
-| *✖ Not saved: Time zone "…" is not a zone name SHOBS-SCHED knows…* | A typed zone name is wrong. | Pick one from the list. |
-| *✖ Not saved: Horizon line 3 ("…") is not two numbers: azimuth and altitude.* | A horizon line cannot be read. | Fix or delete that line. |
+| *SHOBS-P's settings have no site …; enter it here.* (*…; enter them here.* for more than one) | SHOBS-P's file has only part of a site, and the box here is empty too. Said only until SHOBS-SCHED has the value itself. | Type the missing value on Setup and **Save**. |
+| *✖ Not saved: Time zone “…” is not a zone name SHOBS-SCHED knows…* | A typed zone name is wrong. | Pick one from the list. |
+| *✖ Not saved: Horizon line 3 (“…”) is not two numbers: azimuth and altitude.* | A horizon line cannot be read. | Fix or delete that line. |
 | *⚠ Site name cleared: it was SHOBS-P's telescope name (…)* | An older SHOBS-SCHED copied SHOBS-P's telescope name into the site name. | Type your observatory's name and **Save**. |
 | *✖ … could not be read: it does not start like a FITS file (no SIMPLE card). Nothing changed.* | The file chosen for **Read from a FITS frame…** is not FITS. | Choose a `.fits` frame from your camera. |
 
@@ -174,8 +181,9 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *✔ Built …. Forecast from … ago.* | A saved forecast was used; the note says how old it is. | Nothing to do. |
 | *✔ Built …. Open-Meteo did not answer (…); using the forecast from … ago.* | The forecast could not be fetched; a saved one was used. | Fine; build again later for a newer forecast. |
 | *✔ Built …. No forecast (…), so it was built without weather; build again later for the weather.* | The forecast could not be fetched and none was saved. | Fine; build again later for the weather. |
+| *✔ Built …. No forecast (…; the saved forecast does not reach these nights), so it was built without weather; build again later for the weather.* | The forecast could not be fetched, and the saved one has no hours for the nights built (past nights, or nights beyond its days). | Fine; build again later for the weather. |
 | *✔ Built …. Comp stars not checked for … targets (APASS did not answer); their exposures are judged on the target alone.* | The comp check before the build got no answer from APASS. | Fine; build again later, or press **Check comps** in the target's Edit dialog. |
-| *… has/have blocks you locked, set or marked, and it is/they are outside the nights you are building. Keep it/them (build … nights from …), or drop it/them?* | A question when you press **Build schedule** and the new nights leave out nights that hold your blocks. | **Keep them** (the build grows to cover them), **Drop them**, or **Cancel** (builds nothing). When keeping would take more than 7 nights: **Drop them and build** or **Cancel**. |
+| *… has/have … block(s) you locked or set, outside the nights you are building. Keep it/them (build … nights from …), or drop it/them? Marked blocks are kept in History either way.* | A question when you press **Build schedule** and the new nights leave out nights, from tonight on, that hold still-planned blocks you locked or set. Marked blocks are not asked about: they are filed in the history. | **Keep them** (the build grows to cover them), **Drop them**, or **Cancel** (builds nothing); **Keep it** / **Drop it** for one block. When keeping would take more than 7 nights (*… Building now drops it/them (keeping it/them would take more than 7 nights). Marked blocks are kept in History.*): **Drop them and build** (**Drop it and build**) or **Cancel**. |
 | *⚠ Setup or targets changed since this schedule was built…* | The plan is out of date. | **Build schedule** or **Re-review schedule**. |
 | *The schedule starts on …, before tonight. Mark what happened and press Re-review schedule to roll it forward.* | A plain line: the routine morning step. | Mark the blocks, then **Re-review schedule**. |
 | *… has passed: this tab is the record of that night (mark what happened, then Re-review schedule).* | A plain line above a past night's plot. | As above. |
@@ -187,10 +195,13 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *✖ … overlaps … Unlock, remove or move that block first, or pick other times.* | **Edit times…** clashes with a block that stays put. | Choose other times, or free the other block. |
 | *✖ … is outside the night (sunset … to sunrise …).* | **Edit times…** outside the night. | Choose times between sunset and sunrise. |
 | *✖ Still didn't fit: ….* | **Plan this instead** could not make room. | Read the reason; try another night. |
+| *⚠ … set by you: …. Below your limits …* / *⚠ Moved … to … (…). …* | **Edit times…** or **Move to night…** left a caution you should act on. | Read it; choose other times or another night. |
+| *✔ … set by you: …. This target is not ticked to plan* (or another information caution after *✔ Moved … to … (…).*) | The change was made; the caution after it is information only, so there is no ⚠. | Nothing to do. |
 | *✔ … Done: 20:14–02:22, 612 frames (from the frames).* / *✔ … Done, as planned.* / *✔ … Clouded out.* | A mark saved (1.5.0), with what was recorded. | Nothing to do. |
 | *✖ Type the start and end as HH:MM on the site clock, e.g. 20:14.* / *✖ The end must come after the start.* / *✖ Exposure is a number of seconds and Frames a whole number (or leave them empty).* | In the mark window: a value it cannot read. | Correct the box, then **Save**. |
 | *No frames of … found in this folder. Pick another folder, or type the values.* (with, for example, *(212 frames of other nights skipped)* when the folder holds the target's frames of other nights only) | **Read frames** found no light frame of the target (by name or position) taken on this night in the folder. | **Browse…** to the night's Lights folder, or type the values. |
 | *The frames could not be read: the folder is not there.* (or *… there are no FITS frames in it.*) | **Read frames** on a folder that is missing or empty. | Pick the right folder. |
+| *SHOBS-DATA's library could not be read (…); Browse… to the night's Lights folder, or type the values.* | In the mark window: the search for the night's Lights folder failed; the brackets say why. | **Browse…** to the folder, or type the values. |
 | *… blocks on past nights were never marked (…). Unmarked blocks go to the history as not marked (not Done). Mark them now, or go on anyway?* | A question when you press **Re-review schedule** (1.5.0: any unmarked block, locked or not). | **Mark them now**, **Go on anyway** or **Cancel**. |
 | *✖ The schedule changed while the window was open: select the block and mark it again.* | Rare: the block moved while its mark window was open. | Select it and mark it again. |
 
@@ -202,6 +213,7 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *⚠ … Left out (no coordinates): ….* | Some targets had no position. | As above. |
 | *⚠ Copied … targets for …; left out (no coordinates): …. In ASIAIR's Plan: Add → Import, and paste. …* | **Copy ASIAIR list** left out targets with no position. | As above. |
 | *⚠ The chosen folder … is missing, so the file went to … instead.* | The ASIAIR export folder is not there. | Reconnect it, or choose another. |
+| *✔ The plan card is open in your browser; print it from there. Without the plot for … (…).* (or *… The night plots could not be drawn (…), so it has none.*) | The card was made, but a night's plot (or every plot) could not be drawn; the brackets say why. | Print it as it is, or press **Print plan card** again; if it stays, see chapter 10. |
 | *✖ The browser did not open (…). The plan card is saved at …* | No browser answered. | Open the file yourself and print it. |
 | *⚠ Plan out of date (Setup or targets changed since the build). …* | The file was made from an old plan. | Build again, then export again. |
 

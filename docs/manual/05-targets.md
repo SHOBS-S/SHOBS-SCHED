@@ -99,8 +99,8 @@ site's clock. They are worked out in the background after the page opens; until 
   21:43–23:22 (HD 219134 c transits)*. The blackout is looked for from dusk on the first planned night to the end of
   the last one, so with **Nights** from Mon 02 Nov it never names an earlier day.
 
-Days are written the same way everywhere in SHOBS-SCHED, on the Targets page and in the plan: weekday, day, month,
-as in **Wed 04 Nov**.
+Days are written in Setup's **Dates** style everywhere in SHOBS-SCHED (chapter 4), on the Targets page and in the
+plan; in this manual, weekday, day, month, as in **Wed 04 Nov**.
 
 The rows are sorted by these events: Transits soonest transit first; Variables night by night, with each night's
 timed minima and maxima first, then its any-time stars; Campaigns by name. Rows with no event in the planned nights
@@ -236,10 +236,13 @@ Some results need a word from you:
 - **Edit…** (or double-click a row) opens the Edit dialog for one target.
 
 **Gray buttons.** A button that cannot work now is gray, and resting the pointer on it says why. **Add** is gray
-until you type a name (*Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.*). **Edit…** is
+until you type a name (*Type a name first: a planet (WASP-12 b), a variable (DY Peg) or any star.*; pressing
+**Enter** in the empty box gives the same words as a plain line beside the button). **Edit…** is
 gray unless exactly one target is selected (*Select one target in the lists to edit it.*), **Remove** until one or
 more are selected (*Select one or more targets in the lists to remove them.*), and **Keep** unless a suggestion is
-selected (*Select a suggested transit or variable (one a Find added) to keep it.*).
+selected (*Select a suggested transit or variable (one a Find added) to keep it.*). **Find suggested transits…**
+and **Find suggested variables…** are gray until your site is entered (*Enter your site on the Setup page first
+(latitude, longitude, time zone).*).
 
 ### Blocks you locked or set by hand
 
@@ -413,7 +416,8 @@ flat on the right. The flat part is where longer frames no longer help; that is 
 **Comps.** Photometry measures the target against comparison stars ("comps"), and good comps are near the target's
 brightness and color. The **Comps** line says what the last check found, for example *Comps: 3 within 1 mag (APASS,
 12′ around the target); 1 within 0.3 in B−V (the star's B−V 0.65).* Press **Check comps** to ask the APASS catalog
-(at VizieR, needs the internet). The dialog's green busy bar at its lower left says *Asking APASS (VizieR) for
+(at VizieR, needs the internet). The button is gray until the target has a position (*The target has no position
+yet (RA and Dec under Target).*). The dialog's green busy bar at its lower left says *Asking APASS (VizieR) for
 comparison stars…*, and the result shows under the line (*✔ Checked with APASS.*; *✔ VizieR did not answer (…); using the copy from 3 days ago.* when it did not answer
 and an earlier answer was saved; or *✖ Comps not checked: …*). The answer is kept, so the line shows again next time, even offline. A
 **damaged copy** of APASS is never used (1.4.1): when a VizieR mirror sends magnitudes APASS cannot hold (two stars
@@ -477,7 +481,8 @@ dialog's lower left says *Looking up HD 219134's planets at the NASA Exoplanet A
 - Planets that do not transit are shown grayed, with the reason (*does not transit: no window needed*).
 - The list under the ticks shows the windows the target has. Select one and press **Remove** to drop it.
 - To add a planet by hand, type its name (or just its letter, **b**, **c**…) in **Planet (or just b, c …)**, an
-  optional **margin** in minutes either side, and press **Look up and add**.
+  optional **margin** in minutes either side, and press **Look up and add**. The button is gray while the planet
+  box is empty (*Type the planet's name (e.g. HD 219134 c), or just its letter (c).*).
 
 During a planet's transit (plus the margin), the planner never schedules this target. The block's notes say so, for
 example *No HD 219134 after 04:28 (planet c transit)*.
@@ -575,7 +580,8 @@ precision** (unless you pinned another way).
 **Find suggested transits…** searches every known transiting planet for good transits on the planned nights, from
 your site.
 
-1. Press **Find suggested transits…** (bottom right).
+1. Press **Find suggested transits…** (bottom right). It is gray until your site is entered in Setup; resting
+   the pointer on it says so.
 2. A window shows **Show at most** (how many transits; 25 by default, remembered), the **Nights** it will search
    (the Nights row), and the optional **Priority** rows. Its text names the filter and its values, for example
    *filtered by Setup's “Suggestions and darks” box (host V 9–13, depth at least 0.5 %, baseline 30 min each side,
@@ -683,7 +689,7 @@ needs checking. These lists are where the people who need those timings say so.
 **Find suggested variables…** searches AAVSO VSX (through VizieR) for variable stars worth a look on the planned
 nights.
 
-1. Press **Find suggested variables…**.
+1. Press **Find suggested variables…** (gray until your site is entered in Setup).
 2. Choose the search in the window (your choices are remembered):
    - **Types**: **Eclipsing binaries (EA, EB, EW)**, **RR Lyrae (RRAB, RRC)**, **δ Scuti, HADS, SX Phe**, **Miras and
      semi-regulars (M, SR)**, **Cepheids (DCEP, CW)**, **Other types**. The first four are ticked at first. **Include

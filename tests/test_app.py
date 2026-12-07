@@ -643,10 +643,13 @@ class TestAppWithFakes(Base):
             dlg.vars[key].set(value)
             self.assertFalse(dlg.save())
             self.assertTrue(dlg.msg_var.get().startswith(start), dlg.msg_var.get())
-            dlg.win.focus_force()
-            app.update()
-            dlg.win.event_generate("<Escape>")              # Escape = Cancel
-            app.update()
+            for _try in range(10):                          # a loaded test machine: focus can come late
+                if not dlg.win.winfo_exists():
+                    break
+                dlg.win.focus_force()
+                app.update()
+                dlg.win.event_generate("<Escape>")          # Escape = Cancel
+                app.update()
             self.assertFalse(dlg.win.winfo_exists())
 
     # ---- Schedule ----
@@ -681,7 +684,8 @@ class TestAppWithFakes(Base):
         self.assertTrue(any(s.count(".") == 1 and s[:1] in "12" and len(s) == 4 for s in texts),
                         "airmass at the block ends")
         wtexts = [t.get_text() for t in p.axw.texts]
-        self.assertTrue(any("⚠ dew from" in s for s in wtexts), wtexts)
+        self.assertTrue(any(" dew from" in s for s in wtexts), wtexts)
+        self.assertFalse(any("⚠ dew" in s for s in wtexts), "a forecast: plain (review R2-13)")
         self.assertGreater(len(tab.table.get_children()), 3)
         first = tab.table.get_children()[0]
         self.assertTrue(tab.table.tag_has("modeV", first) or tab.table.tag_has("modeT", first))

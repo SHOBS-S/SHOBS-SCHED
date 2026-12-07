@@ -5326,7 +5326,7 @@ class SchedulePage:
             set_msg(self.msg_var, self.msg, self.past_note())
         elif (app.schedule.nights and app.schedule.nights[0].get("date", "") < app.tonight().isoformat()) \
                 or not self.msg_var.get() or self.msg_var.get() == self.STALE or \
-                self.msg_var.get().startswith("✖ Enter your site"):
+                self.msg_var.get().startswith(("Enter your site", "✖ Enter your site")):
             nights = app.schedule.nights
             if nights and nights[0].get("date", "") < app.tonight().isoformat():
                 # Fable S-7: a routine morning step, said plainly
@@ -5507,7 +5507,7 @@ class SchedulePage:
         self._run(work, lambda r, e: self._built(r, e, prior), f"Building {nn}", steps=True)
 
     def _widened(self, start: date, n: int, dates: list[str]):
-        """Fable SCHED-3: the nights `dates` hold locked, set-by-you or marked blocks and fall outside the span
+        """Fable SCHED-3: the nights `dates` hold still-planned blocks you locked or set and fall outside the span
         (start, n). Ask: keep them (the span grows to cover them, when that stays within 7 nights) or drop them.
         Returns the (start, n) to build, or None when the user cancels."""
         app = self.app
@@ -5676,9 +5676,12 @@ class SchedulePage:
         note = str(note or "").strip().rstrip(".")
         if not any_hours:
             # review R2-10: a saved forecast that does not reach these nights is not "using" anything here
-            why = note.split("; using", 1)[0].strip() if note else ""
             if "; using" in note:
-                why += "; the saved forecast does not reach these nights"
+                why = note.split("; using", 1)[0].strip() + "; the saved forecast does not reach these nights"
+            elif note.lower().startswith("forecast from"):
+                why = "the saved forecast does not reach these nights"
+            else:
+                why = note
             text = (f"✔ {text} No forecast" + (f" ({why})" if why else "") +
                     ", so it was built without weather; build again later for the weather.")
         elif note:
@@ -5945,7 +5948,7 @@ class MarkWindow:
                                   "folder, or type the values.")
                 return
             self.read_var.set(self.PREFILL_WORDS.get(where, self.NO_FOLDER_WORDS))
-        self.app.jobs.run(work, done, self.read_label, "Looking in SHOBS-DATA's library")
+        self.app.jobs.run(work, done, self.read_label, "Looking for this night's Lights folder")
 
     def read_frames(self):
         ac = mod("actuals")
@@ -6432,7 +6435,7 @@ class NightTab:
             bits.append(str(wx["summary"]))
         self.head_var.set(f"{night_label(night.date, site)}   ·   " + "   ·   ".join(bits) if bits else
                           night_label(night.date, site))
-        # night-wide lines from the planner (✖ no dark time, ⚠ dew ...), each colored by its icon
+        # night-wide lines from the planner (✖ no dark time, the dew forecast ...), each colored by its icon
         for w in self.notes_box.winfo_children():
             w.destroy()
         lines = [str(x) for x in (night.notes or []) if str(x).strip()]
@@ -6704,8 +6707,8 @@ class NightTab:
                 # review R1-7: ⚠ only for a serious caution; information follows the ✔ plainly
                 serious = [c for c in got.cautions if serious_caution(c)]
                 if serious:
-                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ')}"
-                return f"✔ {text} {caution_shown(got.cautions[0])}"
+                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ').rstrip('.')}."
+                return f"✔ {text} {caution_shown(got.cautions[0]).rstrip('.')}."
             return "✔ " + text
         return self.page.rebuild_night(k, extra_locked=[nb], then_msg=message, on_success=remove_from_source,
                                        show=self._act)
@@ -6780,8 +6783,8 @@ class NightTab:
                 # review R1-7: ⚠ only for a serious caution; information follows the ✔ plainly
                 serious = [c for c in got.cautions if serious_caution(c)]
                 if serious:
-                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ')}"
-                return f"✔ {text} {caution_shown(got.cautions[0])}"
+                    return f"⚠ {text} {str(serious[0]).lstrip('⚠ ').rstrip('.')}."
+                return f"✔ {text} {caution_shown(got.cautions[0]).rstrip('.')}."
             return "✔ " + text
         return self.page.rebuild_night(self.idx, extra_locked=[nb], drop=b, then_msg=message, show=self._act)
 

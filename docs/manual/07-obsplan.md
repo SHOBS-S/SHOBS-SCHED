@@ -38,7 +38,7 @@ For each night:
   the dark night meets it (*Moon 62 %, down at dusk, rises 23:10*, or *Moon 95 %, up all night*; the same words as the
   Schedule page, chapter 6), and which clock the times are on (*Times: Local time (UTC−5)*).
 - **The weather**: *Weather (Open-Meteo): Clear until 02:00, then 60–80 % cloud. High 12 °C, low 4 °C, wind up
-  to 15 km/h. ⚠ Dew from 04:05*.
+  to 15 km/h. Dew from 04:05*.
 - **The night plot** (when **Include night plots** is ticked; printed card only).
 - **The nightly table**: **Time**, **Target**, **RA / Dec (J2000)**, **Alt**, **Meridian**, **Exposure**, **Frames**
   and **Notes**. The times are big and bold, so you can read them at the telescope. On screen each target's name sits on
@@ -67,7 +67,10 @@ you will actually do.
    (with a count, *2 of 7*, for several nights). **Print plan card** is gray until it is done (*Still drawing the
    night plots for the plan card: it opens when they are done.*).
 5. The card opens in your web browser, and the result line says *✔ The plan card is open in your browser; print it
-   from there.* Print it from the browser (in most browsers, **Ctrl+P**).
+   from there.* Print it from the browser (in most browsers, **Ctrl+P**). If a night's plot could not be drawn,
+   the card still opens, and the line says which one is missing and why: *✔ The plan card is open in your
+   browser; print it from there. Without the plot for Tue 08 Dec (…).* When none could be drawn: *… The night
+   plots could not be drawn (…), so it has none.*
 
 The card is black on white with no colors you need, so it prints well on any printer. It is set up to print in
 landscape. With plots, each night takes

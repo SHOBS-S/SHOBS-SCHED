@@ -45,10 +45,15 @@ The line at the top of the page says where the values on the page came from:
   older SHOBS-P's Tonight's-transits finder (before 2.3.0; taken once, never again).*
 - When SHOBS-P's settings file is there but could not be used, the line says so in plain words:
   *SHOBS-P's settings file could not be read (SHOBS-P may have been saving it); its values were not used this
-  time.* (start SHOBS-SCHED again later), *SHOBS-P's settings file was written by a newer SHOBS-P; update
+  time.* (start SHOBS-SCHED again later), *SHOBS-P's settings file could not be opened (Permission denied); its
+  values were not used this time.* (the file is locked or you may not read it; the words in brackets are the
+  computer's own), *SHOBS-P's settings file was written by a newer SHOBS-P; update
   SHOBS-SCHED to read it. Its values were not used.*, or *SHOBS-P's settings file is not in a form SHOBS-SCHED
-  knows; its values were not used.* When the file has only part of a site, it names what is missing, for example
-  *SHOBS-P's settings have no site time zone; enter it here.*
+  knows; its values were not used.* When the file has only part of a site, and the box for the missing value is
+  empty here too, it names what is missing, for example *SHOBS-P's settings have no site time zone; enter it
+  here.* (*… no site latitude or longitude; enter them here.* for more than one). Once SHOBS-SCHED has the value
+  itself, nothing is said. Beside any of these notes the line's first sentence is just *Enter your site and
+  equipment once (or read the camera from a FITS frame).*
 - When SHOBS-SCHED cannot write its own settings file, the line starts with a standing **✖**: *✖ SHOBS-SCHED
   cannot write its settings file (C:\Users\you\.shobs_sched_settings.json): changes last only until it is
   closed. Check that the folder can be written to.* It stays until the next start finds the file writable.
@@ -89,11 +94,13 @@ SHOBS-P's value and save, it follows SHOBS-P again.
 | **Temperatures** | **°C** or **°F**, for the weather and the dew setting. Display only. |
 | **Lengths** | **m** or **ft**, for the elevation (and wind in km/h or mph). Display only. |
 | **Dates** | How a day is written: **Wed 04 Nov**, **Wed Nov 04** or **Wed 2026-11-04**. Display only. |
-| **Observer code** | Your AAVSO observer code, printed on the plan card (*AAVSO code, for the plan card (optional)*). Tagged like the other fields: *from SHOBS-P* when SHOBS-P gave it, *set here* when you typed it. It is saved in capitals. |
+| **Observer code** | Your AAVSO observer code, printed on the plan card (*AAVSO code, for the plan card (optional)*). Tagged like the other fields: *from SHOBS-P* when SHOBS-P gave it, *set here* when you typed it. It is saved in capitals, without spaces around it, and after **Save** the box shows it that way (`jaba` becomes `JABA`). |
 
 **Dates.** Every day label in SHOBS-SCHED follows this choice: the night tabs, the Targets page, the "next chance"
 in **Didn't fit, and why**, the History page, the exported files' messages, the plan card and the night plot's
-title. Day and month names are always English (Wed, Nov), whatever language the computer is set to.
+title. The Schedule page's **first night** box follows it at once too, a date you typed there included. Where a
+day stands without its weekday (History's clear nights by week), the ISO style gives the full date
+(*2026-11-30*). Day and month names are always English (Wed, Nov), whatever language the computer is set to.
 
 ### The time zone
 

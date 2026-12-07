@@ -426,7 +426,7 @@ def serious_caution(text: str) -> bool:
 
 def serious_night(night: dict) -> bool:
     """Does this night's tab carry ⚠? Only a serious caution on a still-planned block, or a night-wide ✖ (no dark
-    time). "Didn't fit" suggestions, clouds and night-wide ⚠ notes never do (John 27 Oct 13:23)."""
+    time). "Didn't fit" suggestions, clouds and night-wide notes (the dew forecast is plain) never do (John 27 Oct 13:23)."""
     for b in night.get("blocks", []) or []:
         if b.get("status", "planned") == "planned" and any(serious_caution(c) for c in b.get("cautions") or []):
             return True

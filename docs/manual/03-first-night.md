@@ -64,10 +64,10 @@ transit is in the dark this week. Pick another planet, or try **Find suggested t
 2. Set **Nights** to 7 (it starts at 1; you can plan 1 to 7) and check **first night** (tonight by default). These
    are the same nights the Targets page shows; change them on either page.
 3. Press **Build schedule**.
-4. The busy bar at the lower left says what it is doing, step by step: first *Getting the forecast from
-   Open-Meteo…*, then *Building 7 nights…*, then *Working out twilight and Moon times…*. When it is done, the busy
-   bar goes, and the line under the button says what was built, for example *✔ Built 7 nights: 7 blocks; 2 targets
-   didn't fit (see each night).*
+4. The busy bar at the lower left says what it is doing, step by step: first, for new targets, *Checking comp
+   stars for WASP-12 b (1 of 2)…*, then *Getting the forecast from Open-Meteo…*, then *Building 7 nights…*, then
+   *Working out twilight and Moon times…*. When it is done, the busy bar goes, and the line under the button says
+   what was built, for example *✔ Built 7 nights: 7 blocks; 2 targets didn't fit (see each night).*
 
 Each night gets a tab, named by its date (for example **Sat 14 Nov**). A **⚠** in front of a tab's name means that
 night has something that needs your attention, for example a meridian flip during a transit, dew cutting a block,

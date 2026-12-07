@@ -676,7 +676,7 @@ class NightPlot:
         onset = (self.weather or {}).get("dew_onset")
         if onset and self.j0 <= onset <= self.j1:
             axw.axvline(float(self.x(onset)), color="#8a5a00", lw=1.2, ls=(0, (4, 3)), zorder=4)
-            self.dew_box = axw.text(float(self.x(onset)), 96, f" ⚠ dew from {self.hhmm(onset)}", color="#8a5a00", fontsize=7.5,
+            self.dew_box = axw.text(float(self.x(onset)), 96, f" dew from {self.hhmm(onset)}", color="#8a5a00", fontsize=7.5,
                      va="top", ha="left", zorder=5, fontweight="bold",
                      bbox=dict(boxstyle="round,pad=0.15", fc="#fff3c4", ec="#8a5a00", lw=0.5))
 
