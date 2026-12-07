@@ -2024,9 +2024,9 @@ class _Night:
         if self.dew is not None:
             if p.kind == "flex" and p.dew_cut:
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)}: the block ends there")
-            elif b.start < self.dew < b.end:
+            elif b.start <= self.dew < b.end:        # dew arriving at the block's start is dew during it
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)}")
-            elif self.dew <= b.start:
+            elif self.dew < b.start:
                 # reshoot finding (John 7 Dec): a block wholly after the onset runs in dew all the way, so it is
                 # warned too, not less than a block the dew only reaches partway
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)} (before this block starts)")

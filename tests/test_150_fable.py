@@ -1054,6 +1054,26 @@ class ReshootNits(Base):
         page.accept(t2)
         self.assertEqual(page.msg_var.get(), "")
         self.assertEqual(page.add_ind.var.get(), "✔ Added RR Testvar (VSX).")
+        # found already in the list: the stale line goes too
+        with mock.patch("sched_app.ask_yes_no", lambda *a, **k: True):
+            page.select_target(t2.id)
+            self.pump()
+            page.remove_selected()
+        self.assertTrue(page.msg_var.get().startswith("✔ Removed RR Testvar"))
+        listed = next(x for x in app.targets if not x.suggested)
+        page.accept(Target(name=listed.name, kind=listed.kind, mode=listed.mode, ra=listed.ra, dec=listed.dec,
+                           source="VSX"))
+        self.assertEqual(page.msg_var.get(), "")
+        self.assertIn("already in the list", page.add_ind.var.get())
+
+    def test_add_star_line_survives_the_clear(self):
+        from models import Target  # noqa: F401
+        self.golden_home()
+        app = self.open()
+        page = app.pages[1]
+        page.add_star("RR Fieldtest", {"ra": 10.0, "dec": 20.0, "vmag": 9.0}, "What is it?", [],
+                      pick="Campaign (a star you visit on many nights)")
+        self.assertTrue(page.msg_var.get().startswith("✔ RR Fieldtest is a campaign"), page.msg_var.get())
 
 
 if __name__ == "__main__":

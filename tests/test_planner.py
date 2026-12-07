@@ -333,6 +333,12 @@ class LockedAndWeather(unittest.TestCase):
         self.assertTrue(dew3[0].endswith("(before this block starts)"), dew3)
         from models import serious_caution
         self.assertTrue(serious_caution(dew3[0]), "it marks the tab like the other dew caution")
+        # dew arriving exactly at the block's start is dew during the block: the plain caution, no "before"
+        p5 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
+                                 weather={"hours": [], "dew_onset": start})
+        dew5 = [c for c in p5.blocks_obj()[0].cautions if c.startswith("⚠ Dew expected from")]
+        self.assertEqual(len(dew5), 1, p5.blocks_obj()[0].cautions)
+        self.assertNotIn("before this block starts", dew5[0])
         # a block that ends before the dew gets none
         p4 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
                                  weather={"hours": [], "dew_onset": k.end + 1.0 / 24})

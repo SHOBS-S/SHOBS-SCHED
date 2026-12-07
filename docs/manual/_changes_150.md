@@ -52,7 +52,7 @@ Calls (John, 5 Dec 11:22 and 17:16): see the handoff and `SCHED 1.5.0 History bu
 | 25 | **Setup**: Observer code shown in capitals after Save; SHOBS-P's file *could not be opened (…)*; a missing site key said only when the box here is empty too; the first-night box and History's week labels follow **Dates** (ISO: the full date) | ch 4, ch 6, ch 8 | — |
 | 26 | **Spring-forward night**: a time in the missing hour is read as before (02:30 → 03:30 on the new clock), not an hour early | ch 6 | — |
 | 27 | **Manual only** (R2-14 to R2-18): ch 2's self-test sections (nine, 4c added), ch 5's "Days are written…" line, ch 3 / ch 6 Build steps name the comp check, curly quotes in two ch 8 messages, `_shots.md` reshoot rows | ch 2, 3, 5, 6, 8, `_shots.md` | — |
-| 28 | **Found while reshooting (7 Dec)**: the Targets page's "✔ Removed DY Peg." line stayed after DY Peg was added back (adding a target now clears it) | — | — |
+| 28 | **Found while reshooting (7 Dec)**: the Targets page's "✔ Removed DY Peg." line stayed after DY Peg was added back (adding a target, or finding it already in the list, now clears it; a campaign's own line still follows). Fable check of #28/#29: no bugs, 3 nits fixed (this clear on the already-listed path, dew arriving exactly at a block's start counts as during it, a test that add_star's line survives) | — | — |
 | 29 | **Dew before a block (John 7 Dec)**: a block that starts after the dew onset gets *⚠ Dew expected from 20:00 (before this block starts)*; before, only a block the dew reached partway had a dew caution | ch 6 | RESHOOT `03-night-tab.png`, `06-night-tab.png` (done 7 Dec) |
 
 ## Reshoot list (done 6 Dec 2026: see `_shots.md`, 1.5.0)
