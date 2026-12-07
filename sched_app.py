@@ -3248,7 +3248,10 @@ class TargetsPage:
 
     def selected_targets(self) -> list[Target]:
         by = self.app.targets_by_id()
-        return [by[i] for tbl in self.tables.values() for i in tbl.tree.selection() if i in by]
+        # 1.5.0 (seen in the log during the 7 Dec reshoot): the gray-button reasons for Edit / Remove / Keep are first
+        # asked while the page is still being built, before the lists exist: nothing is selected then (it logged
+        # "'TargetsPage' object has no attribute 'tables'" at every start)
+        return [by[i] for tbl in getattr(self, "tables", {}).values() for i in tbl.tree.selection() if i in by]
 
     # ---- add ----
     def add(self, name: str | None = None):

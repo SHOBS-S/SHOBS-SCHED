@@ -159,6 +159,8 @@ the real observatory's coordinates or name. Save as PNG in `docs/manual/img/` wi
 
 ## 1.5.0 run-through fix: reshoot (7 Dec 2026)
 
+DONE 7 Dec 2026 on build-1.5.0-fable 066c6b3 + the start-up fix (#32), example home, maximized, scrolled to the top as before; raw shot `sched_shots\img\r150g\09-credits-page.png` (3840 px), resized to 2200 px. Ch 9 alt text updated. The status line at the foot of every window (*Data: NASA Exoplanet Archive, AAVSO VSX, CDS (VizieR, SIMBAD), …, APASS*) does not name Gaia: Gaia is reached through VizieR (named there), its acknowledgement is on this page, and adding it to the foot would mean reshooting every shot.
+
 | Shot | What changed | How to shoot it |
 |---|---|---|
 | `img/09-credits-page.png` | CATALOGS AND SERVICES has a new **Gaia DR3 and DR2 (via VizieR)** entry after APASS DR9, and the APASS DR9 *Used for* line now ends *…and the V of a star added by its Gaia number, a name with its position, or a typed position (1.5.0).* (_changes_150 #30) | As the 7 Dec shot: How to cite at the top, the list scrolled as before, the bottom row (Save credits as text…, the Check for new versions tick, Back) showing. Alt text in ch 9: add Gaia to the list of catalogs. |

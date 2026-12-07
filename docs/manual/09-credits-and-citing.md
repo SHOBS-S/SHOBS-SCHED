@@ -39,7 +39,7 @@ used.
    tick is saved as soon as you change it; unticking clears a note already on the strip. (Before 1.5.0 this tick
    was on the Setup page; it is in the same place in every SHOBS program now.)
 
-![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and at the bottom Save credits as text…, the Check for new versions at start tick and Back](img/09-credits-page.png)
+![The Credits and sources page: "SHOBS-SCHED 1.5.0 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9, whose Used for line now names the V of a star added by its Gaia number or position, and the new Gaia DR3 and DR2 entry with ESA's acknowledgement), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and at the bottom Save credits as text…, the Check for new versions at start tick and Back](img/09-credits-page.png)
 
 The saved text starts with the same citation (*How to cite SHOBS-SCHED:*) before the list.
 

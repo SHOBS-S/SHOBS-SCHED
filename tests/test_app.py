@@ -1267,6 +1267,22 @@ class TestAppWithFakes(Base):
         finally:
             sky.now_jd = real
 
+    def test_no_gray_button_fault_at_start(self):
+        """1.5.0 (log during the 7 Dec reshoot): every start logged "gray-button reason TargetsPage… failed:
+        AttributeError('TargetsPage' object has no attribute 'tables')": Edit / Remove / Keep were judged before
+        the lists existed. They start gray (nothing selected), with no fault."""
+        self.golden_home()
+        logged = []
+        real = settings.log
+        settings.log = lambda msg, *a, **k: (logged.append(str(msg)), real(msg, *a, **k))[1]
+        try:
+            app = self.open()           # its Gates takes settings.log when the window is built
+        finally:
+            settings.log = real
+        self.assertFalse([m for m in logged if "gray-button reason" in m], logged)
+        page = app.pages[1]
+        self.assertEqual(page.selected_targets(), [])
+
     def test_add_a_star_simbad_does_not_list(self):
         """1.5.0 run-through: S033 by its Gaia DR3 number, and a typed position: added under its catalog name (a
         typed position under its J-name), with that catalog as its Source, never "SIMBAD"."""
