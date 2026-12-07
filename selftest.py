@@ -380,7 +380,9 @@ def main() -> int:
     section("5. Window", s5_window)
     section("6. Live services (information only)", s6_live)
     say("")
-    say("ALL PASSED" if not FAILS else f"FAILED: {len(FAILS)} check(s): " + "; ".join(FAILS))
+    # Fable X-5: one result line in all four SHOBS apps (as SHOBS-P's): "RESULT: ALL PASSED" or
+    # "RESULT: N FAILED: …"; exit codes 0 passed, 10 checks failed, 11 crashed
+    say("RESULT: " + ("ALL PASSED" if not FAILS else f"{len(FAILS)} FAILED: " + "; ".join(FAILS)))
     text = OUT.getvalue()
     for path in (os.path.join(HERE, "selftest_log.txt"),
                  os.path.join(_downloads(), "SHOBS-SCHED_selftest_log.txt")):

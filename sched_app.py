@@ -1424,7 +1424,6 @@ class SetupPage:
         self.groups.append(self._weather_group(g))
         self.groups.append(self._suggest_group(g))
         self.groups.append(self._snr_group(g))
-        self.groups.append(self._updates_group(g))
         self._columns = 0
         g.bind("<Configure>", self._layout, add="+")
         self._layout()
@@ -1545,6 +1544,8 @@ class SetupPage:
         self._radios(box, 7, "Lengths", "site.length_unit", (("m", "m"), ("ft", "ft")))
         # Fable SCHED-8: dates as a setting, like the units (every day label in the app follows it)
         self._radios(box, 8, "Dates", "site.date_format", tuple((v, k) for k, v in sky.DATE_STYLES.items()))
+        # Fable SCHED-b8 (stand-alone rule): the observer code for the plan card, typed here or from SHOBS-P
+        self._entry(box, 9, "Observer code", "observer_code", "AAVSO code, for the plan card (optional)", width=8)
         self.vars["site.temp_unit"].trace_add("write", lambda *_: self._units_changed())
         self.vars["site.length_unit"].trace_add("write", lambda *_: self._units_changed())
         return box
@@ -1630,7 +1631,10 @@ class SetupPage:
         # the site-wide default Moon distance (John 26 Oct): by the Moon's phase, fixed, or off
         self._radios(box, 5, "Moon distance at least", "options.moon_sep_mode",
                      (("By Moon phase", "phase"), ("Fixed", "fixed"), ("Off", "off")))
-        self._entry(box, 6, "Fixed", "options.moon_sep_fixed", "°", width=6, tag=False)
+        fixed_e, _u = self._entry(box, 6, "Fixed", "options.moon_sep_fixed", "°", width=6, tag=False)
+        mode = lambda: self.vars["options.moon_sep_mode"].get()       # noqa: E731
+        # Fable SCHED-b7 (house rule 8): the boxes the chosen setting does not use are gray (their values kept)
+        self.app.gates.add(fixed_e, lambda: "" if mode() == "fixed" else "Used when Fixed is chosen above.")
         ttk.Label(box, text="By phase", style="Card.TLabel").grid(row=7, column=0, sticky="w", pady=px(self.app, 2))
         f = ttk.Frame(box, style="Card.TFrame")
         f.grid(row=7, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
@@ -1640,7 +1644,9 @@ class SetupPage:
             r, c = divmod(i, 2)
             ttk.Label(f, text=ph, style="Hint.TLabel").grid(row=r, column=3 * c, sticky="w",
                                                             padx=(px(self.app, 10) if c else 0, px(self.app, 3)))
-            ttk.Entry(f, textvariable=self.vars[key], width=4).grid(row=r, column=3 * c + 1, pady=(0, 1))
+            self.app.gates.add(ttk.Entry(f, textvariable=self.vars[key], width=4),
+                               lambda: "" if mode() == "phase" else "Used when By Moon phase is chosen above.").grid(
+                row=r, column=3 * c + 1, pady=(0, 1))
             ttk.Label(f, text="°", style="Hint.TLabel").grid(row=r, column=3 * c + 2, sticky="w")
         self._hint(box, 8, "While the Moon is up, targets stay at least this far from it (by phase: the Moon's lit "
                            "fraction at the middle of the night). A target's own “Moon at least” (Edit) wins; "
@@ -1691,26 +1697,6 @@ class SetupPage:
                         variable=self.vars["options.dew_sensitive_end"], style="Card.TCheckbutton").grid(
             row=2, column=0, columnspan=2, sticky="w", pady=px(self.app, 2))
         return box
-
-    def _updates_group(self, g):
-        """1.4.1 (#5): the new-version check, saved at once (it is not a planning value)."""
-        box = self._box(g, "New versions")
-        self.check_updates_var = tk.BooleanVar(value=bool(self.app.settings.get("check_updates", True)))
-        ttk.Checkbutton(box, text="Check for new versions at start", variable=self.check_updates_var,
-                        style="Card.TCheckbutton", command=self._set_check_updates).grid(
-            row=0, column=0, sticky="w", pady=px(self.app, 2))
-        self._hint(box, 1, "Asks GitHub once a day whether a newer SHOBS-SCHED is out and says so on the status "
-                           "strip. Nothing about you is sent, and it never downloads anything. For an email at each "
-                           "release: on GitHub, Watch → Custom → Releases.")
-        return box
-
-    def _set_check_updates(self):
-        on = bool(self.check_updates_var.get())
-        self.app.settings["check_updates"] = on
-        settings.save_settings(self.app.settings)
-        if not on:
-            self.app.update_var.set("")
-            self.app.update_note = {}
 
     def _suggest_group(self, g):
         """The filters Find suggested transits / variables use, and the darks you already have (fix list 1, 2, 13)."""
@@ -1882,6 +1868,7 @@ class SetupPage:
         v["site.length_unit"].set(lu)
         v["site.temp_unit"].set(tu)
         v["site.date_format"].set(sky.date_style(site.get("date_format")))
+        v["observer_code"].set(str(s.get("observer_code") or ""))
         self._shown_len, self._shown_temp = lu, tu
         elev = float(site.get("elevation_m") or 0.0)
         v["site.elevation_m"].set(fmt_num(elev / 0.3048 if lu == "ft" else elev, 1))
@@ -2351,14 +2338,23 @@ class SetupPage:
         loaded = getattr(self, "_loaded_text", {}) or {}
         seeded = settings.from_finder(s)
         defaults = {"site": Site().to_dict(), "optics": Optics().to_dict(), "options": dict(settings.DEFAULT_OPTIONS)}
+        code = " ".join(str(self.vars["observer_code"].get()).split()).upper()
         for key in self.tags:
             dotted = self.FORM_TO_SETTING.get(key, key)
             sec, _, fld = dotted.partition(".")
-            if sec not in new or dotted in fits or key not in loaded:
+            if (sec not in new and dotted != "observer_code") or dotted in fits or key not in loaded:
                 continue
             if str(self.vars[key].get()).strip() == loaded[key]:
                 continue
-            val = new[sec].get(fld)
+            val = code if dotted == "observer_code" else new[sec].get(fld)
+            if dotted == "observer_code":
+                if self.app.p_values.get(dotted) and _same(self.app.p_values[dotted], val):
+                    unmark(dotted)
+                elif val:
+                    settings.mark_set_here(s, dotted)
+                else:
+                    unmark(dotted)
+                continue
             if dotted in settings.FINDER_DOTTED:
                 # a limit the finder seeded (or SCHED's own) typed over: the user's own, never seeded again
                 seeded.pop(dotted, None)
@@ -2381,6 +2377,8 @@ class SetupPage:
                                                                          ("options", opts)))
         s["site"], s["optics"] = site, op
         s["options"] = opts
+        if code != str(s.get("observer_code") or ""):
+            s["observer_code"] = code
         if not settings.save_settings(s):
             set_msg(self.msg_var, self.msg, "✖ Not saved: the settings file is not writable.")
             return False
@@ -5754,7 +5752,9 @@ class MarkWindow:
             ttk.Label(body, text="Lights folder", style="Card.TLabel").grid(row=r, column=0, sticky="w")
             last = str(app.settings.get("last_lights") or "")
             ac = mod("actuals")
-            folder, where = (ac.lights_for(block, night.date, target, last) if ac else ("", ""))
+            # Fable SCHED seen-in-passing: SHOBS-DATA's library may be on a sleeping network drive, so it is looked
+            # through in the background (the window opens at once; the folder fills in when found)
+            folder, where = "", "looking" if ac else ""
             if block.actual_source == "frames" and block.actual_lights:
                 folder, where = block.actual_lights, "saved"      # re-opened: the folder its frames came from
             self.folder_var = tk.StringVar(value=folder)
@@ -5763,18 +5763,25 @@ class MarkWindow:
             fb = ttk.Frame(body, style="Card.TFrame")
             fb.grid(row=r, column=3, sticky="w")
             ttk.Button(fb, text="Browse…", command=self.browse).pack(side=tk.LEFT)
-            self.read_btn = style.green_button(fb, "Read frames", self.read_frames)
+            # Fable S-1: gray until there is a folder to read (reason on hover), never "choose a folder first"
+            self.read_btn = app.gates.add(style.green_button(fb, "Read frames", self.read_frames),
+                                          lambda: "Reading the frames…" if getattr(self, "_reading", False)
+                                          else "" if self.folder_var.get().strip() else
+                                          "Choose the night's Lights folder first (Browse…).")
             self.read_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
             r += 1
             self.read_var = tk.StringVar(value={"library": "Found in SHOBS-DATA's library: Read frames to fill the "
                                                            "values from it.",
                                                 "last": "The last folder you used: Read frames if it is this "
                                                         "night's.",
-                                                "saved": "The values below were read from this folder."}.get(
+                                                "saved": "The values below were read from this folder.",
+                                                "looking": ""}.get(
                 where, "Browse… to the night's Lights folder to fill the values from its frames, or type them."))
             self.read_label = ttk.Label(body, textvariable=self.read_var, style="Hint.TLabel", wraplength=px(app, 440),
                                         justify=tk.LEFT)
             self.read_label.grid(row=r, column=1, columnspan=3, sticky="w", padx=px(app, 6))
+            if where == "looking":
+                self._find_lights(ac, block, night.date, target, last)
             r += 1
             have = block.actual_start is not None or block.actual_frames is not None
             st = block.actual_start if block.actual_start is not None else block.start
@@ -5840,6 +5847,31 @@ class MarkWindow:
             self.folder_var.set(os.path.normpath(path))
             self.read_frames()
 
+    PREFILL_WORDS = {"library": "Found in SHOBS-DATA's library: Read frames to fill the values from it.",
+                     "last": "The last folder you used: Read frames if it is this night's."}
+    NO_FOLDER_WORDS = "Browse… to the night's Lights folder to fill the values from its frames, or type them."
+
+    def _find_lights(self, ac, block, night_iso, target, last):
+        """The Lights pre-fill in the background (SHOBS-DATA's library, else the last folder used); a folder the
+        user typed or browsed to in the meantime is never replaced."""
+        def work():
+            return ac.lights_for(block, night_iso, target, last)
+
+        def done(res, exc):
+            try:
+                if not self.win.winfo_exists():
+                    return
+            except tk.TclError:
+                return
+            folder, where = res if exc is None and res else ("", "")
+            if exc is not None:
+                settings.log(f"Lights pre-fill: {exc!r}")
+            if self.folder_var.get().strip():
+                return                                  # the user chose one already
+            self.folder_var.set(folder)
+            self.read_var.set(self.PREFILL_WORDS.get(where, self.NO_FOLDER_WORDS))
+        self.app.jobs.run(work, done, self.read_label, "Looking in SHOBS-DATA's library")
+
     def read_frames(self):
         ac = mod("actuals")
         folder = self.folder_var.get().strip()
@@ -5847,13 +5879,14 @@ class MarkWindow:
             self.read_var.set("Reading frames is not available (actuals.py is missing).")
             return
         if not folder:
-            self.read_var.set("Choose the night's Lights folder first (Browse…).")
+            self.read_var.set("Choose the night's Lights folder first (Browse…).")    # backstop: the button is gray
             return
         t = self.t
         ra = t.ra if t is not None and t.ra is not None else self.b.ra
         dec = t.dec if t is not None and t.dec is not None else self.b.dec
         names = ac.names_of(self.b, t)
-        self.read_btn.state(["disabled"])
+        self._reading = True
+        self.app.gates.refresh()
         self.read_var.set("")
 
         d = date.fromisoformat(self.night.date)
@@ -5870,7 +5903,8 @@ class MarkWindow:
             try:
                 if not self.win.winfo_exists():
                     return
-                self.read_btn.state(["!disabled"])
+                self._reading = False
+                self.app.gates.refresh()
             except tk.TclError:
                 return
             if exc is not None:
@@ -7447,7 +7481,7 @@ class ExportPage:
             btns = ttk.Frame(row, style="Card.TFrame")
             btns.pack(anchor="w", pady=(px(app, 2), 0))
             ttk.Button(btns, text="Open folder", command=lambda p=path: self.open_folder(p)).pack(side=tk.LEFT)
-            ttk.Button(btns, text="Open in Notepad", command=lambda p=path: self.open_in_notepad(p)).pack(
+            ttk.Button(btns, text="Open as text", command=lambda p=path: self.open_in_notepad(p)).pack(
                 side=tk.LEFT, padx=(px(app, 6), 0))
             ttk.Button(btns, text="Hide file contents ▾" if r.get("shown") else "Show file contents ▸",
                        command=lambda pr=prog: self.toggle_contents(iso, pr)).pack(side=tk.LEFT, padx=(px(app, 6), 0))
@@ -7593,7 +7627,19 @@ class ExportPage:
                     subprocess.Popen(args_win)
             else:
                 import subprocess
-                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open"] + args_other)
+                if args_other and args_other[0] == "TEXT":
+                    # Fable SCHED-b9: as text, never in a spreadsheet: TextEdit on the Mac; on Linux the first
+                    # text editor found, else the system's opener
+                    import shutil
+                    if sys.platform == "darwin":
+                        cmd = ["open", "-e"]
+                    else:
+                        ed = next((e for e in ("gnome-text-editor", "gedit", "kate", "mousepad", "xed", "pluma",
+                                               "featherpad") if shutil.which(e)), None)
+                        cmd = [ed] if ed else ["xdg-open"]
+                    subprocess.Popen(cmd + list(args_other[1:]))
+                else:
+                    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open"] + args_other)
         except Exception as exc:
             self._msg(f"✖ It did not open ({exc}).")
             return False
@@ -7608,11 +7654,11 @@ class ExportPage:
         return folder if self._launch(["startfile", folder], [folder]) else None
 
     def open_in_notepad(self, path: str) -> str | None:
-        """Open the file in Notepad (Windows), else the system's text editor."""
+        """Open as text: Notepad (Windows), TextEdit (Mac), a text editor (Linux) (Fable SCHED-b9)."""
         if not path or not os.path.isfile(path):
             self._msg(f"⚠ The file {path or '?'} is not there any more.")
             return None
-        return path if self._launch(["notepad.exe", path], [path]) else None
+        return path if self._launch(["notepad.exe", path], ["TEXT", path]) else None
 
     # ---- Print ----
     def _plots_changed(self):
@@ -7746,6 +7792,12 @@ class CreditsPage:
         nav.pack(side=tk.BOTTOM, fill=tk.X, pady=(px(app, 8), 0))
         ttk.Button(nav, text="Save credits as text…", command=self.save_text).pack(side=tk.LEFT)
         ttk.Button(nav, text="Back", command=self.back).pack(side=tk.RIGHT)
+        # Fable X-17: the new-version switch lives here in all four SHOBS apps, in the same words (was on Setup;
+        # saved at once: it is not a planning value)
+        self.check_updates_var = tk.BooleanVar(value=bool(app.settings.get("check_updates", True)))
+        ttk.Checkbutton(nav, text="Check for new versions at start (asks GitHub once a day; never downloads "
+                                  "anything)", variable=self.check_updates_var, style="Card.TCheckbutton",
+                        command=self._set_check_updates).pack(side=tk.RIGHT, padx=(0, px(app, 12)))
         self.msg_var = tk.StringVar()
         self.msg = ttk.Label(nav, textvariable=self.msg_var, style="Card.TLabel")
         self.msg.pack(side=tk.LEFT, padx=px(app, 10))
@@ -7780,6 +7832,14 @@ class CreditsPage:
 
     def refresh(self):
         pass
+
+    def _set_check_updates(self):
+        on = bool(self.check_updates_var.get())
+        self.app.settings["check_updates"] = on
+        settings.save_settings(self.app.settings)
+        if not on:
+            self.app.update_var.set("")
+            self.app.update_note = {}
 
     def back(self):
         self.app.show_page(self.app.page_index if self.app.page_index is not None else 0)
@@ -7831,7 +7891,7 @@ class HistoryPage:
     CSV… (site clock). Read only: marks are changed on the Schedule page. Back returns to the page you came from."""
     title = "History"
     subtitle = ("What was planned on past nights and what happened. Mark blocks on the Schedule page (Done, Partial, "
-                "Clouded out); greyed rows were replaced by another block that night and are not counted.")
+                "Clouded out); grayed rows were replaced by another block that night and are not counted.")
     COLS = (("night", "Night"), ("target", "Target"), ("mode", "Mode"), ("status", "Status"),
             ("planned", "Planned"), ("actual", "Actual"), ("exposure", "Exposure"), ("frames", "Frames"),
             ("note", "Note"))

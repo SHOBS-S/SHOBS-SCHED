@@ -403,13 +403,13 @@ switch ($Action) {
             $n = ''
             $logFile = Join-Path $AppDir 'selftest_log.txt'
             if (Test-Path -LiteralPath $logFile) {
-                $r = Select-String -LiteralPath $logFile -Pattern '^FAILED: (\d+)' | Select-Object -First 1
+                $r = Select-String -LiteralPath $logFile -Pattern '^RESULT: (\d+)' | Select-Object -First 1
                 if ($r) { $n = $r.Matches[0].Groups[1].Value }
             }
             if (-not $n) { $n = 'some' }
             $word = 'checks'
             if ($n -eq '1') { $word = 'check' }
-            Write-Host "$X Self-test: $n $word failed (the FAILED line above names them)."
+            Write-Host "$X Self-test: $n $word failed (the RESULT line above names them)."
             Write-Host "  Send $where."
         } elseif ($code -eq 11) {
             Write-Host "$X The self-test itself crashed (see CRASHED above)."

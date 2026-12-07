@@ -18,9 +18,11 @@ MAN = ROOT / "docs" / "manual"
 # 1.4.0: the version comes from the app (settings.APP_VERSION; it was typed here and went stale, as in SHOBS-P)
 VERSION = re.search(r'^APP_VERSION\s*=\s*"([^"]+)"', (ROOT / "settings.py").read_text(encoding="utf-8"),
                     re.M).group(1)
-# the edition from the manual's contents page ("> Fourth edition, November 2026. …"), not typed twice
-_ed = re.search(r"^>\s*([A-Z][a-z]+ edition)\b", (MAN / "README.md").read_text(encoding="utf-8"), re.M)
-EDITION = _ed.group(1) if _ed else "Edition for version %s" % VERSION
+# the edition from the manual's contents page ("> 1.5.0 edition, December 2026. …"; Fable X-22: "<version>
+# edition" in all four SHOBS manuals; an older "Sixth edition" still reads), not typed twice
+_ed = re.search(r"^>\s*((?:\d+(?:\.\d+)*|[A-Z][a-z]+) edition)\b", (MAN / "README.md").read_text(encoding="utf-8"),
+                re.M)
+EDITION = _ed.group(1) if _ed else "%s edition" % VERSION
 TITLE = "SHOBS-SCHED User's Manual"
 
 CSS = """

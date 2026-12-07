@@ -24,7 +24,7 @@ class Installers(unittest.TestCase):
         self.assertIn(b"\r\n", ps1)
         self.assertNotIn(b"\n", ps1.replace(b"\r\n", b""), "CRLF throughout")
         for text in (b"--only-binary=:all:", b"Find-UsablePythons", b"Get-PythonRank", b"$OK Self-test passed",
-                     b"'sched_app.py'", b"[string]$ProfileName = 'SHOBS-SCHED'", b"^FAILED: (\\d+)"):
+                     b"'sched_app.py'", b"[string]$ProfileName = 'SHOBS-SCHED'", b"^RESULT: (\\d+)"):
             self.assertIn(text, ps1)
         for text in (b"clearv_app", b"photutils", b"Name 'SHOBS-P'", b"'SHOBS-P'"):
             self.assertNotIn(text, ps1)
@@ -42,7 +42,7 @@ class Installers(unittest.TestCase):
             text = read(name)
             self.assertIn("✔ Self-test passed", text)
             self.assertIn("could not run (setup failed", text)
-            self.assertIn("grep -m1 '^FAILED:'", text)
+            self.assertIn("grep -m1 '^RESULT:'", text)
         self.assertIn('exec bash "$here/run_linux.sh" --selftest', read("run_selftest.sh"))
         self.assertFalse(os.path.exists(os.path.join(HERE, "start_linux.sh")))
         modes = subprocess.run(["git", "-C", HERE, "ls-files", "-s", "run_linux.sh", "run_selftest.sh",

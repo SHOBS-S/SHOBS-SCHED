@@ -692,7 +692,7 @@ class NightPlot:
         tu = (self.site.temp_unit or "C").upper()
         lim = float(self.options.get("dew_spread_c", 2.5))
         lim_t = f"{lim * 1.8:.1f} °F" if tu == "F" else f"{lim:g} °C"
-        wx_txt = (f"Weather ({src}): grey bars = cloud %;  red = temperature, blue = dew point;  numbers = spread "
+        wx_txt = (f"Weather ({src}): gray bars = cloud %;  red = temperature, blue = dew point;  numbers = spread "
                   f"°{tu} (blue fill = dew risk, spread < {lim_t})") if self.has_wx else "Weather"
         self.wx_title = fig.text(0.01, 0.9, wx_txt, fontsize=7.5, color="#37474f", ha="left", va="bottom")
 

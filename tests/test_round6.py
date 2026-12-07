@@ -54,7 +54,7 @@ class TestVersionAndDoi(unittest.TestCase):
         with open(os.path.join(HERE, "CITATION.cff"), encoding="utf-8") as fh:
             cff = fh.read()
         for s in ('title: "SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler"', "version: 1.5.0",
-                  "doi: 10.5281/zenodo.23674791", "family-names: Armbrust", "given-names: John William"):
+                  "doi: 10.5281/zenodo.23674791", "family-names: Armbrust", "given-names: John W."):
             self.assertIn(s, cff)
         with open(os.path.join(HERE, "README.md"), encoding="utf-8") as fh:
             readme = fh.read()

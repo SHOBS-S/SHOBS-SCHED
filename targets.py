@@ -1787,11 +1787,11 @@ def comp_check_text(target_v, ra, dec, data: dict | None) -> str:
                 "add noise; expect a noisier ratio.")
     text = f"Comps: {len(near)} within {COMP_DV:g} mag {where}"
     if own_bv is None:
-        return text + "; the star's own B−V is not in APASS, so colours are not compared."
+        return text + "; the star's own B−V is not in APASS, so colors are not compared."
     match = [r for r in near if r.get("bv") is not None and abs(r["bv"] - own_bv) <= COMP_DBV]
     if match:
         return text + f"; {len(match)} within {COMP_DBV:g} in B−V (the star's B−V {own_bv:.2f})."
-    return (text + f"; none within {COMP_DBV:g} in B−V (the star's B−V {own_bv:.2f}). Expect colour and extinction "
+    return (text + f"; none within {COMP_DBV:g} in B−V (the star's B−V {own_bv:.2f}). Expect color and extinction "
             "trends.")
 
 

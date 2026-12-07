@@ -106,7 +106,7 @@ CREDITS = [
         ("Scintillation", "The scintillation part of the noise budget (exposure by S/N).",
          "Young, A. T. 1967, AJ 72, 747; Osborn, J. et al. 2015, MNRAS 452, 1707 (modified Young approximation, as "
          "SHOBS-P and SHOBS-FLUX).", ""),
-        ("A Sun-like star's colours", "Carrying a target's V into another band for the S/N (red or blue channel, "
+        ("A Sun-like star's colors", "Carrying a target's V into another band for the S/N (red or blue channel, "
          "B, R, I, Sloan) when the profile has a zero point there.",
          "Willmer, C. N. A. 2018, ApJS 236, 47 (the Sun's absolute magnitudes).", ""),
         ("Precession", "J2000 positions to the equator of date for meridian times and the ASIAIR list.",

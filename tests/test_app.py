@@ -851,6 +851,9 @@ class TestAppWithFakes(Base):
             counts.clear()
             page.nb.select(3)
             self.settle()
+            t0 = time.time()
+            while not counts and time.time() - t0 < 3.0:       # a loaded test machine: wait for the debounced draw
+                self.settle(0.1)
             self.assertEqual(set(counts), {3})
             self.assertLessEqual(counts[3], 2)
         finally:
