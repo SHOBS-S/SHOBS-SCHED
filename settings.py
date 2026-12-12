@@ -19,7 +19,7 @@ from models import Optics, Schedule, Site, Target
 
 APP_NAME = "SHOBS-SCHED"
 APP_TITLE = "Shiloh Hill Observatory – Photometry Scheduler (SHOBS-SCHED)"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"
 REPO = "SHOBS-S/SHOBS-SCHED"   # GitHub: releases, and the new-version check (shobs_update.py, #5)
 
 

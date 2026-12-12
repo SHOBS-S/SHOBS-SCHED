@@ -48,7 +48,7 @@ What it does **not** do:
 SHOBS-SCHED has one main window. The blue sidebar on the left reads **Shiloh Hill / Observatory / Photometry /
 Scheduler**, with **(SHOBS-SCHED)** under it and the line *Plans each night's photometry: transits, variable stars
 and campaigns*. Below that are the four steps, then **History** (what was planned and what happened on past
-nights; chapter 6), and at the bottom **Credits and sources** and the version number (**Version 1.5.0**).
+nights; chapter 6), and at the bottom **Credits and sources** and the version number (**Version 1.5.1**).
 
 ![The SHOBS-SCHED window: sidebar with the four steps and History, the white page area with its title, and the status strip along the bottom](img/01-window-parts.png)
 

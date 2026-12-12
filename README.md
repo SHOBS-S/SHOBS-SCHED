@@ -54,6 +54,15 @@ All times are shown on your **site's clock**, whatever time zone the computer is
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
 camera angle), and every Setup value is tagged with where it came from: *from SHOBS-P*, *from FITS* or *set here*.
 
+## New in 1.5.1
+
+A small maintenance release; nothing you plan or see changes.
+
+* **Linux menu entry:** SHOBS-SCHED's window is now matched to its menu entry, so the panel shows the SHOBS-SCHED icon
+  instead of a generic one.
+* **Finding a night's Lights folder** (marking Done or Partial): night folders named by hand, such as `29Nov2026`,
+  `20261129` or `29Nov26_run2`, are found in SHOBS-DATA's library too, and so is a planet written without its letter.
+
 ## New in 1.5.0
 
 * **What really happened** (GitHub issue #8). Marking a block **Done** or **Partial** opens a small window: the
@@ -169,7 +178,7 @@ Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_t
 
 ## Documentation
 
-**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.0) walks you through the program
+**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.1) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
 

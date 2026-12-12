@@ -423,7 +423,9 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
 
 - **Lights folder**, with **Browse…** and **Read frames**. When SHOBS-DATA is installed, SHOBS-SCHED fills in the
   night's folder from SHOBS-DATA's library (for example `W:\Exoplanet\HD 219134\4Dec26\Lights`) and says *Found in
-  SHOBS-DATA's library: Read frames to fill the values from it.* Without SHOBS-DATA it fills in the last folder you
+  SHOBS-DATA's library: Read frames to fill the values from it.* Night folders you named by hand are found too
+  (`29Nov2026`, `20261129`, `29Nov26_run2`), and so is a planet written without its letter (`55 Cnc` for 55 Cnc e).
+  Without SHOBS-DATA it fills in the last folder you
   used (*The last folder you used: Read frames if it is this night's.*), or leaves the box empty (*Browse… to the
   night's Lights folder to fill the values from its frames, or type them.*). The folder is looked for in the
   background: the window opens at once, its own busy bar (lower left of the window) and the line under the
