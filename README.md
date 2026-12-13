@@ -64,7 +64,7 @@ A small maintenance release; nothing you plan or see changes.
 * **Finding a night's Lights folder** (marking Done or Partial): night folders named by hand, such as `29Nov2026`,
   `20261129` or `29Nov26_run2`, are found in SHOBS-DATA's library too, and so is a planet written without its letter
   (or with it in brackets, `HD 219134 (b)`) or a TOI candidate (`TOI-3462.01` finds `TOI-3462`). A MicroObservatory
-  folder of the same night is never picked over yours, however it is written (`4Dec26 MOBS`, `4Dec26_MOBS`).
+  folder (with MOBS in its name: `4Dec26 MOBS`, `4Dec26_MOBS`) beside your own night folder is not the one picked.
 
 ## New in 1.5.0
 

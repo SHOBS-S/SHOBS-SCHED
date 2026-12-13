@@ -424,15 +424,17 @@ night (*Done: HD 219134, night of Fri 04 Dec*). It holds:
 - **Lights folder**, with **Browse…** and **Read frames**. When SHOBS-DATA is installed, SHOBS-SCHED fills in the
   night's folder from SHOBS-DATA's library (for example `W:\Exoplanet\HD 219134\4Dec26\Lights`) and says *Found in
   SHOBS-DATA's library: Read frames to fill the values from it.* Night folders you named by hand are found too, when
-  the name starts with the date as day, three-letter month and year (`29Nov2026`, `29Nov26_run2`) or as
-  year-month-day (`20261129`, `2026-11-29`); other styles (`2026_11_29`, `Nov29_2026`) are not read. A planet written
-  without its letter is found too (`55 Cnc` for 55 Cnc e). Without SHOBS-DATA it fills in the last folder you used
-  (*The last folder you used: Read frames if it is this night's.*), or leaves the box empty (*Browse… to the
-  night's Lights folder to fill the values from its frames, or type them.*). The folder is looked for in the
-  background: the window opens at once, its own busy bar (lower left of the window) and the line under the
-  folder both say *Looking for this night's Lights folder…*, and the folder
-  fills in when it is found. A folder you typed or browsed to in the meantime is kept. If the
-  search fails, the line says so: *The search for this night's Lights folder failed (…); Browse… to it, or type
+  the name starts with the date as day, three-letter month and year, written together or with spaces (`29Nov2026`,
+  `29 Nov 2026`, `29Nov26_run2`), or as year-month-day (`20261129`, `2026-11-29`); other styles (`29-Nov-2026`,
+  `2026_11_29`, `Nov29_2026`) are not read. A planet written without its letter is found too (`55 Cnc` for 55 Cnc e),
+  and so is one written with it in brackets (`HD 219134 (b)`) or a TOI candidate (`TOI-3462.01` finds `TOI-3462`).
+  A MicroObservatory folder (with MOBS in its name: `4Dec26 MOBS`, `4Dec26_MOBS`) beside your own night folder is
+  not the one picked. Without SHOBS-DATA it fills in the last folder you used (*The last folder you used: Read
+  frames if it is this night's.*), or leaves the box empty (*Browse… to the night's Lights folder to fill the values
+  from its frames, or type them.*). The folder is looked for in the background: the window opens at once, its own
+  busy bar (lower left of the window) and the line under the folder both say *Looking for this night's Lights
+  folder…*, and the folder fills in when it is found. A folder you typed or browsed to in the meantime is kept. If
+  the search fails, the line says so: *The search for this night's Lights folder failed (…); Browse… to it, or type
   the values.* **Browse…** picks a folder and reads it at once. **Read frames** is gray until there is a
   folder (*Choose the night's Lights folder first (Browse…).*, or *Looking for this night's Lights folder…* while
   the search runs) and while it is reading.
