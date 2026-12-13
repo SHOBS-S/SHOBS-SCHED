@@ -55,4 +55,4 @@
     precision and Longest safe).
 
 ---
-*Screenshots taken from SHOBS-SCHED 1.5.0 on Windows.*
+*Screenshots taken from SHOBS-SCHED 1.5.1 on Windows.*
