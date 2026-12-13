@@ -48,7 +48,7 @@ SHOBS-FLUX instrument profile, if there is one, makes the exposure-by-S/N verdic
    time to **ASIAIR** (a CSV for its Plan import, saved to Downloads or a folder that syncs to your tablet/phone) or
    to **NINA** (a target list for the Sequencer's *Import targets*).
 
-All times are shown on your **site's clock**, whatever time zone the computer is set to, and labelled
+All times are shown on your **site's clock**, whatever time zone the computer is set to, and labeled
 "Local time (UTC−4)" (on a daylight-saving night "Local time (UTC−4 → UTC−5)").
 
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
@@ -59,7 +59,8 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 A small maintenance release; nothing you plan or see changes.
 
 * **Linux menu entry:** SHOBS-SCHED's window is now matched to its menu entry, so the panel shows the SHOBS-SCHED icon
-  instead of a generic one.
+  instead of a generic one. If you made the menu entry with an older version, run `./run_linux.sh --desktop` once
+  more in the new folder: the entry is rewritten, so the panel shows the icon and the menu starts the new version.
 * **Finding a night's Lights folder** (marking Done or Partial): night folders named by hand, such as `29Nov2026`,
   `20261129` or `29Nov26_run2`, are found in SHOBS-DATA's library too, and so is a planet written without its letter.
 

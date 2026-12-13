@@ -4,7 +4,7 @@
 - one history_record helper for every path into the history, so the fields can't drift;
 - the History page: Replaced (a never-marked block overlapping a Done/Partial that night; old records by night only),
   sort by Night / Target / heading, summary, CSV on the site clock;
-- the Lights folder pre-fill from SHOBS-DATA's library (shared shobs_data_link 1.1.0), else the last folder;
+- the Lights folder pre-fill from SHOBS-DATA's library (shared shobs_data_link, 1.1.0 and later), else the last folder;
 - Re-review asks about EVERY unmarked block on past nights."""
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def fits(path, **cards):
 
 
 class LinkCopy(unittest.TestCase):
-    def test_shared_link_110(self):
+    def test_shared_link_version(self):
         # the version SCHED's code was written against; the file's bytes are checked by shared_check (test_150_kit)
         self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.2.0")
 
@@ -308,6 +308,49 @@ class Actuals(unittest.TestCase):
             else:
                 os.environ["SHOBS_DATA_HOME"] = old
             link.forget_library()
+
+
+    def _library(self):
+        home = os.path.join(self.tmp, "home")
+        lib = os.path.join(self.tmp, "W")
+        os.makedirs(home)
+        with open(os.path.join(home, "data_settings.json"), "w", encoding="utf-8") as fh:
+            json.dump({"library": lib}, fh)
+        old = os.environ.get("SHOBS_DATA_HOME")
+        os.environ["SHOBS_DATA_HOME"] = home
+        link.forget_library()
+
+        def restore():
+            if old is None:
+                os.environ.pop("SHOBS_DATA_HOME", None)
+            else:
+                os.environ["SHOBS_DATA_HOME"] = old
+            link.forget_library()
+        self.addCleanup(restore)
+        return lib
+
+    def test_prefill_hand_named_folders_151(self):
+        """1.5.1 (Fable S151-3): the manual's examples (ch 6) found through lights_for, not just the link's version."""
+        lib = self._library()
+        cases = [("Variables", "SZ Lyn", "29Nov2026", "SZ Lyn", "2026-11-29"),
+                 ("Variables", "U Peg", "20261129", "U Peg", "2026-11-29"),
+                 ("Variables", "AA LMi", "29Nov26_run2", "AA LMi", "2026-11-29"),
+                 ("Exoplanet", "WASP-12", "2026-11-29", "WASP-12 b", "2026-11-29"),
+                 ("Exoplanet", "55 Cnc", "4Dec26", "55 Cnc e", "2026-12-04")]
+        for work, folder, night_dir, name, night in cases:
+            with self.subTest(folder=folder, night=night_dir):
+                lights = os.path.join(lib, work, folder, night_dir, "Lights")
+                os.makedirs(lights)
+                self.assertEqual(actuals.lights_for(Block(name=name), night), (lights, "library"))
+
+    def test_read_by_name_55cnc_151(self):
+        """Target 55 Cnc e, frames' OBJECT 55 Cnc (no position in the headers): matched by name."""
+        d = self.tmp
+        for k in range(3):
+            fits(os.path.join(d, f"Light_55 Cnc_{k:03d}.fit"), IMAGETYP="Light", OBJECT="55 Cnc", EXPTIME=5.0,
+                 DATE_OBS=f"2026-12-05T04:0{k}:00")
+        res = actuals.read_actuals(d, ["55 Cnc e"])
+        self.assertEqual((res["frames"], res["skipped"]), (3, 0))
 
 
 @unittest.skipUnless(HAVE_TK, "needs a display: run under xvfb-run")
