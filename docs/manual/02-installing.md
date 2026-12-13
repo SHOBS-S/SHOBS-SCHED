@@ -228,7 +228,10 @@ release instead: on the GitHub page, **Watch** → **Custom** → **Releases** (
    any new packages the new version needs. The Python environment is shared by every SHOBS-SCHED version, so this is
    quick. On Linux or a Mac, just start the new version with its start file: it checks the packages and installs
    what a new version needs. On a Mac, run **Create shortcut.command** in the new folder if you unzipped it
-   somewhere else, so the SHOBS-SCHED app starts the new version. (Upgrading from 1.4.1 or older on Linux: `start_linux.sh` is gone; use `./run_linux.sh`.)
+   somewhere else, so the SHOBS-SCHED app starts the new version. On Linux, if you made the menu entry before
+   (`./run_linux.sh --desktop`), run that command once more in the new folder: the entry is rewritten, so the menu
+   starts the new version and (from 1.5.1) the panel shows SHOBS-SCHED's icon. (Upgrading from 1.4.1 or older on
+   Linux: `start_linux.sh` is gone; use `./run_linux.sh`.)
 
 Your settings, targets and schedule stay where they are, in your user folder.
 

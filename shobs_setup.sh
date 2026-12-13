@@ -730,7 +730,7 @@ case "$ACTION" in
             echo "Icon=$(printf '%s' "$APP_DIR/shobs_sched.png" | sed -e 's/\\/\\\\/g')"
             echo 'Terminal=false'
             echo 'Categories=Science;Astronomy;Education;'
-            echo 'StartupWMClass=SHOBS-SCHED'
+            echo 'StartupWMClass=Shobs-sched'
         } > "$file" || { echo "The menu entry $file could not be written."; exit 4; }
         chmod 755 "$file"
         echo "Created $file"

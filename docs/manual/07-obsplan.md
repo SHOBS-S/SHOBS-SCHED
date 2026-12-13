@@ -15,7 +15,7 @@ This chapter covers:
 - **Export to NINA**,
 - the camera angle in both lists.
 
-![The OBSPlan page: the night ticks with their block counts (Sun 06 Dec, past, unticked), Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Mon 07 and Tue 08 Dec (the other nights unticked), each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 1 %, down all night"); under Mon 07 Dec, the ASIAIR result line with Open folder, Open as text and Show file contents; in each table the Exposure cell with its verdict word under it (U Peg 10 s est., Detectable? on green)](img/07-obsplan-page.png)
+![The OBSPlan page: the night ticks with their block counts (Sun 13 and Mon 14 Dec ticked, the other nights unticked), Print plan card and Include night plots, the position-angle line, the ASIAIR export folder (chosen: C:\Astro\ASIAIR, with Choose folder… and Use Downloads), and the on-screen card for Sun 13 Dec and the start of Mon 14 Dec, each night with its Export to ASIAIR, Export to NINA and Copy ASIAIR list buttons and its Moon facts ("Moon 23 %, up at dusk, sets 21:35"); under Sun 13 Dec, the ASIAIR result line with Open folder, Open as text and Show file contents; in the table the Exposure cell with its verdict word under it (HAT-P-32 b 20 s (S/N), Detectable? on green)](img/07-obsplan-page.png)
 
 ## Choose the nights
 
