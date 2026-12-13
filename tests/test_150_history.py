@@ -53,7 +53,7 @@ def fits(path, **cards):
 class LinkCopy(unittest.TestCase):
     def test_shared_link_version(self):
         # the version SCHED's code was written against; the file's bytes are checked by shared_check (test_150_kit)
-        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.2.0")
+        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.2.1")
 
 
 class OldFiles(unittest.TestCase):
@@ -336,12 +336,22 @@ class Actuals(unittest.TestCase):
                  ("Variables", "U Peg", "20261129", "U Peg", "2026-11-29"),
                  ("Variables", "AA LMi", "29Nov26_run2", "AA LMi", "2026-11-29"),
                  ("Exoplanet", "WASP-12", "2026-11-29", "WASP-12 b", "2026-11-29"),
-                 ("Exoplanet", "55 Cnc", "4Dec26", "55 Cnc e", "2026-12-04")]
+                 ("Exoplanet", "55 Cnc", "4Dec26", "55 Cnc e", "2026-12-04"),
+                 ("Exoplanet", "TOI-3462", "5Dec26", "TOI-3462.01", "2026-12-05"),
+                 ("Exoplanet", "HD 189733", "6Dec26", "HD 189733 (b)", "2026-12-06")]
         for work, folder, night_dir, name, night in cases:
             with self.subTest(folder=folder, night=night_dir):
                 lights = os.path.join(lib, work, folder, night_dir, "Lights")
                 os.makedirs(lights)
                 self.assertEqual(actuals.lights_for(Block(name=name), night), (lights, "library"))
+
+    def test_prefill_skips_mobs_underscore_151(self):
+        """kit 1.0.5 (Fable S151-4): 4Dec26_MOBS is someone else's frames, so the user's own night wins."""
+        lib = self._library()
+        for night_dir in ("4Dec26_MOBS", "4Dec26_my_long_name"):
+            os.makedirs(os.path.join(lib, "Variables", "U Peg", night_dir, "Lights"))
+        mine = os.path.join(lib, "Variables", "U Peg", "4Dec26_my_long_name", "Lights")
+        self.assertEqual(actuals.lights_for(Block(name="U Peg"), "2026-12-04"), (mine, "library"))
 
     def test_read_by_name_55cnc_151(self):
         """Target 55 Cnc e, frames' OBJECT 55 Cnc (no position in the headers): matched by name."""

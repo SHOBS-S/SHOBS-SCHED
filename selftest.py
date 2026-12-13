@@ -366,7 +366,7 @@ def s4d_history():
     check("a block's actuals read from its frames' headers (OBJECT, DATE-OBS, EXPTIME)",
           res["frames"] == 1 and res["exposure_s"] == 30.0, actuals.words(res, "HD 219134 b"))
     check(f"shared SHOBS-DATA link {shobs_data_link.SHOBS_DATA_LINK_VERSION} (night_lights)",
-          shobs_data_link.SHOBS_DATA_LINK_VERSION == "1.2.0" and hasattr(shobs_data_link, "night_lights"))
+          shobs_data_link.SHOBS_DATA_LINK_VERSION == "1.2.1" and hasattr(shobs_data_link, "night_lights"))
 
 
 def main() -> int:

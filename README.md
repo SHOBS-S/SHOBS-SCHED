@@ -62,7 +62,9 @@ A small maintenance release; nothing you plan or see changes.
   instead of a generic one. If you made the menu entry with an older version, run `./run_linux.sh --desktop` once
   more in the new folder: the entry is rewritten, so the panel shows the icon and the menu starts the new version.
 * **Finding a night's Lights folder** (marking Done or Partial): night folders named by hand, such as `29Nov2026`,
-  `20261129` or `29Nov26_run2`, are found in SHOBS-DATA's library too, and so is a planet written without its letter.
+  `20261129` or `29Nov26_run2`, are found in SHOBS-DATA's library too, and so is a planet written without its letter
+  (or with it in brackets, `HD 219134 (b)`) or a TOI candidate (`TOI-3462.01` finds `TOI-3462`). A MicroObservatory
+  folder of the same night is never picked over yours, however it is written (`4Dec26 MOBS`, `4Dec26_MOBS`).
 
 ## New in 1.5.0
 
