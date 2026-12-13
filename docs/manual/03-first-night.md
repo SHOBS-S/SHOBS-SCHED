@@ -56,7 +56,7 @@ times; for a variable, its next timed minimum or maximum, or *any time* for a st
 transit marked *(partial)* is only partly in the dark; if a transit shows *none in the next 7 nights*, no part of any
 transit is in the dark this week. Pick another planet, or try **Find suggested transits…** (chapter 5).
 
-![The Targets page with WASP-12 b in Transits (next transit Mon 07 Dec, its Verdict, ✔ NEA (most precise)) and DY Peg in Variables (any time, its Verdict), both ticked, and "✔ Added DY Peg (VSX)." beside Add](img/03-targets-two.png)
+![The Targets page with WASP-12 b in Transits (next transit Sat 19 Dec, its Verdict, ✔ NEA (most precise)) and DY Peg in Variables (any time, its Verdict), both ticked, and "✔ Added DY Peg (VSX)." beside Add](img/03-targets-two.png)
 
 ## Step 3: Build the schedule
 
@@ -85,11 +85,15 @@ or no dark time. A target that didn't fit, or a cloudy forecast, is listed on th
 
 Click a row (or a block on the plot) to pick it out. Read the notes. Each block's notes start with its verdict, for
 example *Detectable? (S/N ~53, rough estimate): a 1.37 % dip against 1.1 ppt per 10-min bin, 18 bins in transit* for
-WASP-12 b, then its times: *Ingress 22:00, mid 23:30, egress 01:00 (±1 min)*. When a variable's block starts just
+WASP-12 b, then its times: *Ingress 22:07, mid 23:37, egress 01:07 (±1 min)*. When a variable's block starts just
 before its meridian, its notes say so: *Start before the meridian and let it flip (~20:13). Pre-flip frames carry no
 weight in the night mean.*
 
-![The ⚠ Mon 07 Dec tab: the night's line (Moon 1 %, down all night; overcast until 03:00, then clear; dew from 20:00), the plain line "Dew expected from 20:00", the weather strip, the night plot with the DY Peg block (18:57–20:00) and the WASP-12 b transit block (21:09–02:00) selected, the nightly table under it, its notes led by each block's verdict, and the selected block's own "⚠ Dew expected from 20:00 (before this block starts)"](img/03-night-tab.png)
+Not every target fits every night. In the picture below, the week's one WASP-12 b transit falls on Sat 19 Dec, and
+DY Peg is under **Didn't fit, and why** that night: the gibbous Moon is too close to it, and the line names its next
+chance.
+
+![The ⚠ Sat 19 Dec tab: the night's line (Moon 81 %, up at dusk, sets 04:15; 30–50 % cloud until 22:00, then 60–100 % cloud until 02:00, then 20–60 % cloud until 04:00, then clear; dew from 18:55), the plain line "Dew expected from 18:55", the weather strip, the night plot with the WASP-12 b transit block (21:07–02:07) selected and its flip marker (01:17), the nightly table under it, its notes led by the block's verdict, the selected block's own "⚠ Dew expected from 18:55 (before this block starts)", and DY Peg under Didn't fit, and why (Moon too close; next chance Sun 20 Dec)](img/03-night-tab.png)
 
 ## Step 4: Print the plan card
 

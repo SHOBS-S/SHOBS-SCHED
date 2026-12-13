@@ -1,7 +1,45 @@
-# Screenshots (SHOBS-SCHED manual, 1.5.0 edition)
+# Screenshots (SHOBS-SCHED manual, 1.5.1 edition)
 
 Retaken for 1.2.0 on 31 Oct 2026 and for 1.3.0 (maximized window, resized to 2200 px wide). `02-create-shortcuts.png`
 is kept from 1.1.0: the Windows setup did not change.
+
+## 1.5.1: what was reshot (13 Dec 2026)
+
+Done on build-1.5.1 3708db0 (installed in `C:\Astro\shobs_sched`, 1.5.0 kept in `_backup_pre_151`), example site, no
+SHOBS-P, no SHOBS-FLUX profile, no SHOBS-DATA library, maximized, the window in front (full-screen control; raw shots
+3840 px in `sched_shots\img\r151`, resized to 2200 px). Every image showing the sidebar's **Version** was retaken (15);
+nothing on the others changed.
+
+- Same as 1.5.0 except **Version 1.5.1** (checked pixel for pixel against the 1.5.0 raw shots): `02-first-start`,
+  `03-setup-saved`, `04-setup-page` (both two captures joined with `stitch2.py`), `04-fits-summary` (fresh settings
+  folder, the 1.5.0 values typed; `example_frame2.fits` read after Save, then `example_frame.fits` read back and
+  saved), `09-credits-page`. `03-setup-saved` taken after a restart and Save, so the FITS summary box is gone, as in
+  1.5.0.
+- `03-targets-two`: fresh home, Nights set to 7 (the program's default is 1), DY Peg removed and added again after a
+  restart (clean status strip) and caught by BURST within the 6 s. Next transit now Sat 19 Dec.
+- `03-night-tab`: tonight's week (13 to 19 Dec) has one WASP-12 b transit, Sat 19 Dec, and DY Peg does not fit that
+  night (Moon 81 %, 42° at best); John 13 Dec: shoot Sat 19 Dec as it is and fix the text (ch 3 caption, times
+  example and a sentence on DY Peg under Didn't fit).
+- `05-targets-page` (HAT-P-32 b selected, Variables at the top) and `01-window-parts` made from it with the 1.5.0 label
+  boxes and pointers laid over (nothing under them moved).
+- `06-history`: example home as it was; more nights have passed since 1.5.0 (25 planned, 51 not marked), scrolled so
+  the table starts at Sun 06 Dec as before. Ch 6 caption numbers updated.
+- `07-obsplan-page`: the example home's schedule (6 to 12 Dec) had passed (a "Last built for … (past)" line), so a
+  fresh build from tonight; Sun 13 and Mon 14 Dec ticked, Export to ASIAIR on Sun 13 Dec. Caption updated.
+- `08-busy-bar`, `08-busy-bar-find`: crops (0, 1858, 1500, 2088) and (0, 1900, 1500, 2088) of a BURST during Find
+  suggested variables (after a restart, so no earlier result line) and Find suggested transits (*10 of 25*: Show at
+  most 25). Ch 8 caption updated.
+- `06-night-tab`, `06-night-tab-lower`: every night of the 1 to 7 Dec rebuild had passed, so the tabs read "Last built
+  … (past)" instead of "has passed"; a real rebuild from Mon 07 Dec (typed in first night) to tonight. `06-night-tab`
+  = Fri 11 Dec, U Peg selected (no night of that week had a dew line); `06-night-tab-lower` = Thu 10 Dec, HD 219134
+  marked Done with **Read frames** on John's real night (`W:\Variables\HD219134\10Dec26\Lights`, 210 frames). Ch 6
+  captions updated.
+- The example home was put back afterwards from `sched_shots\_old\home_pre_151` (the builds and marks kept as
+  `_old\schedule_151_*.json`, `_old\targets_151_after_finds.json`).
+
+REUSE (no version on them, nothing changed): `02-create-shortcuts`, `04-photometry-noise`, `05-edit-dialog`,
+`05-edit-exposure`, `05-find-transits`, `05-find-variables`, `05-remove-dialog`, `06-mark-clouded`, `06-mark-window`,
+`07-plan-card-print`.
 
 ## 1.5.0: what was reshot (6 Dec 2026)
 

@@ -180,7 +180,7 @@ The Moon is given in the order the dark night meets it: whether it is up or down
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Wed 02 Dec (past), its tab marked ⚠): the night's line (Moon 30 %; dew from 18:51), the plain dew line and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) with its dew-onset marker above the night plot, the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes with "⚠ Dew expected from 18:51 (before this block starts)", the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b out of reach; DY Peg and HD 219134 kept out by the dew) and Free time boxes](img/06-night-tab.png)
+![A night tab (Fri 11 Dec (past), its tab marked ⚠): the night's line (Moon 9 %, up at dusk, sets 19:30; clear until 00:00, then about 50 % cloud until 01:00, then overcast until 03:00, then clear) and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) above the night plot, the DY Peg, U Peg and HD 219134 blocks with the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes, the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b: transit not all in the darkness; TZ Aur: too little time before its maximum) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -346,7 +346,7 @@ was, on the clock from before the change: 02:30 becomes 03:30 on the new clock, 
 
 Under the table are three boxes.
 
-![Another past night (Tue 01 Dec) with the HD 219134 block selected after it was marked Done: the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:47–19:46, 0.75 s × 210 (from the frames)."; the Status box shows Done and Edit mark… is live; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
+![Another past night (Thu 10 Dec) with the HD 219134 block selected after it was marked Done: the hatched window where HD 219134 b transits, the table's row reads "HD 219134 · Done", and the line under the table ends "Recorded: 17:50–19:45, 0.75 s × 210 (from the frames)."; the Status box shows Done and Edit mark… is live, with the result line "✔ HD 219134: Done, 17:50–19:45, 210 frames (from the frames)." under the buttons; and the Flats and darks, Didn't fit and Free time boxes](img/06-night-tab-lower.png)
 
 **Flats and darks to shoot.** For example *Flats: one set at the night's camera angle; a meridian flip's 180° turn
 needs no new flats*, and *Darks to shoot: 0.75 s, 45 s, 60 s*. A defocused target adds *flats at the defocus position
@@ -524,7 +524,7 @@ blocks, by their recorded times where there are some, else as planned. Under it,
 Done, 2 Partial, 5 Clouded*) and the clear nights of the last six weeks, Monday to Sunday (*30 Nov 3/5*; the Monday's date follows Setup's **Dates**:
 *Nov 30 3/5*, or the full date *2026-11-30 3/5* in the ISO style).
 
-![The History page, sorted by night (newest first): the summary (Nights planned 19 · Clear nights (a Done) 6 of 19 (32 %) · Hours observed 13.2 of 86.4 h · Not marked 33 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from Sun 06 Dec 2026 back to Tue 17 Nov 2026 (the Night column in Setup's Dates style) with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, a grayed U Peg row marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
+![The History page, sorted by night (newest first): the summary (Nights planned 25 · Clear nights (a Done) 6 of 25 (24 %) · Hours observed 13.2 of 122.2 h · Not marked 51 · Replaced 2 (not counted)), the per-target line and the clear nights by week; the table from Sun 06 Dec 2026 back to Tue 17 Nov 2026 (the Night column in Setup's Dates style) with HD 219134's Done nights and their recorded times and frames, a Clouded out night with its note, a grayed U Peg row marked Replaced (not counted), the Not marked rows, and Export CSV… and Back](img/06-history.png)
 
 **Export CSV…** saves the rows as listed (in the order shown) as a CSV file for a spreadsheet: the night (ISO date),
 target, mode, status, planned start, end and minutes, actual start, end and minutes, exposure, frames, where the
