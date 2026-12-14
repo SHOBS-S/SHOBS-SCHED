@@ -891,6 +891,10 @@ class App(tk.Tk):
         self.show_page(0)                # always opens on Setup (John 24 Oct)
         # Fable review R1-1/R2-1: the gray-button ticker runs from the start (each button follows what it waits for)
         self.gates.start()
+        if getattr(self, "_carried_at_load", None):   # 1.5.2 (#12, Fable review m11): said, not only logged
+            self.set_status(self._carry_words(self._carried_at_load)
+                            + (" ✖ The target list could not be saved (the file is not writable)."
+                               if self._carry_unsaved else ""))
         if self.site_name_note:          # said once at start too
             self.set_status(f"⚠ Site name cleared: it was SHOBS-P's telescope name (“{self.site_name_note}”); type "
                             "your observatory's name on the Setup page.")
@@ -1014,8 +1018,8 @@ class App(tk.Tk):
         self.p_taken = list(taken)
         self.p_values = self._shobs_p_values()
         self.targets: list[Target] = settings.load_targets()
-        if self._carry_series():                         # 1.5.2 (#12): a target added before 1.5.2 at a series' place
-            settings.save_targets(self.targets)
+        self._carried_at_load = self._carry_series()     # 1.5.2 (#12): a target added before 1.5.2 at a series' place
+        self._carry_unsaved = bool(self._carried_at_load) and not settings.save_targets(self.targets)
         self.schedule: Schedule = settings.load_schedule()
         settings.log(f"opened; {len(self.targets)} targets, {len(self.schedule.nights)} nights"
                      + (f"; SHOBS-P settings read ({', '.join(taken)})" if taken else ""))
@@ -1193,10 +1197,14 @@ class App(tk.Tk):
         if not settings.save_targets(self.targets):
             self.set_status("✖ The target list could not be saved (the file is not writable).")
         elif done:
-            t, o = done[0]
-            more = f" (and {len(done) - 1} more)" if len(done) > 1 else ""
-            self.set_status(f"{t.name} is at the same position as {o.name}: it uses {o.name}'s SHOBS-P series for "
-                            f"its comps{more} (Edit to change).")
+            self.set_status(self._carry_words(done))
+
+    @staticmethod
+    def _carry_words(done: list) -> str:
+        t, o = done[0]
+        more = f" (and {len(done) - 1} more)" if len(done) > 1 else ""
+        return (f"{t.name} is at the same position as {o.name}: it uses {o.name}'s SHOBS-P series for its "
+                f"comps{more} (Edit to change).")
 
     def save_schedule(self):
         if not settings.save_schedule(self.schedule):
@@ -4359,7 +4367,8 @@ class EditTargetDialog:
         r += 1
         carried = str(getattr(t, "series_from", "") or "").strip()
         same = (f"Taken from {carried}, at the same position (1.5.2). " if carried
-                and str(getattr(t, "shobs_p_series", "") or "").strip() else "")
+                and str(getattr(t, "shobs_p_series", "") or "").strip()
+                and t.shobs_p_series == str(getattr(t, "series_carried", "") or "") else "")
         ttk.Label(body, text=same + "Optional. Its comparison and check stars join the saturation check (SCHED only "
                              "reads the file, never changes it). Without one, SCHED checks the likely comps: APASS "
                              "stars up to 1.5 mag brighter than the target.", style="Hint.TLabel", justify=tk.LEFT,

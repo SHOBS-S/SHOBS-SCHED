@@ -60,9 +60,10 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   SHOBS-P series (the same star under a new name) takes that series, so its real comps join the saturation check.
   The Edit dialog says where it came from; clearing it is kept.
 * **Peaks learned from your own frames** (GitHub #13): SHOBS-SCHED reads the on-sky logs SHOBS-P writes after every
-  reduction and scales its predicted peaks for a target to what the target's comps (and a transit host) really
-  measured, same band and camera setup, last 5 nights. The exposure readout says so (*…, from your measured frames*,
-  and a note with the factor and the nights). No logs: the model as before.
+  reduction and scales its predicted peaks for a target so that 84 % of what the target's comps (and a transit
+  host) really measured sits at or under the prediction: same band and camera setup, each frame against the model
+  for its own focus, last 5 nights. The exposure readout says so (*…, from your measured frames*, and a note with the
+  factor and the nights). No logs: the model as before.
 
 ## New in 1.5.1
 

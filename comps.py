@@ -136,14 +136,23 @@ def carry_series(targets) -> list[tuple]:
     the targets in place (the caller saves them)."""
     out = []
     for t in targets or []:
-        if str(getattr(t, "shobs_p_series", "") or "").strip() or str(getattr(t, "series_from", "") or "").strip():
+        own = str(getattr(t, "shobs_p_series", "") or "").strip()
+        carried = str(getattr(t, "series_carried", "") or "").strip()
+        if str(getattr(t, "series_from", "") or "").strip():
+            # carried before: only a carried series that can no longer be read is carried again (the file moved
+            # and the other target was pointed at its new place; Fable review 1.5.2 m10); a series the user chose
+            # or cleared is left alone
+            if not (own and own == carried and not read_series(own)["stars"]):
+                continue
+        elif own:
             continue
         twins = sorted((o for o in targets if same_star(t, o)
                         and str(getattr(o, "shobs_p_series", "") or "").strip()), key=lambda o: _sep_targets(t, o))
         for o in twins:
-            if read_series(o.shobs_p_series)["stars"]:
+            if o.shobs_p_series != own and read_series(o.shobs_p_series)["stars"]:
                 t.shobs_p_series = o.shobs_p_series
                 t.series_from = str(o.name or "")
+                t.series_carried = o.shobs_p_series
                 out.append((t, o))
                 break
     return out

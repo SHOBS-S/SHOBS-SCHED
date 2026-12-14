@@ -76,7 +76,7 @@ class Inputs:
     pix_per_cell: int = 2              # raw band pixels per 2×2 cell: TG 2, TR / TB 1, mono 4
                                        # (a one-shot-color camera binned 2×2 in hardware still keeps its Bayer
                                        # pattern on most CMOS sensors, so the same counts are used; a camera that
-                                       # merges colours when binned would want 4 — not modelled)
+                                       # merges colors when binned would want 4 — not modeled)
     bias_adu: float = 0.0              # the camera's bias level (raw ADU), added to the peak (linear limits are raw)
     peak_cal: bool = False             # 1.4.1: apply the back-test peak calibration (peak_factor) — with a zero
                                        # point measured by SHOBS-FLUX

@@ -387,20 +387,24 @@ With a SHOBS-FLUX zero point the predicted peaks are scaled to what your own fra
 against SHOBS-P's on-sky logs found real peaks 1.3–1.9 times the simple model's, most at short exposures.
 
 **Peaks learned from your own frames (from 1.5.2).** Every time SHOBS-P reduces a night it writes a small on-sky
-log (in the SHOBS data folder's *onsky* folder) with each star's brightest pixel on every frame. When there are logs
-for the target (under its name, or the name of another target at the same position), SHOBS-SCHED compares those
-measured peaks with what its model predicts for the same stars, exposures and airmass, and scales its predicted peaks
-for this target to match. The exposure it suggests then keeps the stars you really measure under the aim. The
-readout's peak line ends *…, from your measured frames*, and a plain note says by how much and from what, for example
-*predicted peaks scaled ×0.87 to what your frames measured (SHOBS-P, 5 nights, last 11 Dec 2026; 972 star peaks)*
-(S033 on 14 Dec 2026, its nights under both its names).
+log (in the SHOBS data folder's *onsky* folder) with each star's brightest pixel and size on every frame. When there
+are logs for the target (under its name, the name of another target at the same position, or for a planet its host's:
+SHOBS-P logs HAT-P-32 b as *HAT-P-32*), SHOBS-SCHED compares those measured peaks with what its model predicts for the
+same stars, exposures and airmass, and scales its predicted peaks for this target so that **84 % of your measured
+peaks** sit at or under the prediction: a good-seeing night is covered, not only a typical one. The exposure it
+suggests then keeps the stars you really measure under the aim. The readout's peak line ends *…, from your measured
+frames*, and a plain note says by how much and from what, for example *predicted peaks scaled ×1.07 to what your
+frames measured (SHOBS-P, 5 nights, last 11 Dec 2026; 972 star peaks, 84 % of them at or under this)* (S033 on
+14 Dec 2026, its nights under both its names).
 
-What counts: the comparison and check stars (and a transit host itself; never a variable star's own target, whose
-brightness changes), on frames of the same band and the same camera gain, binning and focal length, from the last
-year, at most the 5 latest nights (each night needs 5 or more usable peaks). Peaks near or over the linear limit
-(saturated or no longer linear) and peaks barely above the sky are left out, and so are frames SHOBS-P flagged or
-calibrated elsewhere. A transit's logs are found under the planet's name or its host's (SHOBS-P logs HAT-P-32 b as
-*HAT-P-32*). No logs, or none that fit: the model as before.
+What counts: the comparison and check stars (and a transit host itself; never the own star of a variable or a
+campaign, whose brightness changes), on frames of the same band and the same camera gain, binning and focal length,
+from the last year, at most the 5 latest nights (each night needs 5 or more usable peaks). Each frame is compared with
+the model for the focus it was taken at, in focus or defocused (told by its star size), so setting a target to
+**defocus** still lowers its predicted peak. Peaks near or over the linear limit (saturated or no longer linear) and
+peaks barely above the sky (more so when the camera's bias is not known) are left out, and so are frames SHOBS-P
+flagged, frames calibrated elsewhere, and frames with no airmass or star size. No logs, or none that fit: the model as
+before.
 
 **The default.** When you have not chosen, a target gets:
 
