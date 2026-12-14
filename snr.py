@@ -76,11 +76,13 @@ class Inputs:
     pix_per_cell: int = 2              # raw band pixels per 2×2 cell: TG 2, TR / TB 1, mono 4
                                        # (a one-shot-color camera binned 2×2 in hardware still keeps its Bayer
                                        # pattern on most CMOS sensors, so the same counts are used; a camera that
-                                       # merges colours when binned would want 4 — not modelled)
+                                       # merges colors when binned would want 4 — not modeled)
     bias_adu: float = 0.0              # the camera's bias level (raw ADU), added to the peak (linear limits are raw)
     peak_cal: bool = False             # 1.4.1: apply the back-test peak calibration (peak_factor) — with a zero
                                        # point measured by SHOBS-FLUX
     rough: bool = False                # the zero point is only the cold-start guess
+    peak_scale: float = 1.0            # 1.5.2 (#13): the star's peak scaled to what the target's own frames
+                                       # measured (peaks.learned_ratio); 1 = the model alone
     sources: dict = field(default_factory=dict)   # key → "from FLUX" / "set here" / "estimate" (for the readout)
 
     def band_share(self) -> float:
@@ -143,11 +145,12 @@ def peak_factor(t: float) -> float:
 
 def peak_adu(inp: Inputs, mag: float, t: float, airmass: float = 1.0, moon_penalty: float = 0.0) -> float:
     """Predicted raw peak (ADU, the bias included when known) of the star's brightest pixel (scaled by peak_factor
-    when inp.peak_cal)."""
+    when inp.peak_cal, and by inp.peak_scale: 1.5.2 #13, the target's own measured peaks)."""
     share = inp.band_share()
     star = star_rate(inp, mag, airmass) * central_fraction(inp.fwhm, inp.scale) * share
     if inp.peak_cal:
         star *= peak_factor(t)
+    star *= float(inp.peak_scale or 1.0)   # 1.5.2 (#13)
     sky = sky_rate(inp, moon_penalty) * inp.scale ** 2 * share
     return (star + sky + inp.dark_e_s) * float(t) / max(1e-9, inp.gain) + float(inp.bias_adu or 0.0)
 

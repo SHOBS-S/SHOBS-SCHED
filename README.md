@@ -54,6 +54,17 @@ All times are shown on your **site's clock**, whatever time zone the computer is
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
 camera angle), and every Setup value is tagged with where it came from: *from SHOBS-P*, *from FITS* or *set here*.
 
+## New in 1.5.2
+
+* **Comps follow the star, not its name** (GitHub #12): a target added at the position of another target that has a
+  SHOBS-P series (the same star under a new name) takes that series, so its real comps join the saturation check.
+  The Edit dialog says where it came from; clearing it is kept.
+* **Peaks learned from your own frames** (GitHub #13): SHOBS-SCHED reads the on-sky logs SHOBS-P writes after every
+  reduction and scales its predicted peaks for a target so that 84 % of what the target's comps (and a transit
+  host) really measured sits at or under the prediction: same band and camera setup, each frame against the model
+  for its own focus, last 5 nights. The exposure readout says so (*…, from your measured frames*, and a note with the
+  factor and the nights). No logs: the model as before.
+
 ## New in 1.5.1
 
 A small maintenance release; nothing you plan or see changes.
@@ -181,7 +192,7 @@ Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_t
 
 ## Documentation
 
-**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.1) walks you through the program
+**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.2) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
 

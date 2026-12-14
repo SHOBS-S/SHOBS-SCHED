@@ -899,6 +899,11 @@ class App(tk.Tk):
                             "without its own “Moon at least”. Setup → Mount and limits; Off works as before.")
             self.moon_default_new = False
             settings.save_settings(self.settings)
+        if getattr(self, "_carried_at_load", None):   # 1.5.2 (#12, Fable review m11 / R2-2): said last, ✖ first
+            words = self._carry_words(self._carried_at_load)
+            if self._carry_unsaved:
+                words = "✖ The target list could not be saved (the file is not writable). " + words
+            self.set_status(words)
         if not testing:                  # kept transits still on the composite ephemeris: upgrade them (background)
             self.after(800, lambda: self.pages[1].refine_ephemerides(quiet=True))
             self.after(1200, lambda: self.pages[1].refine_campaign_types())      # 1.5.0: Type/Period from VSX
@@ -1014,6 +1019,8 @@ class App(tk.Tk):
         self.p_taken = list(taken)
         self.p_values = self._shobs_p_values()
         self.targets: list[Target] = settings.load_targets()
+        self._carried_at_load = self._carry_series()     # 1.5.2 (#12): a target added before 1.5.2 at a series' place
+        self._carry_unsaved = bool(self._carried_at_load) and not settings.save_targets(self.targets)
         self.schedule: Schedule = settings.load_schedule()
         settings.log(f"opened; {len(self.targets)} targets, {len(self.schedule.nights)} nights"
                      + (f"; SHOBS-P settings read ({', '.join(taken)})" if taken else ""))
@@ -1170,9 +1177,35 @@ class App(tk.Tk):
                 return d + timedelta(days=1)
         return d
 
+    def _carry_series(self) -> list:
+        """1.5.2 (#12): register the target list (same_star_names) and give a target at the position of another
+        target's SHOBS-P series that series (comps.carry_series); each carry is logged. [(target, from target)]."""
+        cm = mod("comps")
+        if cm is None or not hasattr(cm, "carry_series"):
+            return []
+        try:
+            cm.set_targets(self.targets)
+            done = cm.carry_series(self.targets)
+        except Exception as exc:
+            settings.log(f"series carry: {exc!r}")
+            return []
+        for t, o in done:
+            settings.log(f"{t.name}: SHOBS-P series carried from {o.name} (same position): {t.shobs_p_series}")
+        return done
+
     def save_targets(self):
+        done = self._carry_series()
         if not settings.save_targets(self.targets):
             self.set_status("✖ The target list could not be saved (the file is not writable).")
+        elif done:
+            self.set_status(self._carry_words(done))
+
+    @staticmethod
+    def _carry_words(done: list) -> str:
+        t, o = done[0]
+        more = f" (and {len(done) - 1} more)" if len(done) > 1 else ""
+        return (f"{t.name} is at the same position as {o.name}: it uses {o.name}'s SHOBS-P series for its "
+                f"comps{more} (Edit to change).")
 
     def save_schedule(self):
         if not settings.save_schedule(self.schedule):
@@ -4333,9 +4366,13 @@ class EditTargetDialog:
         self.widgets["shobs_p_series"].pack(side=tk.LEFT, padx=px(app, 6))
         ttk.Button(sf, text="Browse…", command=self._browse_series).pack(side=tk.LEFT)
         r += 1
-        ttk.Label(body, text="Optional. Its comparison and check stars join the saturation check (SCHED only reads "
-                             "the file, never changes it). Without one, SCHED checks the likely comps: APASS stars "
-                             "up to 1.5 mag brighter than the target.", style="Hint.TLabel", justify=tk.LEFT,
+        carried = str(getattr(t, "series_from", "") or "").strip()
+        same = (f"Taken from {carried}, at the same position (1.5.2). " if carried
+                and str(getattr(t, "shobs_p_series", "") or "").strip()
+                and t.shobs_p_series == str(getattr(t, "series_carried", "") or "") else "")
+        ttk.Label(body, text=same + "Optional. Its comparison and check stars join the saturation check (SCHED only "
+                             "reads the file, never changes it). Without one, SCHED checks the likely comps: APASS "
+                             "stars up to 1.5 mag brighter than the target.", style="Hint.TLabel", justify=tk.LEFT,
                   wraplength=px(app, 460)).grid(row=r, column=0, columnspan=3, sticky="w")
         r += 1
         svar.trace_add("write", lambda *_a: self._readout_later())
@@ -4446,6 +4483,8 @@ class EditTargetDialog:
         if plan.get("peak_frac") is not None:
             pk = plan.get("model_peak_adu") or 0
             line += f" · predicted peak ~{plan['peak_frac'] * 100:.0f} % of the linear limit ({pk:,.0f} ADU)"
+            if plan.get("peak_learned"):
+                line += ", from your measured frames"   # 1.5.2 (#13): the notes below say how
         self.ro_vars["exposure"].set(line)
         self.ro_vars["bounds"].set(("Bounds: " + plan["bounds_line"]) if plan.get("bounds_line") else "")
         cau = "\n".join(plan.get("exposure_cautions") or [])

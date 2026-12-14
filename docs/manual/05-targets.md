@@ -19,7 +19,7 @@ This chapter covers:
 - **Find suggested transits…** and **Find suggested variables…**,
 - ephemeris precision, and how SHOBS-SCHED upgrades it for you.
 
-![The Targets page: Add a target (Add gray while the box is empty) and the Nights row at the top; the Campaigns box with HD 219134 (its Type CST from VSX, next blackout Sun 13 Dec) and V0523 Cas (its Type and Period), the Transits box with TOI-7303.01 (its source with the plain "Tc ± 71.9 min (uncertain)"), WASP-12 b, HAT-P-32 b (ticked and selected; next transit Sun 13 Dec) and LP 714-47 b (Marginal?) and their Verdict column, and the Variables box with its suggestions; the details line with the exposure and the verdict, and the Edit…, Remove, Keep (gray: HAT-P-32 b is not a suggestion) and Find buttons at the bottom](img/05-targets-page.png)
+![The Targets page: Add a target (Add gray while the box is empty) and the Nights row at the top; the Campaigns box with HD 219134 (its Type CST from VSX, next blackout Wed 16 Dec) and V0523 Cas (its Type and Period), the Transits box with TOI-7303.01 (its source with the plain "Tc ± 72.1 min (uncertain)"), WASP-12 b, HAT-P-32 b (ticked and selected; next transit Tue 15 Dec) and LP 714-47 b (Marginal?) and their Verdict column, and the Variables box with its suggestions; the details line with the exposure and the verdict, and the Edit…, Remove, Keep (gray: HAT-P-32 b is not a suggestion) and Find buttons at the bottom](img/05-targets-page.png)
 
 ## The three boxes
 
@@ -386,6 +386,27 @@ freeze it), so check the first frames' peaks.
 With a SHOBS-FLUX zero point the predicted peaks are scaled to what your own frames showed: the 1.4.1 back-test
 against SHOBS-P's on-sky logs found real peaks 1.3–1.9 times the simple model's, most at short exposures.
 
+**Peaks learned from your own frames (from 1.5.2).** Every time SHOBS-P reduces a night it writes a small on-sky
+log (in the SHOBS data folder's *onsky* folder) with each star's brightest pixel and size on every frame. When there
+are logs for the target (under its name, the name of another target at the same position, or for a planet its host's:
+SHOBS-P logs HAT-P-32 b as *HAT-P-32*), SHOBS-SCHED compares those measured peaks with what its model predicts for the
+same stars, exposures and airmass, and scales its predicted peaks for this target so that **84 % of your measured
+peaks** sit at or under the prediction: a good-seeing night is covered, not only a typical one. The exposure it
+suggests then keeps the stars you really measure under the aim. The readout's peak line ends *…, from your measured
+frames*, and a plain note says by how much and from what, for example *predicted peaks scaled ×1.07 to what your
+frames measured (SHOBS-P, 5 nights, last 11 Dec 2026; 972 star peaks, 84 % of them at or under this)* (S033 on
+14 Dec 2026, its nights under both its names).
+
+What counts: the comparison and check stars (and a transit host itself; never the own star of a variable or a
+campaign, whose brightness changes), on frames of the same band and the same camera gain, binning and focal length,
+from the last year, at most the 5 latest nights (each night needs 5 or more usable peaks). Each frame is compared with
+the model for the focus it was taken at, in focus or defocused (told by its star size), so setting a target to
+**defocus** still lowers its predicted peak. (A frame only a little defocused, with stars under halfway between
+your in-focus and defocused sizes, is judged as in focus.) Peaks near or over the linear limit (saturated or no longer linear) and
+peaks barely above the sky (more so when the camera's bias is not known) are left out, and so are frames SHOBS-P
+flagged, frames calibrated elsewhere, and frames with no airmass or star size. No logs, or none that fit: the model as
+before.
+
 **The default.** When you have not chosen, a target gets:
 
 - a **transit**: **Best precision**, but only when the zero point is known: measured by a SHOBS-FLUX profile or
@@ -466,6 +487,14 @@ works the saturation bound out again with the candidates it found.
 chosen with **Browse…**. Its comparison and check stars, with the magnitudes the series uses, join the saturation
 check, and their noise joins the precision. SHOBS-SCHED only reads the file; it never changes it. Empty: the APASS
 candidates are checked instead. A file that cannot be read is said in a plain note, and the candidates are used.
+
+**Comps follow the star, not its name (from 1.5.2).** When you add a target at the position of another target that
+already has a SHOBS-P series (within 10″: the same star under a new name, for example a variable's VSX name in place
+of its GSC number), the new target takes that series by itself, so its comps join the saturation check from the
+start. The field then shows the series, and the line under it says *Taken from GSC_03308-00462, at the same
+position (1.5.2).* This happens once: if you clear the field, it stays clear. A target added before 1.5.2 gets it when
+SHOBS-SCHED next starts. (Only a series SHOBS-SCHED knows about can be carried: if neither target names one, choose it
+with **Browse…**.)
 
 **Saving.** With **My exposure** chosen and its box empty, **Save** says *✖ Not saved: My exposure is empty: type your
 exposure in seconds, or choose Best precision or Longest safe.*

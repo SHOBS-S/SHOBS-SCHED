@@ -93,7 +93,7 @@ Not every target fits every night. In the picture below, the week's one WASP-12 
 DY Peg is under **Didn't fit, and why** that night: the gibbous Moon is too close to it, and the line names its next
 chance.
 
-![The ⚠ Sat 19 Dec tab: the night's line (Moon 81 %, up at dusk, sets 04:15; 30–50 % cloud until 22:00, then 60–100 % cloud until 02:00, then 20–60 % cloud until 04:00, then clear; dew from 18:55), the plain line "Dew expected from 18:55", the weather strip, the night plot with the WASP-12 b transit block (21:07–02:07) selected and its flip marker (01:17), the nightly table under it, its notes led by the block's verdict, the selected block's own "⚠ Dew expected from 18:55 (before this block starts)", and DY Peg under Didn't fit, and why (Moon too close; next chance Sun 20 Dec)](img/03-night-tab.png)
+![The Sat 19 Dec tab: the night's line (Moon 81 %, up at dusk, sets 04:15; 60–80 % cloud until 22:00, then 40–50 % cloud until 23:00, then clear), the weather strip, the night plot with the WASP-12 b transit block (21:07–02:07) selected and its flip marker (01:17), the nightly table under it, its notes led by the block's verdict, and DY Peg under Didn't fit, and why (Moon too close; next chance Sun 20 Dec)](img/03-night-tab.png)
 
 ## Step 4: Print the plan card
 

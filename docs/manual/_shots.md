@@ -1,7 +1,34 @@
-# Screenshots (SHOBS-SCHED manual, 1.5.1 edition)
+# Screenshots (SHOBS-SCHED manual, 1.5.2 edition)
 
 Retaken for 1.2.0 on 31 Oct 2026 and for 1.3.0 (maximized window, resized to 2200 px wide). `02-create-shortcuts.png`
 is kept from 1.1.0: the Windows setup did not change.
+
+## 1.5.2: what was reshot (14 Dec 2026)
+
+Done on build-1.5.2 7123f5d (installed in `C:\Astro\shobs_sched`, 1.5.1 files kept in `_backup_pre_152`; Windows
+self-test 11:16 ALL PASSED), example site, no SHOBS-P, no SHOBS-FLUX profile, no SHOBS-DATA library, maximized,
+full-screen control (raw shots 3840 px in `sched_shots\img\r152`, resized to 2200 px; the two busy-bar crops kept at
+1500 px). The same 15 images as in 1.5.1 (every one showing the sidebar's **Version**); 1.5.2 changes nothing else on
+them (the learned-peak line needs on-sky logs, the carried-series hint needs SHOBS-P: the example has neither).
+
+- Same as 1.5.1 except **Version 1.5.2** (checked pixel for pixel against the 1.5.1 raw shots, `cmp.py`):
+  `02-first-start`, `03-setup-saved`, `04-setup-page` (both joined with `stitch2.py`), `04-fits-summary` (fresh
+  folder from `_old\home_fresh_151`; Save, then `example_frame2.fits`; then `example_frame.fits` read back and saved),
+  `09-credits-page`, `06-history`.
+- `03-targets-two`: DY Peg removed and added again after a restart (caught by a burst); its next night is now Mon 14 Dec.
+- `03-night-tab`: Sat 19 Dec, WASP-12 b selected; this time the forecast has no dew (ch 3 caption updated).
+- `05-targets-page` (HAT-P-32 b selected, Variables at the top) and `01-window-parts` made from it with the 1.5.1 label
+  overlay laid over (the overlay = the pixels where the 1.5.1 `01-window-parts` differs from the 1.5.1
+  `05-targets-page`). Ch 5 caption dates updated.
+- `06-night-tab`, `06-night-tab-lower`: rebuilt from Tue 08 Dec (7 nights, so tonight is in the build and the past
+  tabs say "has passed"; from Mon 07 every night was past); Fri 11 Dec U Peg selected; Thu 10 Dec HD 219134 marked Done
+  with **Read frames** on `W:\Variables\HD219134\10Dec26\Lights` (210 frames, 17:50–19:45).
+- `07-obsplan-page`: built from tonight (Mon 14 Dec), Mon 14 and Tue 15 ticked, Export to ASIAIR on Mon 14. Caption
+  updated.
+- `08-busy-bar`, `08-busy-bar-find`: bursts after a restart; Find suggested transits now counts *11 of 23* (ch 8
+  caption updated).
+- The example home was put back afterwards from `sched_shots\_old\home_pre_152` (builds kept as
+  `_old\schedule_152_built_14dec.json`, `_old\targets_152_after_finds.json`).
 
 ## 1.5.1: what was reshot (13 Dec 2026)
 

@@ -518,6 +518,30 @@ def _bounds(t: Target, inp, band: str, airmass: float, pen: float, overhead, aim
     return out
 
 
+def _learned_peak(t: Target, band: str, inp, optics, o: dict, elevation_m: float) -> dict | None:
+    """1.5.2 (#13): peaks.learned_ratio for the target under its own name and the names of the targets at its
+    position (comps.same_star_names, #12), each frame judged against the model for the focus it was taken at (in
+    focus or defocused: Fable review S1); None without a model (no inputs) or without usable on-sky logs. A damaged
+    log or a missing module never stops the plan."""
+    if inp is None:
+        return None
+    try:
+        import comps
+        import instrument
+        import peaks
+        notes = t.notes or ""
+        focus = instrument.inputs(optics, o, elevation_m, band, defocused=False, notes=notes)
+        defoc = instrument.inputs(optics, o, elevation_m, band, defocused=True, notes=notes)
+        return peaks.learned_ratio(comps.same_star_names(t), t.kind, band, focus or inp, optics, inp_defocused=defoc)
+    except Exception as exc:
+        try:
+            import settings
+            settings.log(f"learned peak for {t.name}: {exc!r}")
+        except Exception:
+            pass
+        return None
+
+
 def _pick_under(points: list, e_max: float) -> list:
     return [p for p in points if p["t"] <= e_max * (1.0 + 1e-9)]
 
@@ -543,6 +567,9 @@ def exposure_plan(target: Target, optics, options: dict | None = None, airmass: 
         band = None
     band = band or instrument.main_band(optics)
     inp = instrument.inputs(optics, o, elevation_m, band, defocused=dfc, notes=t.notes or "")
+    learned = _learned_peak(t, band, inp, optics, o, elevation_m)   # 1.5.2 (#13): the target's own frames' peaks
+    if learned:
+        inp = S.replace(inp, peak_scale=learned["ratio"])
     is_measured = measured(optics, o)
     chosen = mode in EXPOSURE_MODES
     mode = mode if chosen else exposure_mode(t, is_measured)
@@ -555,7 +582,7 @@ def exposure_plan(target: Target, optics, options: dict | None = None, airmass: 
            "sigma": None, "parts": {}, "frames_per_bin": None, "peak_frac": None, "curve": [], "depth": None,
            "duration_days": None, "bins": None, "snr": None, "verdict": "", "reason": "",
            "linear_adu": inp.linear_adu if inp else None, "sat_adu": inp.sat_adu if inp else None,
-           "inputs": inp, "measured": is_measured,
+           "inputs": inp, "measured": is_measured, "peak_learned": learned,
            # a transit on Longest safe only because no zero point is measured or typed (the readout says so)
            "safe_until_measured": bool(by_default and t.kind == "transit" and not is_measured)}
 
@@ -578,7 +605,8 @@ def exposure_plan(target: Target, optics, options: dict | None = None, airmass: 
     out["curve"] = pts
     # one peak model everywhere once a profile or typed values are in use (cold_inputs); on the bare cold start
     # Longest safe still chooses by 1.3.0's peak, but the peak shown is the noise model's (see below)
-    model = bool(pts) and not cold_inputs(inp)
+    # 1.5.2 (#13): peaks learned from the target's own frames are measured numbers: the noise model's peak decides
+    model = bool(pts) and (not cold_inputs(inp) or bool(learned))
     lim = inp.linear_adu if inp else None
     dword = f" defocused (stars ~{_defocus_factor(o):g}× wider)" if dfc else ""
     # bounds 1 and 2 (1.4.1, #6): the stars that will be measured, and the time-resolution cap
@@ -888,7 +916,7 @@ def _report_bounds(out: dict, t: Target, inp, mag, bnd: dict, free_e, e: float, 
         out["bound_note"] = f"Exposure {fmt_exposure(e)}: {won}"
     # the back-test (#6): under ~5 s the seeing is frozen in each frame and the peak varies ±40 % night to night
     if mode in ("safe", "precision") and float(e) < SHORT_EXPOSURE_S and not out.get("note", "").startswith("⚠"):
-        notes.append(f"short exposure: the peak varies about ±40 % night to night with the seeing; check the "
+        notes.append("short exposure: the peak varies about ±40 % night to night with the seeing; check the "
                      "first frames' peaks (or defocus a little more)")
     # row 6 (and a series that could not be read): plain
     mnote = bnd["measured"].get("note")
@@ -910,6 +938,8 @@ def _report_bounds(out: dict, t: Target, inp, mag, bnd: dict, free_e, e: float, 
                      f"{'them' if n != 1 else 'it'})")
     out["bounds_line"] = " · ".join(parts)
     out["exposure_cautions"] = list(dict.fromkeys(cautions))
+    if out.get("peak_learned"):
+        notes.append(out["peak_learned"]["words"])     # 1.5.2 (#13)
     out["exposure_notes"] = list(dict.fromkeys(notes))
     out["readout_notes"] = readout_only
 

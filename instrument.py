@@ -44,11 +44,11 @@ BAND_ORDER = ("TG", "TR", "TB", "CV", "V", "B", "R", "I", "SG", "SR", "SI", "SZ"
 BAND_PIXELS = {"TG": 2, "TR": 1, "TB": 1}                       # raw pixels per 2×2 cell (others: 4)
 BAND_CHANNEL = {"TG": "G", "TR": "R", "TB": "B"}                # the camera profile's per-channel values
 CATALOG_WORDS = {"V": "V", "B": "B", "R": "R", "I": "I", "SG": "g′", "SR": "r′", "SI": "i′", "SZ": "z′", "SU": "u′"}
-# a Sun-like star's colour against V (Willmer 2018, ApJS 236, 47: the Sun's absolute magnitudes), used to carry the
-# only magnitude SCHED knows (V) into another catalog band. A real star's colour differs: the readout says so.
+# a Sun-like star's color against V (Willmer 2018, ApJS 236, 47: the Sun's absolute magnitudes), used to carry the
+# only magnitude SCHED knows (V) into another catalog band. A real star's color differs: the readout says so.
 SUN_COLOUR = {"V": 0.0, "B": 0.63, "R": -0.39, "I": -0.73, "SG": 0.30, "SR": -0.16, "SI": -0.28, "SZ": -0.31,
               "SU": 1.58}
-# a dark sky's colour against V (mag/arcsec² in the band minus V's; Walker 1987 / Leinert et al. 1998, a typical dark
+# a dark sky's color against V (mag/arcsec² in the band minus V's; Walker 1987 / Leinert et al. 1998, a typical dark
 # site): a band with no measured sky of its own takes the main band's sky plus this, tagged "estimate"
 TYPICAL_SKY_COLOUR = {"V": 0.0, "B": 0.9, "R": -0.9, "I": -1.9, "SU": 0.8, "SG": 0.5, "SR": -0.4, "SI": -1.3,
                       "SZ": -2.0}
@@ -311,7 +311,7 @@ def band_words(band: str) -> str:
 
 def catalog_mag(vmag, band: str) -> tuple[float | None, str]:
     """(the target's magnitude in the band's catalog band, a line saying which magnitude and how). SCHED knows the
-    V magnitude only; another catalog band gets a Sun-like colour."""
+    V magnitude only; another catalog band gets a Sun-like color."""
     if vmag is None:
         return None, "no V magnitude: type one under Target"
     v = float(vmag)
@@ -412,7 +412,7 @@ def inputs(optics, options: dict | None, elevation_m: float = 0.0, band: str | N
         sky_mag, src["sky"] = _pick(bd.get("sky_brightness"), o, "snr_sky", dark_v)
     else:
         # another band without a measured sky: the main band's sky (measured, typed or 21.5) plus a dark sky's
-        # typical colour (never the V sky as it is)
+        # typical color (never the V sky as it is)
         base, _t = _pick(_band_doc(res, main_band(optics)).get("sky_brightness"), o, "snr_sky", dark_v)
         sky_mag, src["sky"] = base + TYPICAL_SKY_COLOUR.get(cat, 0.0), "estimate"
     f0 = _num(o.get("fwhm_arcsec"))
