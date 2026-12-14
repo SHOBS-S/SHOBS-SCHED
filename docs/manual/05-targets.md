@@ -401,7 +401,8 @@ What counts: the comparison and check stars (and a transit host itself; never th
 campaign, whose brightness changes), on frames of the same band and the same camera gain, binning and focal length,
 from the last year, at most the 5 latest nights (each night needs 5 or more usable peaks). Each frame is compared with
 the model for the focus it was taken at, in focus or defocused (told by its star size), so setting a target to
-**defocus** still lowers its predicted peak. Peaks near or over the linear limit (saturated or no longer linear) and
+**defocus** still lowers its predicted peak. (A frame only a little defocused, with stars under halfway between
+your in-focus and defocused sizes, is judged as in focus.) Peaks near or over the linear limit (saturated or no longer linear) and
 peaks barely above the sky (more so when the camera's bias is not known) are left out, and so are frames SHOBS-P
 flagged, frames calibrated elsewhere, and frames with no airmass or star size. No logs, or none that fit: the model as
 before.

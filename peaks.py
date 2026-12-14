@@ -50,7 +50,7 @@ RESULTS_MAX = 256
 LOG_FORMAT = "shobs-onsky-log"
 
 _LOCK = threading.RLock()
-_FILES: dict = {}             # file name → (mtime, size, summary or None)
+_FILES: dict = {}             # (folder, file name) → (mtime, size, summary or None)
 _LIST = {"folder": None, "at": 0.0, "names": (), "gen": 0}
 _RESULTS: dict = {}
 
@@ -156,6 +156,9 @@ def _listing(folder: str) -> tuple:
     if _LIST["folder"] != folder or names != _LIST["names"]:
         _LIST["gen"] += 1
         _RESULTS.clear()
+        here = {n for n, _m, _s in names}
+        for k in [k for k in _FILES if k[0] == folder and k[1] not in here]:
+            del _FILES[k]                             # deleted logs are forgotten (Fable review R2-4)
     _LIST.update(folder=folder, at=now, names=names)
     return names
 
@@ -183,14 +186,14 @@ def logs(names, today: date, folder: str | None = None) -> list[dict]:
             if night is not None and ((want_file and tkey not in want_file) or (today - night).days > MAX_AGE_DAYS
                                       or night > today):
                 continue                              # not ours, or too old: never opened
-            hit = _FILES.get(name)
+            hit = _FILES.get((folder, name))
             if not (hit and hit[0] == mt and hit[1] == size):
                 try:
                     with open(os.path.join(folder, name), encoding="utf-8") as fh:
                         s = _summary(json.load(fh))
                 except Exception:
                     s = None                          # a damaged or half-written log is left out, never an error
-                _FILES[name] = hit = (mt, size, s)
+                _FILES[(folder, name)] = hit = (mt, size, s)
             if hit[2] and hit[2]["target"] in want:
                 out.append(hit[2])
     return out
@@ -258,6 +261,9 @@ def learned_ratio(names, kind: str, band: str, inp, optics, inp_defocused=None, 
     per_night: dict = {}
     for s in all_logs:
         if s["band"] != band or s["catalog_band"] != cat_band or not _same_setup(s, optics):
+            continue
+        nd = _night_date(s["night"])                  # Fable review R2-1: the log's own night, whatever its file name
+        if nd is None or (today - nd).days > MAX_AGE_DAYS or nd > today:
             continue
         for t, x, fw, stars in s["frames"]:
             model_inp = base

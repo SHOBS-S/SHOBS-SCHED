@@ -217,6 +217,15 @@ class LearnedPeak(unittest.TestCase):
         write_log(self.onsky, t.name, "2026-12-09", self.comps_at(2.5))
         self.assertGreater(self.ratio(t)["ratio"], 2.0)
 
+    def test_a_log_s_own_night_decides_its_age(self):
+        """Fable review R2-1: a log whose file name does not give its night is still judged by its own night."""
+        t = s033()
+        p = write_log(self.onsky, t.name, "2023-01-05", self.comps_at(2.0))
+        os.rename(p, os.path.join(self.onsky, "old copy.json"))
+        p = write_log(self.onsky, t.name, "2026-12-07", self.comps_at(2.0), extra={"night": None})
+        os.rename(p, os.path.join(self.onsky, "night-unknown__x__y.json"))
+        self.assertIsNone(self.ratio(t))
+
     def test_damaged_log_is_left_out(self):
         t = s033()
         os.makedirs(self.onsky, exist_ok=True)
@@ -308,4 +317,4 @@ class CarryOnLoad(Base):
         self._targets()
         with mock.patch.object(settings, "save_targets", return_value=False):
             app = self.open()
-        self.assertIn("could not be saved", app.status_var.get())
+        self.assertTrue(app.status_var.get().startswith("✖ The target list could not be saved"))

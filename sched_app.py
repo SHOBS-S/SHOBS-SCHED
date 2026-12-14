@@ -891,10 +891,6 @@ class App(tk.Tk):
         self.show_page(0)                # always opens on Setup (John 24 Oct)
         # Fable review R1-1/R2-1: the gray-button ticker runs from the start (each button follows what it waits for)
         self.gates.start()
-        if getattr(self, "_carried_at_load", None):   # 1.5.2 (#12, Fable review m11): said, not only logged
-            self.set_status(self._carry_words(self._carried_at_load)
-                            + (" ✖ The target list could not be saved (the file is not writable)."
-                               if self._carry_unsaved else ""))
         if self.site_name_note:          # said once at start too
             self.set_status(f"⚠ Site name cleared: it was SHOBS-P's telescope name (“{self.site_name_note}”); type "
                             "your observatory's name on the Setup page.")
@@ -903,6 +899,11 @@ class App(tk.Tk):
                             "without its own “Moon at least”. Setup → Mount and limits; Off works as before.")
             self.moon_default_new = False
             settings.save_settings(self.settings)
+        if getattr(self, "_carried_at_load", None):   # 1.5.2 (#12, Fable review m11 / R2-2): said last, ✖ first
+            words = self._carry_words(self._carried_at_load)
+            if self._carry_unsaved:
+                words = "✖ The target list could not be saved (the file is not writable). " + words
+            self.set_status(words)
         if not testing:                  # kept transits still on the composite ephemeris: upgrade them (background)
             self.after(800, lambda: self.pages[1].refine_ephemerides(quiet=True))
             self.after(1200, lambda: self.pages[1].refine_campaign_types())      # 1.5.0: Type/Period from VSX
