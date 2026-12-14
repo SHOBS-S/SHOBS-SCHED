@@ -8,7 +8,7 @@ used.
 
 1. Click **Credits and sources** near the bottom of the sidebar. It is not a step: **Back** returns you to the page
    you came from.
-2. At the top: **SHOBS-SCHED 1.5.1 © 2026 Shiloh Hill Observatory**, the license line, and **How to cite
+2. At the top: **SHOBS-SCHED 1.5.2 © 2026 Shiloh Hill Observatory**, the license line, and **How to cite
    SHOBS-SCHED** with the citation and a **Copy** button (see "How to cite SHOBS-SCHED" below).
 3. Below that, the full list, in four parts:
    - **CATALOGS AND SERVICES**: the NASA Exoplanet Archive, AAVSO VSX, VizieR (CDS), SIMBAD (CDS), ExoClock,
@@ -39,7 +39,7 @@ used.
    tick is saved as soon as you change it; unticking clears a note already on the strip. (Before 1.5.0 this tick
    was on the Setup page; it is in the same place in every SHOBS program now.)
 
-![The Credits and sources page: "SHOBS-SCHED 1.5.1 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9, whose Used for line now names the V of a star added by its Gaia number or position, and the new Gaia DR3 and DR2 entry with ESA's acknowledgement), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and at the bottom Save credits as text…, the Check for new versions at start tick and Back](img/09-credits-page.png)
+![The Credits and sources page: "SHOBS-SCHED 1.5.2 © 2026 Shiloh Hill Observatory", the license line, How to cite SHOBS-SCHED with its Copy button, the list of catalogs (with APASS DR9, whose Used for line now names the V of a star added by its Gaia number or position, and the new Gaia DR3 and DR2 entry with ESA's acknowledgement), design and code (with SHOBS-FLUX and SHOBS-DATA), libraries and methods, and at the bottom Save credits as text…, the Check for new versions at start tick and Back](img/09-credits-page.png)
 
 The saved text starts with the same citation (*How to cite SHOBS-SCHED:*) before the list.
 
@@ -88,10 +88,10 @@ This is the *concept* DOI: it stands for all versions of SHOBS-SCHED and always 
 right however often the program is updated. Cite it with the version you used.
 
 The **How to cite SHOBS-SCHED** section at the top of the Credits and sources page gives the citation, ready to
-paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.5.1 it reads:
+paste; press **Copy** to put it on the clipboard (*✔ Citation copied to the clipboard.*). For 1.5.2 it reads:
 
 *Armbrust, J. W., and Shiloh Hill Observatory, SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler, version
-1.5.1, Zenodo, doi:10.5281/zenodo.23674791 (all versions)*
+1.5.2, Zenodo, doi:10.5281/zenodo.23674791 (all versions)*
 
 The *(all versions)* at the end (new in 1.5.0) says the DOI is the concept DOI; SHOBS-P, SHOBS-FLUX and SHOBS-DATA
 cite themselves and each other the same way.
@@ -108,7 +108,7 @@ For a reference list in BibTeX, for example:
 @software{shobs_sched,
   author    = {Armbrust, John W. and {Shiloh Hill Observatory}},
   title     = {{SHOBS-SCHED: Shiloh Hill Observatory Photometry Scheduler}},
-  version   = {1.5.1},
+  version   = {1.5.2},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.23674791},
   url       = {https://doi.org/10.5281/zenodo.23674791}

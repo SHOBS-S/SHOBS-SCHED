@@ -36,6 +36,14 @@ _DOWN = {"at": None}
 _SERIES_CACHE: dict = {}       # path → (mtime, size, result)
 _UNREACHABLE: set = set()      # comp-check cache keys the last Build could not fetch
 
+# 1.5.2 (GitHub #12): comps follow the star's POSITION, not its name. A target added again under another name (S033,
+# 7 Dec 2026: 2MASS J02481220+5052548, its earlier nights in the GSC_03308-00462 series) is the same star when it is
+# within SAME_STAR_ARCSEC of the other; carry_series gives it the other's SHOBS-P series (once: series_from records
+# it, so a series the user clears later stays cleared), and same_star_names lets the learned peak (#13) read the
+# other name's on-sky logs. The app registers its target list (set_targets) when it loads and saves it.
+SAME_STAR_ARCSEC = 10.0
+_TARGETS: list = []
+
 
 def _key(name) -> str:
     return re.sub(r"[\s_\-]+", "", str(name or "")).lower()
@@ -93,6 +101,51 @@ def read_series(path: str) -> dict:
     if not stars:
         out["error"] = f"{os.path.basename(p)} names no comp or check star with a magnitude"
     _SERIES_CACHE[p] = (st.st_mtime, st.st_size, out)
+    return out
+
+
+def set_targets(targets) -> None:
+    """1.5.2 (#12): the app's target list, for same_star_names (the planner sees one target at a time)."""
+    _TARGETS[:] = list(targets or [])
+
+
+def _sep_targets(a, b) -> float | None:
+    if a.ra is None or a.dec is None or b.ra is None or b.dec is None:
+        return None
+    return _sep_arcsec({"ra": b.ra, "dec": b.dec}, a.ra, a.dec)
+
+
+def same_star(a, b) -> bool:
+    """Two targets at one position (SAME_STAR_ARCSEC), not the same row."""
+    if a is b or getattr(a, "id", None) == getattr(b, "id", 0):
+        return False
+    d = _sep_targets(a, b)
+    return d is not None and d <= SAME_STAR_ARCSEC
+
+
+def same_star_names(t, targets=None) -> list[str]:
+    """t's name, then the names of the other targets at its position (closest first)."""
+    pool = _TARGETS if targets is None else targets
+    twins = sorted((o for o in pool if same_star(t, o)), key=lambda o: _sep_targets(t, o))
+    return list(dict.fromkeys([str(t.name or "")] + [str(o.name or "") for o in twins]))
+
+
+def carry_series(targets) -> list[tuple]:
+    """1.5.2 (#12): every target with no SHOBS-P series of its own (and none carried to it before) that sits at the
+    position of a target whose series can be read takes that series: [(target, the target it came from)]. Changes
+    the targets in place (the caller saves them)."""
+    out = []
+    for t in targets or []:
+        if str(getattr(t, "shobs_p_series", "") or "").strip() or str(getattr(t, "series_from", "") or "").strip():
+            continue
+        twins = sorted((o for o in targets if same_star(t, o)
+                        and str(getattr(o, "shobs_p_series", "") or "").strip()), key=lambda o: _sep_targets(t, o))
+        for o in twins:
+            if read_series(o.shobs_p_series)["stars"]:
+                t.shobs_p_series = o.shobs_p_series
+                t.series_from = str(o.name or "")
+                out.append((t, o))
+                break
     return out
 
 

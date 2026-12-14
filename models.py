@@ -249,6 +249,8 @@ class Target:
     notes: str = ""
     shobs_p_series: str = ""                  # 1.4.1 (#6): the target's SHOBS-P series file (.cvseries), READ ONLY:
                                               # its comp and check stars join the saturation check
+    series_from: str = ""                     # 1.5.2 (#12): the target at the same position its series was carried
+                                              # from (comps.carry_series; set once, so a cleared series stays cleared)
     added: str = ""                           # ISO date added
     planets_checked: bool = False             # its planets were offered once (Edit/Add); later Edits never re-tick
     suggest_info: dict | None = None          # a suggestion's night, "when" (JD of its event / first good night,
