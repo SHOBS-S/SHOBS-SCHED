@@ -317,20 +317,23 @@ class TestNight(unittest.TestCase):
         self.assertEqual(p["warn"], [])
         self.assertIn("then slew)", p["notes"][0])
         _r, p = make(blk(TOI, at(20, 0), at(21, 30)), blk(TOI, at(21, 0), at(22, 30)))
+        n = planner._Night(MON, site(), OPT, [], NINA, (), None, [], ())
+        self.assertAlmostEqual(n.gap(HD, HD) * 1440, 8, places=6)     # the same defocused star again: slew and focus
+        self.assertEqual(n.gap(TOI, TOI), 0.0)
         self.assertIn("about 33 min after", p["warn"][0])       # overlapping: not a plain note (Fable N3)
 
     def test_plan_leaves_the_focus_before_a_defocused_run(self):
         """Fable N1: an ordinary night with a defocused target second needs no ⚠."""
-        hd = Target.from_dict(dict(HD.to_dict(), ra=100.0, center_ra=None, center_dec=None, dec=50.0,
-                                   rules=[{"kind": "window", "value": "22:30-02:30"}]))
-        a = Target(id="a", name="A", kind="campaign", ra=60.0, dec=45.0, exposure_s=30, exposure_mode="own",
-                   block_min=300, priority="High", rules=[{"kind": "window", "value": "18:00-23:00"}])
-        p = planner.build_night(MON, site(), OPT, [a, hd], NINA)
-        bs = sorted(p.blocks_obj(), key=lambda b: b.start)
-        self.assertEqual([b.name for b in bs], ["A", "HD219134"])
-        self.assertAlmostEqual((bs[1].start - bs[0].end) * 1440, 8, delta=1.1)
-        _r, q = ns.sequence(p, {"a": a, "hd": hd}, site(), OPT, NINA)
-        self.assertEqual(q["warn"], [])
+        hd = Target.from_dict(dict(HD.to_dict(), ra=100.0, center_ra=None, center_dec=None, dec=50.0))
+        a = Target(id="a", name="A", kind="campaign", ra=60.0, dec=45.0, exposure_s=30, exposure_mode="own")
+        for end in (at(22, 38), at(22, 40), at(22, 43)):
+            p = planner.build_night(MON, site(), OPT, [a, hd], NINA, locked=[blk(a, at(19, 0), end, locked=True)])
+            bs = sorted(p.blocks_obj(), key=lambda b: b.start)
+            self.assertEqual([b.name for b in bs], ["A", "HD219134"])
+            self.assertGreaterEqual((bs[1].start - bs[0].end) * 1440, 8 - 0.01)
+            _r, q = ns.sequence(p, {"a": a, "hd": hd}, site(), OPT, NINA)
+            self.assertEqual(q["warn"], [])
+        self.assertAlmostEqual((bs[1].start - bs[0].end) * 1440, 8, delta=0.1, msg="the last one is back to back")
 
     def test_no_time_left(self):
         root, p = make(blk(TOI, at(20, 0), at(23, 0)), blk(HD, at(21, 0), at(22, 0)))

@@ -1185,8 +1185,9 @@ class _Night:
         defocused one (1.7.0: its defocus steps count from a fresh autofocus)."""
         same = (a is not None and b is not None and a.ra is not None and b.ra is not None
                 and float(sky.sep_deg(a.ra, a.dec, b.ra, b.dec)) < 1.0 / 60.0)
-        g = 0.0 if same else float(self.o["overhead_slew_min"])
-        if _defocused(b) or _defocused(a) or (self.o.get("focus_each_target") and not same):
+        focus = _defocused(b) or _defocused(a) or (self.o.get("focus_each_target") and not same)
+        g = 0.0 if same and not focus else float(self.o["overhead_slew_min"])
+        if focus:
             g += float(self.o["overhead_focus_min"])
         return g * MIN
 
