@@ -6460,7 +6460,7 @@ class NightTab:
         self.control_btn = g.add(ttk.Button(act, text="Control night…", command=self.control_selected),
                                  self._why_control)
         self.control_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
-        g.add(ttk.Button(act, text="Edit times…", command=self.edit_times), self._why_block).pack(
+        g.add(ttk.Button(act, text="Edit times…", command=self.edit_times), self._why_times).pack(
             side=tk.LEFT, padx=px(app, 6))
         ttk.Label(act, text="Status", style="Card.TLabel").pack(side=tk.LEFT, padx=(px(app, 12), px(app, 4)))
         self.status_var = tk.StringVar()
@@ -6763,9 +6763,17 @@ class NightTab:
 
     def _why_lock(self) -> str:
         why = self._why_block()
-        if not why and self.selected()[1].control_for:
-            return "A control night always keeps its times. Remove it if you no longer want it."
-        return why
+        return why or self._why_not_control(self.selected()[1])
+
+    @staticmethod
+    def _why_not_control(b: Block) -> str:
+        """A control night is the transit night's hours and exposure, or it is no control: Unlock, Move and Edit times
+        are gray for it."""
+        return ("A control night keeps the transit night's hours. Remove it if you no longer want it; Control night… on "
+                "the transit's block adds one on another night.") if b.control_for else ""
+
+    def _why_times(self) -> str:
+        return self._why_block() or self._why_not_control(self.selected()[1])
 
     def _why_control(self) -> str:
         why = self._why_block()
@@ -6778,7 +6786,12 @@ class NightTab:
             return "Select a transit's block: a control night repeats its hours and exposure on a night without one."
         if len(self.app.schedule.nights) < 2:
             return "There is no other night in the schedule: build more nights first."
+        if not self.control_nights(b):
+            return self.NO_CONTROL
         return ""
+
+    NO_CONTROL = ("No other night of the schedule suits a control: on each one this target transits in those hours or has "
+                  "a block, or a block you kept is in the way. Build more nights first.")
 
     def _why_move(self) -> str:
         why = self._why_block()
@@ -6787,6 +6800,8 @@ class NightTab:
         _i, b = self.selected()
         if (b.status or "planned") != "planned":           # review R4 (seen): a Move would drop the mark
             return "This block is marked (it is a record of what happened); clear its Status first to move it."
+        if b.control_for:
+            return self._why_not_control(b)
         if b.fixed:
             return fixed_move_refusal(b.name).lstrip("✖ ")
         if len(self.app.schedule.nights) < 2:
@@ -6877,8 +6892,18 @@ class NightTab:
     # ---- control night (1.6.0) ----
     def control_nights(self, b: Block) -> list[tuple[int, str]]:
         """(night index, label) of the schedule's nights a control for transit block b can go on: from tonight on,
-        with none of the target's transits in the same clock hours, and no block of that target you kept there."""
+        with none of the target's transits in the same clock hours, no block of that target, and no block you kept in
+        the way. Remembered until the schedule or the target changes (the gray-button check asks often)."""
         t = self.app.targets_by_id().get(b.target_id)
+        key = (b.target_id, b.start, b.end, self.app.tonight().isoformat(), repr(t.planet) if t is not None else "",
+               tuple((n.get("date"), tuple((x.get("target_id"), x.get("start"), x.get("end"), x.get("locked"),
+                                            x.get("set_by_user"), x.get("status")) for x in n.get("blocks", [])))
+                     for n in self.app.schedule.nights))
+        if getattr(self, "_control_key", None) != key:
+            self._control_key, self._control_nights = key, self._find_control_nights(b, t)
+        return self._control_nights
+
+    def _find_control_nights(self, b: Block, t) -> list[tuple[int, str]]:
         ev = mod("events")
         pl = t.planet_obj() if t is not None else None
         out = []
@@ -6888,6 +6913,9 @@ class NightTab:
             if any(x.target_id == b.target_id for x in n.blocks_obj()):
                 continue
             s, e = self.same_clock(b, n.date)
+            if any((x.locked or x.set_by_user or (x.status or "planned") != "planned") and x.start < e and s < x.end
+                   for x in n.blocks_obj()):
+                continue
             if pl is not None and pl.ok() and ev is not None and any(
                     x["t1"] < e and x["t4"] > s for x in ev.transit_events(pl, t.ra, t.dec, s - 1.0, e + 1.0)):
                 continue
@@ -6895,14 +6923,12 @@ class NightTab:
         return out
 
     def same_clock(self, b: Block, iso: str) -> tuple[float, float]:
-        """Block b's start and end at the same clock times on the night `iso` (daylight saving included)."""
+        """Block b's start at the same clock time on the night `iso` (daylight saving included), and as long as b."""
         tz = self.app.site.tz
         d0, d1 = date.fromisoformat(self.night().date), date.fromisoformat(iso)
-        out = []
-        for jd in (b.start, b.end):
-            hh, mm = parse_hhmm(sky.hhmm(jd, tz))
-            out.append(night_clock_jd(d1, hh, mm, tz, near=jd + (d1 - d0).days))
-        return out[0], out[1]
+        hh, mm = parse_hhmm(sky.hhmm(b.start, tz))
+        s = night_clock_jd(d1, hh, mm, tz, near=b.start + (d1 - d0).days)
+        return s, s + (b.end - b.start)
 
     def control_selected(self):
         s = self._need()
@@ -6914,10 +6940,6 @@ class NightTab:
             self._act(why)                                  # backstop (the button is gray)
             return
         nights = self.control_nights(b)
-        if not nights:
-            self._act(f"No other night in the schedule suits a control: {b.name} transits in those hours, or already "
-                      "has a block, on every one. Build more nights first.")
-            return
         pick = ask_choice(self.app, "Control night", f"Repeat {b.name}'s {span_text(b.start, b.end, self.app.site.tz)} "
                           "run, with the same exposure, on which night? No transit falls in those hours on the "
                           "nights listed.", [lab for _k, lab in nights], "Add control night")
@@ -7001,6 +7023,9 @@ class NightTab:
         if (b.status or "planned") != "planned":
             self._act("This block is marked (it is a record of what happened); clear its Status first to move it.")
             return False
+        if b.control_for:
+            self._act(self._why_not_control(b))                 # backstop (Move is gray)
+            return False
         if b.fixed:
             self._act(fixed_move_refusal(b.name))
             return False
@@ -7061,6 +7086,9 @@ class NightTab:
         if self.page.refuse_if_busy(self._act):
             return False
         night = self.night()
+        if night.blocks_obj()[i].control_for:
+            self._act(self._why_not_control(night.blocks_obj()[i]))       # backstop (Edit times is gray)
+            return False
         tz = self.app.site.tz
         try:
             sh, sm = parse_hhmm(start_text)

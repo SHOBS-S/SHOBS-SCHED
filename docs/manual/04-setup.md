@@ -230,7 +230,9 @@ transit is over. Type those minutes in **Flip after the meridian** (for example 
 that runs it, to the same. SHOBS-SCHED then plans, notes and draws every flip that long after the meridian: *Meridian
 flip at ~23:25 (20 min after its meridian); drop the frames during the flip*, the table's Meridian column reads *23:05
 (flip 23:25)*, and the plot's ▼ stands at 23:25. Before you use it, watch by daylight that nothing touches the
-pier that far past the meridian.
+pier that far past the meridian. The setting holds for every block that flips: a campaign that starts just before its
+meridian then has that many more minutes of frames before its flip, which carry no weight. (SHOBS-SCHED starts it 5
+minutes before the meridian instead of 12 to keep them few.) Set it back to 0 when you no longer need it.
 
 For a **flexible block**, the planner tries to avoid the flip altogether:
 

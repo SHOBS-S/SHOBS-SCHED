@@ -96,8 +96,8 @@ have to press a button to find out that it will not work. For example:
 | **Move to night…** | The block is marked, is a transit or a timed event, or the schedule has one night. | *This block is marked (it is a record of what happened); clear its Status first to move it.*, *… happens at a time set by the sky (a transit or a timed event); it cannot move to another night.*, *There is no other night in the schedule: build more nights first.* |
 | **Edit mark…** | The block is not marked yet. | *Set the block's Status first (Done, Partial or Clouded out); then its mark can be edited.* |
 | **Plan this instead**, **Put it back** (a night's tab, Didn't fit) | A build is running. | *Wait for the build to finish: a change now would be lost.* |
-| **Control night…** (a night's tab) | The block is not a transit's, is a control night already, or the schedule has one night. | *Select a transit's block: a control night repeats its hours and exposure on a night without one.*, *This is a control night already.*, *There is no other night in the schedule: build more nights first.* |
-| **Unlock** (a night's tab) | The block is a control night. | *A control night always keeps its times. Remove it if you no longer want it.* |
+| **Control night…** (a night's tab) | The block is not a transit's, is a control night already, or the schedule has one night. | *Select a transit's block: a control night repeats its hours and exposure on a night without one.*, *This is a control night already.*, *There is no other night in the schedule: build more nights first.*, *No other night of the schedule suits a control: …* |
+| **Unlock**, **Move to night…**, **Edit times…** (a night's tab) | The block is a control night. | *A control night keeps the transit night's hours. Remove it if you no longer want it; Control night… on the transit's block adds one on another night.* |
 | **Print plan card** (OBSPlan) | No night is ticked, or the plots are still drawing. | *Tick one or more nights above first.*, *Still drawing the night plots for the plan card: it opens when they are done.* |
 | **Read frames** (mark window) | No folder yet, the folder is still being looked for, or it is reading. | *Choose the night's Lights folder first (Browse…).*, *Looking for this night's Lights folder…*, *Reading the frames…* |
 | **Export CSV…** (History) | The list is empty. | *No past nights to export yet: blocks show here once their night has passed (or once marked).* |
@@ -200,6 +200,11 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *Flips at the start (not run wholly before its meridian) so another target fits tonight* | A note: this block gave up its no-flip spot so another target fits. | Nothing to do. |
 | *✖ … overlaps … Unlock, remove or move that block first, or pick other times.* | **Edit times…** clashes with a block that stays put. | Choose other times, or free the other block. |
 | *✖ … is outside the night (sunset … to sunrise …).* | **Edit times…** outside the night. | Choose times between sunset and sunrise. |
+| *✔ Removed … from this night. It stays off when you rebuild; Put it back is under “Didn't fit, and why”.* | You removed a block. | Nothing, or **Put it back** when you change your mind. |
+| *… is back on this night.* / *… may be planned again, but got no block: ….* | **Put it back** worked; in the second case other blocks, or the sky, leave it no room. | Read the reason; **Plan this instead** if it is offered. |
+| *no room before … left this night* (Didn't fit) | A block you removed or moved away was in this target's way. | Press **Plan this instead** to use the room. |
+| *✔ Control night for … added on ….* | The control block is on its night. | Nothing. *No longer planned that night: …* names a target that lost its place. |
+| *Every target for this night has a block.* | The same as *Every ticked target has a block.*, when some ticked targets are only for other nights. | Nothing. |
 | *✖ Still didn't fit: ….* | **Plan this instead** could not make room. | Read the reason; try another night. |
 | *⚠ … set by you: …. Below your limits …* / *⚠ Moved … to … (…). …* | **Edit times…** or **Move to night…** left a caution you should act on. | Read it; choose other times or another night. |
 | *✔ … set by you: …. This target is not ticked to plan.* (or another information caution after *✔ Moved … to … (…).*) | The change was made; the caution after it is information only, so there is no ⚠. | Nothing to do. |

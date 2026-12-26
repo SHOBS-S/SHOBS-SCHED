@@ -57,12 +57,13 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 ## New in 1.6.0
 
 * **Your choices for a night hold.** A target you **Remove** from a night stays off it through every rebuild, build and
-  re-review, until you press **Put it back**. **Plan this instead** now beats a transit too, keeps its choice, names what
-  lost its place, and shows only where it can help.
+  re-review, until you press **Put it back**. **Plan this instead** now beats a transit too, keeps its choice, names
+  what lost its place, and shows only where it can help.
 * **Control night…** repeats a transit's run, same hours and exposure, on a night with no transit.
 * **Only on nights** (Edit): choose which nights a target is for.
 * **A late flip** (Setup, **Flip after the meridian**): planned, noted and drawn, for example, after egress.
-* **Dew** no longer drops a campaign for the whole night: it is planned with a caution, or, with heaters on, a plain note.
+* **Dew** no longer drops a campaign for the whole night: it is planned with a caution, or, with heaters on, a plain
+  note.
 * A star added as a transit you type yourself opens at its ephemeris boxes at once; *Comp stars not checked* names the
   targets; the *longest* stretch in Didn't fit says it is after slewing and focusing.
 

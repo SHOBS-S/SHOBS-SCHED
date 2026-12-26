@@ -1166,13 +1166,15 @@ class _Night:
             return "", f"no chance in the next {SEARCH_NIGHTS} nights"
         return nd.isoformat(), f"next chance {_fmt_day(nd, self.site)}"
 
-    def didnt_fit(self, t: Target, reason: str, with_next: bool = True, pick: bool | None = None):
-        """pick: could "Plan this instead" help (another block took the room, and not only blocks you locked)?"""
+    def didnt_fit(self, t: Target, reason: str, with_next: bool = True, pick: bool | None = None, **more):
+        """pick: could "Plan this instead" help (another block took the room, and not only blocks you locked)?
+        more (for without_block): blocker = the id of the block it collides with; need = the minutes it needs."""
         iso, txt = self.next_text(t) if with_next else ("", "")
         full = f"{reason}; {txt}" if txt else reason
         d = {"target_id": t.id, "name": t.name, "reason": full, "next_chance": iso}
         if pick is not None:
             d["pick"] = bool(pick)
+        d.update(more)
         self.plan.didnt_fit.append(d)
 
     def arr(self, t: Target) -> dict:
@@ -1210,6 +1212,12 @@ class _Night:
 
     def meridian_near(self, t: Target, jd: float) -> float:
         return sky.target_meridian(t.ra, t.dec, self.site, jd)
+
+    @property
+    def flex_lead(self) -> float:
+        """Minutes before the meridian a flexible flip-at-start block starts: flip_lead_min; with a late flip (1.6.0)
+        less, since the mount flips that much later anyway and the frames before the flip carry no weight."""
+        return max(FLIP_BEFORE_MIN, float(self.o["flip_lead_min"]) - self.site.flip_delay())
 
     @property
     def gem(self) -> bool:
@@ -1484,7 +1492,10 @@ class _Night:
                     why = f"collides with your locked block {loser_of.name}"
                 else:
                     why = f"collides with {loser_of.name if loser_of else 'another block'}"
-                self.didnt_fit(t, why, pick=self._room_beside_locked(lst))
+                pick = self._room_beside_locked(lst)
+                if not pick and "your locked block" not in why:
+                    why += "; your own blocks leave it no room either"
+                self.didnt_fit(t, why, pick=pick, blocker=loser_of.tid if loser_of else "")
             self.done_ids.add(t.id)
 
     def _room_beside_locked(self, cands: list[_P]) -> bool:
@@ -1735,7 +1746,7 @@ class _Night:
             # the Free time box says: said here
             self.didnt_fit(t, f"no free stretch of {need} min left tonight (longest {longest} min, after slewing "
                               "and focusing)" + ("" if pick else "; your own blocks leave it no room"),
-                           pick=pick)
+                           pick=pick, need=need)
 
     def _accept_flex(self, p: _P, t: Target, bos: list, rank: int):
         if self._behind(t):
@@ -1788,7 +1799,7 @@ class _Night:
         return free
 
     def _ideal_start(self, t: Target) -> float:
-        lead = float(self.o["flip_lead_min"])
+        lead = self.flex_lead
         want = float(t.block_min or 120.0)
         mid = 0.5 * (self.dusk + self.dawn)
         m_ideal = min(self.meridians(t), key=lambda m: abs(m - mid))
@@ -1832,7 +1843,7 @@ class _Night:
         want = int(round(float(t.block_min or 120.0)))
         need = int(math.ceil(float(t.min_block_min or 45.0)))
         need = min(need, want)
-        lead = float(self.o["flip_lead_min"])
+        lead = self.flex_lead
         settle = float(self.o["flip_settle_min"])
         margin = float(self.site.past_meridian_min or 0.0)
         mers = self.meridians(t)
@@ -2179,9 +2190,13 @@ def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict
     out.free = free_gaps(left, out.dusk, out.dawn, float(_opts(options)["min_gap_report_min"]))
     out.flats, out.darks = flats_darks(left, [x.name for x in left if _defocused(targets_by_id.get(x.target_id))],
                                        options)
+    longest = max(((z - a) * 1440.0 for a, z in out.free), default=0.0)
     for d in out.didnt_fit:
-        if d.get("pick"):                         # it may fit now: the old reason no longer holds
-            d["reason"] = f"no room before {b.name} left this night"
+        # it may fit now, so the old reason no longer holds: it collided with b, or a gap is long enough
+        if (d.get("blocker") and d["blocker"] == b.target_id) or (d.get("need") and longest >= float(d["need"])):
+            nxt = re.search(r"; (?:next chance|no chance in the next) .*$", str(d.get("reason", "")))
+            d["reason"] = f"no room before {b.name} left this night" + (nxt.group(0) if nxt else "")
+            d["pick"] = True
     return out
 
 
@@ -2191,7 +2206,7 @@ def control_note(iso: str, site) -> str:
         when = _fmt_day(date.fromisoformat(iso), site)
     except (TypeError, ValueError):
         when = "the transit night"
-    return f"Control night: no transit; same hours and exposure as {when}"
+    return f"Control night: no transit; the hours and exposure planned for {when} when you added it"
 
 
 def build_night(d: date, site, optics, targets: list, options: dict, locked: list = (),

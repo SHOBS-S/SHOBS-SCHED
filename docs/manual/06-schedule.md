@@ -272,7 +272,7 @@ full, each caution on its own line: a ⚠ line for one that needs you, a plain l
     step.*
     Keep them: SHOBS-P fits the small step the flip leaves in the light curve, and the extra baseline helps.
 - **Your choice**: *Placed first: you chose it for this night (Plan this instead)*.
-- **Control nights**: *Control night: no transit; same hours and exposure as Tue 29 Dec*. No verdict and no S/N, because
+- **Control nights**: *Control night: no transit; the hours and exposure planned for Tue 29 Dec when you added it*. No verdict and no S/N, because
   there is no transit to detect.
 - **Dew with heaters on**: *Dew expected from 18:55: heaters on*.
 - **Room for the next block**: *Ends 12 min early so DY Peg can start before its meridian*.
@@ -331,9 +331,11 @@ reason.
   schedule: build more nights first.*).
 - **Control night…** (new in 1.6.0) is for a transit's block. It repeats that run, the same clock hours and the same
   exposure, on a night when the planet does not transit, so you can see what your setup and sky do on their own. Choose
-  the night; only nights of the schedule with no transit in those hours are listed. The block is named *TOI-3711 b
-  control*, always keeps its times, and is exported to ASIAIR and NINA under the star's own name. If a planned target
-  loses its place that night, the result line names it.
+  the night; only nights of the schedule with no transit in those hours, no block of this target and none of your own
+  blocks in the way are listed (when there is none, the button is gray). The block is named *TOI-3711 b control* and is
+  exported to ASIAIR and NINA under the star's own name. It keeps the hours and exposure it was added with, so
+  **Unlock**, **Move to night…** and **Edit times…** are gray for it: if the transit night's plan changes, remove the
+  control and add it again. If a planned target loses its place that night, the result line names it.
 - **Edit times…** asks for a new start and end (`HH:MM` on the site's clock). The block is marked *set by you*, keeps
   those times through rebuilds, and the night is rebuilt around it. The times must be between sunset and sunrise, and
   must not overlap a block that stays put (fixed, locked, set by you, or marked).
@@ -374,7 +376,7 @@ Why one set of flats is enough after a flip: a flip turns the camera 180° with 
 vignetting stay where they were relative to the sensor. A rotator angle change is different, which is why the plan
 keeps the camera angle fixed.
 
-**Didn't fit, and why.** Every ticked target that got no block, with the reason and its next chance, for example:
+**Didn't fit, and why.** Every ticked target for this night that got no block, with the reason and its next chance, for example:
 
 - *WASP-12 b: collides with HAT-P-23 b; next chance Fri 23 Oct*
 - *BL Cam: below your limits all night (highest 24°; limit 30° there); next chance Mon 26 Oct*

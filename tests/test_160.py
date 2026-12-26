@@ -123,6 +123,26 @@ class PlanThisInstead(unittest.TestCase):
         out = planner.rereview(sch, SAT, site(), OPT, t, OFF)
         self.assertEqual(names(out.nights_obj()[0]), ["TOI-3711.01"])
 
+    def test_removing_a_pick_forgets_the_choice(self):
+        p = build(SAT, [toi(), hd()], prefer=["hd"])
+        q = planner.without_block(p, block(p, "hd"), {}, OFF)
+        self.assertEqual((q.picked, q.removed), ([], ["hd"]))
+        d = why(q, "toi")
+        self.assertTrue(d["reason"].startswith("no room before HD219134 left this night"), d)
+
+    def test_only_what_the_block_was_in_the_way_of_changes(self):
+        """Fable 8: another block still in the way keeps its reason."""
+        p = build(SAT, [toi(), hd()])
+        extra = Block(target_id="x", name="X", start=p.dawn - 20 * MIN, end=p.dawn - 5 * MIN)
+        p.blocks.append(extra.to_dict())
+        q = planner.without_block(p, extra, {}, OFF)
+        big = max((z - a) * 1440 for a, z in q.free)
+        self.assertGreater(big, 150, "there is a long gap after the transit")
+        p.didnt_fit = [{"target_id": "hd", "name": "HD219134", "reason": "collides with TOI-3711.01", "pick": True,
+                        "blocker": "toi"}]
+        q = planner.without_block(p, extra, {}, OFF)
+        self.assertEqual(q.didnt_fit[0]["reason"], "collides with TOI-3711.01")
+
     def test_old_schedules_load(self):
         n = NightPlan.from_dict({"date": "2026-12-26", "blocks": [{"target_id": "a", "name": "A"}]})
         self.assertEqual((n.removed, n.picked), ([], []))
@@ -162,7 +182,7 @@ class ControlNight(unittest.TestCase):
         self.assertEqual(b.exposure_s, 45.0)
         self.assertFalse(b.exposure_is_estimate)
         self.assertEqual((b.verdict, b.snr, b.t1), ("", None, None))
-        self.assertTrue(b.notes[0].startswith("Control night: no transit; same hours and exposure as"), b.notes)
+        self.assertTrue(b.notes[0].startswith("Control night: no transit; the hours and exposure planned for"), b.notes)
         self.assertFalse(any("Detectable" in n or "Marginal" in n or "Out of reach" in n for n in b.notes), b.notes)
         self.assertFalse(any("transit falls" in c for c in b.cautions))
         self.assertEqual(p.didnt_fit, [])
@@ -215,6 +235,56 @@ class LateFlip(unittest.TestCase):
         self.assertFalse(any("flip during the transit" in c for c in late.cautions), late.cautions)
         self.assertTrue(any("20 min after its meridian" in n for n in late.notes), late.notes)
         self.assertGreater(late.frames_in_transit, b.frames_in_transit)
+
+    def test_flip_in_the_baseline_leaves_enough_after_it(self):
+        """Fable 6: the meridian before ingress: what counts as baseline starts after the (late) flip."""
+        t = toi()
+        mer = sky.target_meridian(t.ra, t.dec, site(), block(build(TUE, [t]), "toi").tc)
+        for late, start_before, warned in ((0, True, False), (20, None, True)):
+            t = toi()
+            ingress = mer + 40 * MIN                     # over 30 min after the meridian; the baseline needs 20 + 4 settle
+            t.planet = dict(t.planet, t0=ingress + 2.19 / 48 - 0.0005)
+            b = block(build(TUE, [t], site(past_meridian_min=20, flip_delay_min=late)), "toi")
+            self.assertTrue(b.flip_in_block)
+            self.assertAlmostEqual((b.flip_time - b.meridian) * 1440, late, places=3)
+            near = [c for c in b.cautions if "before the event" in c]
+            self.assertEqual(bool(near), warned, b.cautions)
+            if start_before:
+                self.assertAlmostEqual((b.meridian - b.start) * 1440, 12, delta=1.1)
+
+    def test_flip_start_after_a_neighbor_counts_the_late_flip(self):
+        """_flip_start: 12 min before the meridian only when a full baseline is left after the flip."""
+        out = {}
+        for late in (0, 20):
+            s = site(past_meridian_min=20, flip_delay_min=late)
+            n = planner._Night(TUE, s, OPT, [toi()], OFF, [], None, [], ())
+            n.build()
+            p = n.placed[0]
+            m = n.meridian_near(p.tg, p.start)
+            p.c_lo = m + 40 * MIN
+            out[late] = (n._flip_start(p, m + 2 * MIN, n.base_lo) - m) * 1440
+        self.assertAlmostEqual(out[0], -12, places=3)
+        self.assertAlmostEqual(out[20], 2, places=3)      # 40 - 20 - 4 < 20: no place obeys the rule, left as it was
+
+    def test_no_caution_when_there_is_no_flip(self):
+        """A baseline that ends inside the tracking margin does not flip: nothing to warn about."""
+        t = toi()
+        mer = sky.target_meridian(t.ra, t.dec, site(), block(build(TUE, [t]), "toi").tc)
+        t.planet = dict(t.planet, t0=mer + (10 + 2.19 * 30) * MIN)
+        b = block(build(TUE, [t], site(past_meridian_min=170)), "toi")
+        self.assertGreater(b.t1, b.meridian)
+        self.assertLess(b.start, b.meridian)
+        self.assertFalse(b.flip_in_block or [c for c in b.cautions if "Meridian flip" in c], b.cautions)
+
+    def test_a_campaign_starts_nearer_its_meridian(self):
+        """Fable 7: the frames before a late flip carry no weight, so few of them."""
+        c = Target(id="c", name="C", kind="campaign", ra=77.6, dec=66, vmag=11, block_min=300, min_block_min=290)
+        got = {}
+        for late in (0, 20):
+            b = block(build(TUE, [c], site(past_meridian_min=20, flip_delay_min=late, min_alt=20)), "c")
+            got[late] = (b.meridian - b.start) * 1440
+        self.assertAlmostEqual(got[0], 12, delta=1.1)
+        self.assertAlmostEqual(got[20], 5, delta=1.1)
 
     def test_never_past_what_the_mount_tracks(self):
         self.assertEqual(site(past_meridian_min=5, flip_delay_min=20).flip_delay(), 5)
@@ -316,7 +386,7 @@ class InTheApp(Base):
         b = self.buttons(tab)
         self.assertEqual(b["HD219134"].cget("text"), "Plan this instead")
         n = page.night(0)
-        self.assertEqual(n.didnt_fit[0]["reason"], "no room before TOI-3711.01 left this night")
+        self.assertEqual(n.didnt_fit[0]["reason"], "no room before TOI-3711.01 left this night; next chance Sun 27 Dec")
         self.assertEqual((n.flats, n.darks), ([], []), "nothing is planned, so nothing to shoot")
         b["HD219134"].invoke()
         self.pump()
@@ -335,6 +405,50 @@ class InTheApp(Base):
         self.pump()
         self.assertEqual(names(page.night(0)), ["TOI-3711.01"])
         self.assertIn("No longer planned that night: HD219134.", tab.act_var.get())
+
+    def test_removing_your_own_block_opens_the_room(self):
+        """Fable 4: a locked block's removal left "your own blocks leave it no room" and no button."""
+        app, page = self.start([toi(), hd()])
+        tab = page.tabs[0]
+        self.pick_row(tab, "toi")
+        tab.lock_selected()
+        page.rereview()
+        self.pump()
+        tab = page.tabs[0]
+        self.assertIs(why(page.night(0), "hd")["pick"], False)
+        self.pick_row(tab, "toi")
+        tab.remove_selected()
+        d = why(page.night(0), "hd")
+        self.assertTrue(d["pick"])
+        self.assertTrue(d["reason"].startswith("no room before TOI-3711.01 left this night; next chance"), d)
+        self.buttons(tab)["HD219134"].invoke()
+        self.pump()
+        self.assertEqual(names(page.night(0)), ["HD219134"])
+
+    def test_control_gray_when_no_night_suits(self):
+        app, page = self.start([toi()], d=TUE, n=2)
+        tab = page.tabs[0]
+        self.pick_row(tab, "toi")
+        self.assertEqual(tab._why_control(), "")
+        n = page.night(1)
+        n.blocks = [Block(target_id="m", name="Mine", start=n.dusk, end=n.dawn, locked=True).to_dict()]
+        app.schedule.nights[1] = n.to_dict()
+        self.assertEqual(tab._why_control(), tab.NO_CONTROL)
+
+    def test_control_keeps_its_length_when_the_clocks_change(self):
+        app, page = self.start([toi()], d=SAT, n=1)
+        tab = page.tabs[0]
+        for iso, src_iso in (("2026-10-31", "2026-10-29"), ("2027-03-13", "2027-03-11")):
+            d = date.fromisoformat(src_iso)
+            page.night_ = None
+            n = page.night(0)
+            n.date = src_iso
+            app.schedule.nights[0] = n.to_dict()
+            b = Block(target_id="toi", start=sky.local_jd(d, 23, 0, TZ),
+                      end=sky.local_jd(d + timedelta(days=1), 3, 30, TZ))
+            s, e = tab.same_clock(b, iso)
+            self.assertEqual(sky.hhmm(s, TZ), "23:00")
+            self.assertAlmostEqual((e - s) * 1440, 270, places=3)
 
     def test_moved_block_does_not_come_back(self):
         app, page = self.start([hd()], n=2)
@@ -372,7 +486,12 @@ class InTheApp(Base):
         page.nb.select(2)
         self.pick_row(tab, "toi")
         self.assertIn("already", tab._why_control())
-        self.assertIn("always keeps its times", tab._why_lock())
+        for gate in (tab._why_lock, tab._why_move, tab._why_times):
+            self.assertIn("keeps the transit night's hours", gate())
+        ci = next(i for i, b in tab.blocks() if b.target_id == "toi")
+        self.assertFalse(tab.move_block(ci, 0))
+        self.assertFalse(tab.set_times(ci, "01:00", "03:00"))
+        self.assertAlmostEqual(block(page.night(2), "toi").start, c.start)
         tab.remove_selected()
         self.assertEqual(page.night(2).removed, [], "the star itself is not taken off")
 
