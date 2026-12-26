@@ -268,7 +268,9 @@ def asiair_targets(nights, targets_by_id, site: Site | None = None) -> tuple[lis
             skipped.append(b.name)
             continue
         t = _target((targets_by_id or {}).get(b.target_id))
-        out.append({"name": b.name, "ra": ra, "dec": dec, "vmag": t.vmag if t else None, "kind": b.kind})
+        # 1.6.0: a control night's frames belong to the star itself, so they go out under its own name
+        name = t.name if (t is not None and b.control_for) else b.name
+        out.append({"name": name, "ra": ra, "dec": dec, "vmag": t.vmag if t else None, "kind": b.kind})
     return out, skipped
 
 

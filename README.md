@@ -54,6 +54,18 @@ All times are shown on your **site's clock**, whatever time zone the computer is
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
 camera angle), and every Setup value is tagged with where it came from: *from SHOBS-P*, *from FITS* or *set here*.
 
+## New in 1.6.0
+
+* **Your choices for a night hold.** A target you **Remove** from a night stays off it through every rebuild, build and
+  re-review, until you press **Put it back**. **Plan this instead** now beats a transit too, keeps its choice, names what
+  lost its place, and shows only where it can help.
+* **Control night…** repeats a transit's run, same hours and exposure, on a night with no transit.
+* **Only on nights** (Edit): choose which nights a target is for.
+* **A late flip** (Setup, **Flip after the meridian**): planned, noted and drawn, for example, after egress.
+* **Dew** no longer drops a campaign for the whole night: it is planned with a caution, or, with heaters on, a plain note.
+* A star added as a transit you type yourself opens at its ephemeris boxes at once; *Comp stars not checked* names the
+  targets; the *longest* stretch in Didn't fit says it is after slewing and focusing.
+
 ## New in 1.5.2
 
 * **Comps follow the star, not its name** (GitHub #12): a target added at the position of another target that has a
@@ -192,7 +204,7 @@ Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_t
 
 ## Documentation
 
-**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.5.2) walks you through the program
+**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.6.0) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
 

@@ -134,8 +134,9 @@ def make_fakes():
     # planner: one block per enabled target, back to back from dusk; locked blocks kept as they are
     pl = types.ModuleType("planner")
 
-    def build_night(d, site, optics, targets, options, locked=(), weather=None, history=None, prefer=frozenset()):
-        calls["build_night"].append({"date": d, "prefer": set(prefer), "locked": [b.target_id for b in locked]})
+    def build_night(d, site, optics, targets, options, locked=(), weather=None, history=None, prefer=(),
+                    removed=()):
+        calls["build_night"].append({"date": d, "prefer": list(prefer), "removed": list(removed), "locked": [b.target_id for b in locked]})
         info = sky.night_info(d, site)
         n = NightPlan(date=d.isoformat(), dusk=info["dusk"], dawn=info["dawn"], civil_dusk=info["civil_dusk"],
                       civil_dawn=info["civil_dawn"], nautical_dusk=info["nautical_dusk"],
@@ -146,7 +147,7 @@ def make_fakes():
         t = info["dusk"]
         order = sorted(targets, key=lambda x: (x.id not in prefer, x.name))
         for tgt in order:
-            if not tgt.enabled or tgt.id in taken:
+            if not tgt.enabled or tgt.id in taken or tgt.id in removed:
                 continue
             start, end = t, t + 50 / 1440.0
             if any(b.start < end and start < b.end for b in blocks):
@@ -168,6 +169,7 @@ def make_fakes():
         n.free = [(info["dawn"] - 30 / 1440.0, info["dawn"])]
         n.flats = ["Flats: one set at the night's camera angle"]
         n.darks = ["Darks to shoot: 30 s"]
+        n.picked, n.removed = list(prefer), list(removed)
         return n
 
     def build_schedule(start, n_nights, site, optics, targets, options, prior=None, weather_by_date=None,
@@ -194,6 +196,8 @@ def make_fakes():
         return build_schedule(today, max(1, len(schedule.nights)), site, optics, targets, options,
                               prior=Schedule(nights=keep, history=hist), weather_by_date=weather_by_date)
 
+    import planner as real                                # the fake builds; these only tidy up a night
+    pl.without_block = real.without_block
     pl.build_night, pl.build_schedule, pl.rereview = build_night, build_schedule, rereview
 
     # weather: a synthetic cloudy-later night with dew onset at 03:00
@@ -830,7 +834,7 @@ class TestAppWithFakes(Base):
         tid = app.targets[0].id
         tab.plan_instead(tid, app.targets[0].name)
         self.pump()
-        self.assertEqual(self.calls["build_night"][-1]["prefer"], {tid})
+        self.assertEqual(self.calls["build_night"][-1]["prefer"], [tid])
         self.assertTrue(tab.act_var.get().startswith("✔ Rebuilt with"), tab.act_var.get())
         off = Target(name="Ghost", kind="variable", mode="V", ra=10.0, dec=10.0, enabled=False)
         app.targets.append(off)

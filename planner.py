@@ -24,8 +24,13 @@ One night (build_night), in this order:
      flip (⚠ zenith keyhole above 85°). Southern sites: the same hour-angle logic.
   5. Overheads: `overhead_slew_min` between blocks, `overhead_focus_min` at the start of the night (flexible blocks
      start no earlier than dusk + focus) and again after a defocused block ("defocus" in the target's notes).
-  6. Weather: flexible blocks end at the dew onset (`dew_sensitive_end`), ⚠ on fixed blocks crossing it, ⚠ when
-     ≥ 70 % cloud covers most of a block (cloudy hours are not removed in v1).
+  6. Weather: flexible blocks end at the dew onset (`dew_sensitive_end`) when a useful block fits before it, else
+     they are planned with the ⚠ (1.6.0: dew never drops a target); ⚠ on fixed blocks crossing it; with
+     `dew_sensitive_end` off (heaters on) dew is a plain note. A note when ≥ 70 % cloud covers most of a block
+     (cloudy hours are not removed in v1).
+  0. (1.6.0) A target removed from the night, or whose "nights" rule leaves the night out, is not planned. A target
+     chosen with "Plan this instead" is placed right after step 1 when the usual order leaves it without a block.
+     A late flip (site.flip_delay_min) comes that long after the meridian; starts still follow the meridian.
   7. Didn't fit (with the reason and the next chance), free gaps, flats and darks lines.
 
 Where a flexible block goes. Candidates are every whole-minute start in the free time (length min(block_min, room)).
@@ -46,7 +51,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
@@ -1055,7 +1060,7 @@ def _next_chance(t: Target, d: date, site, options: dict, nights: int = SEARCH_N
             evs = [(e["t"], e["t"]) for e in events.variable_events(el, t.ra, t.dec, j0, j1)]
         for a, b in evs:
             nd = sky.night_date_of(0.5 * (a + b), site.tz)
-            if nd <= d:
+            if nd <= d or not t.for_night(nd.isoformat()):
                 continue
             w = _dark(nd, site)
             if not w or a < w[0] or b > w[1]:
@@ -1066,7 +1071,7 @@ def _next_chance(t: Target, d: date, site, options: dict, nights: int = SEARCH_N
     need = float(t.min_block_min or 45.0)
     for k in range(1, nights + 1):
         nd = d + timedelta(days=k)
-        w = _dark(nd, site)
+        w = _dark(nd, site) if t.for_night(nd.isoformat()) else None
         if not w:
             continue
         jd = np.arange(w[0], w[1], 5 * MIN)
@@ -1112,7 +1117,8 @@ class _P:
 
 
 class _Night:
-    def __init__(self, d, site, optics, targets, options, locked, weather, history, prefer):
+    def __init__(self, d, site, optics, targets, options, locked, weather, history, prefer, removed=(),
+                 prefer_first=False):
         self.d = d
         self.site = site
         self.optics = optics
@@ -1121,12 +1127,15 @@ class _Night:
         self.locked = list(locked or [])
         self.weather = weather or None
         self.history = list(history or [])
-        self.prefer = set(prefer or ())
+        self.prefer = list(dict.fromkeys(prefer or ()))   # "Plan this instead", the newest pick first
+        self.removed = set(removed or ()) - set(self.prefer)     # taken off this night by the user (1.6.0)
+        self.prefer_first = bool(prefer_first)            # the picks are placed before the fixed-time targets
         self.flip_at_start: set = set()   # targets that give up the no-flip spot so another fits (fix list 24)
         self.used_noflip: set = set()     # targets placed wholly before their meridian by the no-flip ideal
         self.tz = site.tz
         self.placed: list[_P] = []
         self.done_ids: set[str] = set()
+        self.uncut: dict = {}             # target id -> its mask without the dew cut (1.6.0)
         self.plan = NightPlan(date=d.isoformat())
         self._arrays: dict = {}
         self._next: dict = {}
@@ -1157,10 +1166,14 @@ class _Night:
             return "", f"no chance in the next {SEARCH_NIGHTS} nights"
         return nd.isoformat(), f"next chance {_fmt_day(nd, self.site)}"
 
-    def didnt_fit(self, t: Target, reason: str, with_next: bool = True):
+    def didnt_fit(self, t: Target, reason: str, with_next: bool = True, pick: bool | None = None):
+        """pick: could "Plan this instead" help (another block took the room, and not only blocks you locked)?"""
         iso, txt = self.next_text(t) if with_next else ("", "")
         full = f"{reason}; {txt}" if txt else reason
-        self.plan.didnt_fit.append({"target_id": t.id, "name": t.name, "reason": full, "next_chance": iso})
+        d = {"target_id": t.id, "name": t.name, "reason": full, "next_chance": iso}
+        if pick is not None:
+            d["pick"] = bool(pick)
+        self.plan.didnt_fit.append(d)
 
     def arr(self, t: Target) -> dict:
         """Per-target arrays on the night grid: alt, lim, up, airmass, moon separation."""
@@ -1206,7 +1219,9 @@ class _Night:
     def build(self) -> NightPlan:
         site, plan = self.site, self.plan
         plan.built = datetime.now(timezone.utc).isoformat(timespec="seconds")
-        enabled = [t for t in self.targets if t.enabled or t.id in self.prefer]
+        iso = self.d.isoformat()
+        enabled = [t for t in self.targets if (t.enabled or t.id in self.prefer) and t.id not in self.removed
+                   and t.for_night(iso)]
         if not site.complete():
             plan.notes.append("✖ Site not set up (latitude, longitude and time zone are needed)")
             for t in enabled:
@@ -1255,6 +1270,11 @@ class _Night:
             self.didnt_fit(t, "no position (RA/Dec missing)", with_next=False)
             self.done_ids.add(t.id)
         todo = [t for t in enabled if t.id not in self.done_ids]
+        if self.prefer_first:
+            for tid in self.prefer:
+                pick = [t for t in todo if t.id == tid]
+                (self._place_fixed if pick and _is_fixed(pick[0]) else self._place_flexible)(pick)
+            todo = [t for t in todo if t.id not in self.done_ids]
         self._place_fixed([t for t in todo if _is_fixed(t)])
         self._place_flexible([t for t in todo if not _is_fixed(t)])
         self._finish()
@@ -1394,6 +1414,7 @@ class _Night:
         lead = float(self.o["flip_lead_min"]) * MIN
         settle = float(self.o["flip_settle_min"]) * MIN
         margin = float(self.site.past_meridian_min or 0.0) * MIN
+        late = self.site.flip_delay() * MIN                  # 1.6.0: the flip comes this long after the meridian
         for m in self.meridians(t):
             # meridian in the block (after-egress baseline, or the transit itself with a wide margin): end inside
             # the tracking margin when egress + the minimum baseline still fits there — no flip at all
@@ -1402,7 +1423,7 @@ class _Night:
                 p.end = max(m + margin - 2 * MIN, p.c_hi + p.min_post)
             # meridian in the before-ingress baseline: start flip_lead before it (pre-flip frames are dropped)
             if p.start < m < p.c_lo:
-                if p.c_lo - (m + settle) >= p.min_pre - EPS:
+                if p.c_lo - (m + late + settle) >= p.min_pre - EPS:
                     s_new = m - lead
                     if s_new >= p.start:
                         p.start = s_new
@@ -1411,9 +1432,9 @@ class _Night:
                         i, j = self.idx(s_new), self.idx(p.start)
                         if s_new >= self.base_lo - EPS and i >= 0 and np.all(up[i:j + 1]):
                             p.start = s_new
-                else:
-                    p.cautions.append(f"⚠ Meridian flip only {(p.c_lo - m) * 1440:.0f} min before the event "
-                                      f"({self.hh(m)})")
+                elif m + late < p.c_lo and p.end - m > margin + EPS:
+                    p.cautions.append(f"⚠ Meridian flip only {(p.c_lo - m - late) * 1440:.0f} min before the event "
+                                      f"({self.hh(m + late)})")
             # start within an hour after the meridian: move it before the meridian, or later if that cannot be
             if 0.0 <= p.start - m < FLIP_AFTER_MIN * MIN:
                 s_new = m - lead
@@ -1463,8 +1484,17 @@ class _Night:
                     why = f"collides with your locked block {loser_of.name}"
                 else:
                     why = f"collides with {loser_of.name if loser_of else 'another block'}"
-                self.didnt_fit(t, why)
+                self.didnt_fit(t, why, pick=self._room_beside_locked(lst))
             self.done_ids.add(t.id)
+
+    def _room_beside_locked(self, cands: list[_P]) -> bool:
+        """Would one of these windows fit if only your own (locked) blocks were on the night? Then "Plan this
+        instead" can help; otherwise it cannot (1.6.0)."""
+        kept, self.placed = self.placed, [p for p in self.placed if p.kind == "locked"]
+        try:
+            return any(self._try_fit(replace(c, trimmed_by=list(c.trimmed_by)))[0] for c in cands)
+        finally:
+            self.placed = kept
 
     def _overlap(self, p: _P, q: _P) -> bool:
         g = self.gap(p.tg, q.tg)
@@ -1497,7 +1527,7 @@ class _Night:
         if m is None:
             return s
         lead = float(self.o["flip_lead_min"]) * MIN
-        settle = float(self.o["flip_settle_min"]) * MIN
+        settle = (float(self.o["flip_settle_min"]) + self.site.flip_delay()) * MIN
         s1 = m - lead
         if s1 >= max(earliest, self.base_lo) - EPS and q.c_lo - (m + settle) >= q.min_pre - EPS:
             i, j = self.idx(s1), self.idx(s)
@@ -1649,10 +1679,12 @@ class _Night:
                             f"{self.hh(bo['start'])}–{self.hh(bo['end'])})"), bos
             m = m2
         if self.dew is not None and self.o.get("dew_sensitive_end"):
+            # 1.6.0 (John 24 Dec): dew that leaves no useful block before it no longer drops the target for the whole
+            # night: it is planned without the cut, and its block carries the ⚠ dew caution
             m2 = m & (self.grid + MIN <= self.dew + EPS)
-            if longest(m2) < need:
-                return m2, f"dew expected from {self.hh(self.dew)}", bos
-            m = m2
+            if longest(m2) >= need:
+                self.uncut[t.id] = m                # ... nor when the other blocks take the room before the dew
+                m = m2
         return m, "", bos
 
     def _place_flexible(self, flex: list[Target]):
@@ -1683,6 +1715,12 @@ class _Night:
         # lower-priority flexible blocks longer than their minimum (they shrink toward min_block_min); any-time
         # variables and campaigns on pace never shrink others (they go to Didn't fit)
         for t, m, bos, rank in missed:
+            if t.id in self.uncut:                  # room only after the dew onset: planned there, with the ⚠
+                m = self.uncut[t.id]
+                p = self._place_one_flex(t, m)
+                if p is not None:
+                    self._accept_flex(p, t, bos, rank)
+                    continue
             # "Shorten for goals only" (John, 22 Oct): only a campaign behind its weekly goal may shrink others
             p = self._squeeze_for(t, m, rank) if self._behind(t) else None
             if p is not None:
@@ -1691,7 +1729,13 @@ class _Night:
             need = int(math.ceil(float(t.min_block_min or 45.0)))
             free = m & self._free_mask(t)
             longest = max((r1 - r0 for r0, r1 in _runs(free)), default=0)
-            self.didnt_fit(t, f"no free stretch of {need} min left tonight (longest {longest} min)")
+            alone = m & self._free_mask(t, locked_only=True)
+            pick = max((r1 - r0 for r0, r1 in _runs(alone)), default=0) >= need
+            # 1.6.0 (John 24 Dec): the slew (and refocus) beside the other blocks is taken off, so this is less than
+            # the Free time box says: said here
+            self.didnt_fit(t, f"no free stretch of {need} min left tonight (longest {longest} min, after slewing "
+                              "and focusing)" + ("" if pick else "; your own blocks leave it no room"),
+                           pick=pick)
 
     def _accept_flex(self, p: _P, t: Target, bos: list, rank: int):
         if self._behind(t):
@@ -1733,9 +1777,11 @@ class _Night:
                 return q
         return None
 
-    def _free_mask(self, t: Target) -> np.ndarray:
+    def _free_mask(self, t: Target, locked_only: bool = False) -> np.ndarray:
         free = np.ones(len(self.grid), dtype=bool)
         for p in self.placed:
+            if locked_only and p.kind != "locked":
+                continue
             g_before = self.gap(t, p.tg)     # t then p
             g_after = self.gap(p.tg, t)      # p then t
             free &= ~((self.grid > p.start - g_before - MIN + 1e-7) & (self.grid < p.end + g_after - 1e-7))
@@ -1852,39 +1898,16 @@ class _Night:
     # 4. finishing --------------------------------------------------------------------------------------------------
     def _finish(self):
         plan = self.plan
-        exposures = []
         defocus_names = []
         blocks = []
         for p in sorted(self.placed, key=lambda q: q.start):
             b = self._make_block(p)
             blocks.append(b)
-            if b.exposure_s:
-                exposures.append(float(b.exposure_s))
             if _defocused(p.tg):
                 defocus_names.append(p.name)
         plan.blocks = [b.to_dict() for b in blocks]
-        # free gaps in the planning darkness
-        minimum = float(self.o["min_gap_report_min"]) * MIN
-        cur = self.dusk
-        for b in blocks:
-            if b.start - cur >= minimum and b.start > cur:
-                plan.free.append((cur, min(b.start, self.dawn)))
-            cur = max(cur, b.end)
-        if self.dawn - cur >= minimum:
-            plan.free.append((cur, self.dawn))
-        plan.free = [(a, b) for a, b in plan.free if b - a >= minimum]
-        if blocks:
-            line = "Flats: one set at the night's camera angle; a meridian flip's 180° turn needs no new flats"
-            if defocus_names:
-                line += f"; flats at the defocus position too ({', '.join(dict.fromkeys(defocus_names))})"
-            plan.flats.append(line)
-            on_hand = {round(float(x), 3) for x in (self.o.get("darks_on_hand") or [])}
-            need = sorted({e for e in exposures if round(e, 3) not in on_hand})
-            if need:
-                plan.darks.append("Darks to shoot: " + ", ".join(fmt_exposure(e) for e in need))
-            elif exposures:
-                plan.darks.append("Darks: all on hand (" + ", ".join(fmt_exposure(e)
-                                                                    for e in sorted(set(exposures))) + ")")
+        plan.free = free_gaps(blocks, self.dusk, self.dawn, float(self.o["min_gap_report_min"]))
+        plan.flats, plan.darks = flats_darks(blocks, defocus_names, self.o)
 
     def _make_block(self, p: _P) -> Block:
         t, o, site = p.tg, self.o, self.site
@@ -1950,8 +1973,10 @@ class _Night:
         # meridian and flips
         flip = False
         flip_in_transit = False
+        b.flip_time = None
         if self.gem:
             margin = float(site.past_meridian_min or 0.0)
+            late = site.flip_delay()
             for mm in (m - SIDEREAL_DAY, m, m + SIDEREAL_DAY):
                 if b.start < mm < b.end:
                     past = (b.end - mm) * 1440.0
@@ -1965,22 +1990,25 @@ class _Night:
                     else:
                         flip = True
                         b.meridian = float(mm)
+                        ft = b.flip_time = float(mm + late * MIN)     # when it flips (1.6.0: maybe a late flip)
                         before = (mm - b.start) * 1440.0
                         if before <= float(o["flip_lead_min"]) + 10.0:
-                            notes.append(flip_start_note(t.kind, self.hh(mm)))
-                            if base_i is not None and mm < b.t1:
-                                kept = max(0.0, (b.t1 - mm) * 1440 - float(o["flip_settle_min"]))
+                            notes.append(flip_start_note(t.kind, self.hh(ft)))
+                            if base_i is not None and ft < b.t1:
+                                kept = max(0.0, (b.t1 - ft) * 1440 - float(o["flip_settle_min"]))
                                 notes[base_i] = (f"Baseline {kept:.0f} min before ingress (after the flip; the kept "
                                                  f"pre-flip frames add more), "
                                                  f"{max(0.0, (b.end - b.t4) * 1440):.0f} min after egress")
                         else:
-                            notes.append(f"Meridian flip at ~{self.hh(mm)}; drop the frames during the flip")
+                            notes.append(f"Meridian flip at ~{self.hh(ft)}"
+                                         + (f" ({late:g} min after its meridian)" if late else "")
+                                         + "; drop the frames during the flip")
                             if p.kind == "flex":
-                                cautions.append(f"⚠ Meridian flip in the middle of the run (~{self.hh(mm)}): a "
+                                cautions.append(f"⚠ Meridian flip in the middle of the run (~{self.hh(ft)}): a "
                                                 "pier-side step in the series")
-                        if b.t1 is not None and b.t1 < mm < b.t4:
+                        if b.t1 is not None and b.t1 < ft < b.t4:
                             flip_in_transit = True
-                            cautions.append(f"⚠ Meridian flip during the transit ({self.hh(mm)})")
+                            cautions.append(f"⚠ Meridian flip during the transit ({self.hh(ft)})")
                 after = (b.start - mm) * 1440.0
                 if 0.0 <= after < FLIP_AFTER_MIN and not (p.kind == "flex" and not p.fallback_flip):
                     cautions.append(f"⚠ Starts {after:.0f} min after its meridian: the mount may flip at once "
@@ -2014,6 +2042,8 @@ class _Night:
                 notes.append(f"No {t.name} before {self.hh(bo['end'])} ({who} transit)")
             else:
                 notes.append(f"No {t.name} {self.hh(bo['start'])}–{self.hh(bo['end'])} ({who} transit)")
+        if p.kind != "locked" and t.id in self.prefer:
+            notes.append("Placed first: you chose it for this night (Plan this instead)")
         notes.extend(p.notes)
         if t.notes:
             notes.append(t.notes.strip())
@@ -2023,7 +2053,10 @@ class _Night:
         # exposure and frames
         pen = float(np.mean(sky.moon_sky_penalty(t.ra, t.dec, site, jd[:: max(1, len(jd) // 20)],
                                                  float(o.get("dark_sky_v", sky.DARK_SKY_V)))))
-        ex = exposure_plan(t, self.optics, o, airmass=b.airmass_best or 1.2, moon_penalty=pen,
+        control = bool(b.control_for)
+        tx = replace(t, exposure_mode="own", exposure_s=b.control_exposure_s) \
+            if control and b.control_exposure_s else t       # a control night keeps the transit night's exposure
+        ex = exposure_plan(tx, self.optics, o, airmass=b.airmass_best or 1.2, moon_penalty=pen,
                            elevation_m=float(site.elevation_m or 0.0))
         b.exposure_s = ex["exposure_s"]
         b.exposure_is_estimate = ex["is_estimate"]
@@ -2031,6 +2064,15 @@ class _Night:
         # an S/N exposure that cannot keep under the aim is not shown as "(S/N)" (it is the shortest, flagged)
         b.exposure_how = ex["mode"] if ex.get("fits", True) else "precision_over"
         b.snr, b.verdict, b.precision_bin = ex["snr"], ex["verdict"], ex["sigma"]
+        if control:                                   # no transit in it: no S/N of one, no verdict (1.6.0)
+            b.snr, b.verdict = None, ""
+            notes.insert(0, control_note(b.control_for, site))
+            j0, j1 = b.start - 0.5, b.end + 0.5
+            pl_ = t.planet_obj() if t.kind == "transit" else None
+            for e in events.transit_events(pl_, t.ra, t.dec, j0, j1) if pl_ and pl_.ok() else []:
+                if e["t1"] < b.end and e["t4"] > b.start:
+                    cautions.append(f"⚠ A transit falls in this control block ({self.hh(e['t1'])}–"
+                                    f"{self.hh(e['t4'])}): it is no control")
         if ex["note"].startswith(("⚠", "✖")):
             cautions.append(ex["note"])
         # 1.4.1 (#6): which bound decided the exposure (when a cap did), the stars it could not protect, the
@@ -2039,7 +2081,7 @@ class _Night:
         if ex.get("bound_note"):
             notes.append(ex["bound_note"])
         notes.extend(ex.get("exposure_notes") or [])
-        per, how = frame_cycle_s(t, b.exposure_s, self.optics)
+        per, how = frame_cycle_s(tx, b.exposure_s, self.optics)
         b.cycle_s = per if per > 0 else None
         if how == "cycle":
             notes.append(f"Frames every {per:g} s (your seconds between frames)")
@@ -2051,7 +2093,11 @@ class _Night:
             b.frames_in_transit = int(ov * 60.0 / per)
 
         # weather
-        if self.dew is not None:
+        if self.dew is not None and not o.get("dew_sensitive_end"):
+            # 1.6.0: Setup says the heaters are on: dew is no call to act, only a plain note
+            if self.dew < b.end:
+                notes.append(f"Dew expected from {self.hh(self.dew)}: heaters on")
+        elif self.dew is not None:
             if p.kind == "flex" and p.dew_cut:
                 cautions.append(f"⚠ Dew expected from {self.hh(self.dew)}: the block ends there")
             elif b.start <= self.dew < b.end:        # dew arriving at the block's start is dew during it
@@ -2067,7 +2113,7 @@ class _Night:
             if len(cloudy) > len(inside) / 2.0:
                 # a plain note, not a ⚠: clouds are what they are (John 27 Oct; fix list 25)
                 notes.append(f"Cloud ≥ {CLOUDY_PCT:.0f} % forecast for most of this block")
-        vn = verdict_note(ex)
+        vn = "" if control else verdict_note(ex)
         if vn:
             notes.insert(0, vn)                        # the Notes column leads with the verdict (1.4.0)
         b.notes = notes
@@ -2088,16 +2134,100 @@ def flip_start_note(kind: str, hhmm: str) -> str:
 FLIP_AT_START_NOTE = "Flips at the start (not run wholly before its meridian) so another target fits tonight"
 
 
+def free_gaps(blocks: list, dusk: float | None, dawn: float | None, min_gap_min: float) -> list[tuple]:
+    """The free gaps of at least min_gap_min in the planning darkness, beside these blocks (in time order)."""
+    if dusk is None or dawn is None:
+        return []
+    minimum = float(min_gap_min) * MIN
+    out, cur = [], dusk
+    for b in sorted(blocks, key=lambda x: x.start):
+        if b.start - cur >= minimum and b.start > cur:
+            out.append((cur, min(b.start, dawn)))
+        cur = max(cur, b.end)
+    if dawn - cur >= minimum:
+        out.append((cur, dawn))
+    return [(a, b) for a, b in out if b - a >= minimum]
+
+
+def flats_darks(blocks: list, defocus_names: list, options: dict) -> tuple[list, list]:
+    """The Flats and Darks lines for these blocks."""
+    if not blocks:
+        return [], []
+    line = "Flats: one set at the night's camera angle; a meridian flip's 180° turn needs no new flats"
+    if defocus_names:
+        line += f"; flats at the defocus position too ({', '.join(dict.fromkeys(defocus_names))})"
+    exposures = sorted({float(b.exposure_s) for b in blocks if b.exposure_s})
+    on_hand = {round(float(x), 3) for x in (_opts(options).get("darks_on_hand") or [])}
+    need = [e for e in exposures if round(e, 3) not in on_hand]
+    darks = []
+    if need:
+        darks.append("Darks to shoot: " + ", ".join(fmt_exposure(e) for e in need))
+    elif exposures:
+        darks.append("Darks: all on hand (" + ", ".join(fmt_exposure(e) for e in exposures) + ")")
+    return [line], darks
+
+
+def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict, take_off: bool = True) -> NightPlan:
+    """The night after block b left it without a rebuild (Remove, Move; 1.6.0): the other blocks stay where they are;
+    the free time, flats, darks and Didn't fit follow. take_off: its target stays off when the night is rebuilt."""
+    out = NightPlan.from_dict(night.to_dict())
+    left = [x for x in out.blocks_obj() if not (x.target_id == b.target_id and abs(x.start - b.start) < 1e-6)]
+    out.blocks = [x.to_dict() for x in left]
+    if take_off:
+        out.removed = [x for x in out.removed if x != b.target_id] + [b.target_id]
+        out.picked = [x for x in out.picked if x != b.target_id]
+    out.free = free_gaps(left, out.dusk, out.dawn, float(_opts(options)["min_gap_report_min"]))
+    out.flats, out.darks = flats_darks(left, [x.name for x in left if _defocused(targets_by_id.get(x.target_id))],
+                                       options)
+    for d in out.didnt_fit:
+        if d.get("pick"):                         # it may fit now: the old reason no longer holds
+            d["reason"] = f"no room before {b.name} left this night"
+    return out
+
+
+def control_note(iso: str, site) -> str:
+    """The lead note of a control block (1.6.0)."""
+    try:
+        when = _fmt_day(date.fromisoformat(iso), site)
+    except (TypeError, ValueError):
+        when = "the transit night"
+    return f"Control night: no transit; same hours and exposure as {when}"
+
+
 def build_night(d: date, site, optics, targets: list, options: dict, locked: list = (),
                 weather: dict | None = None, history: list | None = None,
-                prefer: set = frozenset()) -> NightPlan:
+                prefer=(), removed=()) -> NightPlan:
+    """_build_night with the user's own choices for the night (1.6.0, John 24 Dec). removed = target ids taken off
+    this night: not planned, and remembered in plan.removed. prefer = ids chosen with "Plan this instead", the newest
+    first, remembered in plan.picked: the night is built as usual, and when a pick still has no block, again with
+    the picks placed before everything but your locked blocks, transits and timed events included."""
+    prefer = list(dict.fromkeys(prefer or ()))
+    removed = [x for x in dict.fromkeys(removed or ()) if x not in prefer]
+    plan = _build_night(d, site, optics, targets, options, locked, weather, history, prefer, removed)
+
+    def score(p) -> tuple:
+        have = {b.get("target_id") for b in p.blocks}
+        return tuple(x in have for x in prefer)
+    if prefer and not all(score(plan)):
+        first = _build_night(d, site, optics, targets, options, locked, weather, history, prefer, removed,
+                             prefer_first=True)
+        if score(first) > score(plan):
+            plan = first
+    known = {t.id for t in targets}
+    have = {b.get("target_id") for b in plan.blocks}
+    plan.removed, plan.picked = [x for x in removed if x in known], [x for x in prefer if x in have]
+    return plan
+
+
+def _build_night(d: date, site, optics, targets: list, options: dict, locked, weather, history, prefer, removed,
+                 prefer_first: bool = False) -> NightPlan:
     """Plan the night that starts on local date d (see the module docstring for the rules).
 
     No flip if it can, but never at another target's cost (John 31 Oct): when flexible targets didn't fit, each block
     that took its no-flip spot (wholly before its meridian) is tried at flip-at-start instead; the first change that
     gets more targets onto the night is kept (and again, until no change helps)."""
     def one(flip_at_start: set) -> tuple:
-        n = _Night(d, site, optics, targets, options, locked, weather, history, prefer)
+        n = _Night(d, site, optics, targets, options, locked, weather, history, prefer, removed, prefer_first)
         n.flip_at_start = set(flip_at_start)
         plan = n.build()
         used = {p.tid for p in n.placed if p.kind == "flex" and getattr(p, "noflip_ideal", False)}
@@ -2150,10 +2280,14 @@ def build_schedule(start: date, n_nights: int, site, optics, targets, options, p
     for k in range(n_nights):
         d = start + timedelta(days=k)
         iso = d.isoformat()
-        locked = _kept_blocks(prior_nights.get(iso))
+        old = prior_nights.get(iso)
+        locked = _kept_blocks(old)
+        # 1.6.0: what you took off or chose on a night holds when it is built again (an unticked pick does not)
+        ticked = {t.id for t in targets if t.enabled}
+        picks = list((prefer_by_date or {}).get(iso, ())) + [x for x in (old.picked if old else []) if x in ticked]
         plan = build_night(d, site, optics, targets, options, locked=locked,
                            weather=(weather_by_date or {}).get(iso), history=history + running,
-                           prefer=set((prefer_by_date or {}).get(iso, ())))
+                           prefer=picks, removed=list(old.removed) if old else ())
         for b in plan.blocks_obj():
             running.append(history_record(iso, b, scheduled=True))
         nights.append(plan.to_dict())

@@ -1,9 +1,9 @@
-# SHOBS-SCHED User's Manual (version 1.5.2)
+# SHOBS-SCHED User's Manual (version 1.6.0)
 
 **Shiloh Hill Observatory Photometry Scheduler (SHOBS-SCHED)**
 *Plans each night's photometry: transits, variable stars and campaigns.*
 
-> 1.5.2 edition, December 2026. Written for SHOBS-SCHED 1.5.2 and checked against the program; the screenshots
+> 1.6.0 edition, December 2026. Written for SHOBS-SCHED 1.6.0 and checked against the program; the screenshots
 > are real captures from SHOBS-SCHED on Windows, using a made-up example site. Each chapter is its own file in this
 > folder; this page is the table of contents. A PDF of the whole manual is built with
 > `python tools/build_manual_pdf.py`.
@@ -32,7 +32,7 @@
    suggested variables…**, the next-event columns, ephemeris precision.
 6. **[Schedule](06-schedule.md)**: building, the night tabs, the night plot, the nightly table (exposures by S/N, the
    verdict in the notes), locking and moving
-   blocks, the meridian flip, flats and darks, what didn't fit and **Plan this instead**, free time, weather and dew, marking **Done**,
+   blocks, the meridian flip, flats and darks, what didn't fit and **Plan this instead**, control nights (new in 1.6.0), free time, weather and dew, marking **Done**,
    **Partial** and **Clouded out** (new in 1.5.0: what really happened, read from the night's frames, and a note),
    **Re-review** (now asking about every unmarked block), the new **History** page (with its CSV), weekly goals,
    the out-of-date warning.

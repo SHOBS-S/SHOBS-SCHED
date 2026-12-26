@@ -357,7 +357,7 @@ class Prefetch(unittest.TestCase):
         ts[1].enabled = False
         res = comps.prefetch(ts, optics())
         self.assertEqual(len(calls), 2)                  # T2, T3; T4 not asked
-        self.assertEqual(res, {"asked": 2, "got": 0, "failed": 3})
+        self.assertEqual(res, {"asked": 2, "got": 0, "failed": 3, "names": ["T2", "T3", "T4"]})
 
 
 class CdsSkip(unittest.TestCase):

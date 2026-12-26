@@ -53,7 +53,7 @@ def fits(path, **cards):
 class LinkCopy(unittest.TestCase):
     def test_shared_link_version(self):
         # the version SCHED's code was written against; the file's bytes are checked by shared_check (test_150_kit)
-        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.2.1")
+        self.assertEqual(link.SHOBS_DATA_LINK_VERSION, "1.3.0")
 
 
 class OldFiles(unittest.TestCase):

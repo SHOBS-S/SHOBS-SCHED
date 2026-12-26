@@ -585,19 +585,20 @@ class NightPlot:
             mer = sky.target_meridian(ra, dec, self.site, 0.5 * (b.start + b.end))
         b.meridian = mer
         if b.start <= mer <= b.end:
-            xm = float(sky.target_airmass(ra, dec, self.site, mer))
+            flip = needs_flip(b, mer, self.site)
+            at = mer + (self.site.flip_delay() / 1440.0 if flip else 0.0)     # 1.6.0: a late flip is drawn when it is
+            xm = float(sky.target_airmass(ra, dec, self.site, at))
             if np.isfinite(xm):
-                flip = needs_flip(b, mer, self.site)
                 if flip:                                   # ▼ a meridian flip inside the block
                     mark = dict(marker="v", ms=8, color=look["flip"], mec=MODE_FILL[mode])
                 else:                                      # | the meridian, no flip needed (alt-az, or ends in time)
                     mark = dict(marker="|", ms=11, mew=1.6, color=look["flip"])
-                mk = self._reg(tid, ax.plot([float(self.x(mer))], [xm], ls="none", zorder=9, clip_on=False,
+                mk = self._reg(tid, ax.plot([float(self.x(at))], [xm], ls="none", zorder=9, clip_on=False,
                                             **mark)[0], "line")
                 word = "flip" if flip else "meridian"
-                mt = self._reg(tid, ax.text(float(self.x(mer)), xm - 0.03, f"{word} {self.hhmm(mer)}", fontsize=7.5,
+                mt = self._reg(tid, ax.text(float(self.x(at)), xm - 0.03, f"{word} {self.hhmm(at)}", fontsize=7.5,
                                             color=tc, zorder=9, ha="center", va="bottom"), "text")
-                self.mer_texts.append((mt, mk, float(self.x(mer)), xm))
+                self.mer_texts.append((mt, mk, float(self.x(at)), xm))
         # the label box
         mid = 0.5 * (b.start + b.end)
         sep = b.moon_sep if b.moon_sep is not None else float(sky.target_moon_sep(ra, dec, mid))

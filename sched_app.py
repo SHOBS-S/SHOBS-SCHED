@@ -86,13 +86,14 @@ MODE_CHOICES = (("Variables (V)", "V"), ("Transits (T)", "T"), ("Discovery (D)",
 KIND_CHOICES = (("Campaign (a star you visit on many nights)", "campaign", "V"),
                 ("Variable star", "variable", "V"),
                 ("Star field (a campaign)", "campaign", "D"),
-                ("Transit target (type its ephemeris later)", "transit", "T"))
+                ("Transit target (you type its ephemeris)", "transit", "T"))
 _KIND_LEGACY = {"Variables (V)": ("campaign", "V"), "Discovery (D)": ("campaign", "D"),
                 "Transits (T)": ("transit", "T"),
                 # the v1.0 / early 1.1.0 labels (they named SHOBS-P's modes)
                 "Campaign, reduced in Variables (V)": ("campaign", "V"), "Variable star (V)": ("variable", "V"),
                 "Discovery field (D)": ("campaign", "D"),
-                "Transit target, ephemeris typed later (T)": ("transit", "T")}
+                "Transit target, ephemeris typed later (T)": ("transit", "T"),
+                "Transit target (type its ephemeris later)": ("transit", "T")}
 STAR_ITSELF = "The star itself (a campaign or a variable)"
 GROUP_CHOICES = (("Transit", "transit"), ("Variable", "variable"), ("Campaign", "campaign"))
 
@@ -299,6 +300,11 @@ def row_order(group: str, now: float | None = None, events_by_id: dict | None = 
     return lambda t: (0, 0.0, t.name.lower())
 
 
+def nights_words(isos, site=None) -> str:
+    """"Mon 28 Dec and Wed 30 Dec" for the nights a target is for."""
+    return and_list([night_label(x, site) for x in isos])
+
+
 def rules_summary(t: Target) -> str:
     parts = []
     planets = [str((r.planet or {}).get("name") or "a planet") for r in t.rules_obj() if r.kind == "no_transit"]
@@ -311,6 +317,8 @@ def rules_summary(t: Target) -> str:
             parts.append(f"Moon ≥ {fmt_num(r.value, 1)}°")
         elif r.kind == "window" and r.value:
             parts.append(f"only {r.value}")
+    if t.only_nights():
+        parts.append("only on " + nights_words(t.only_nights()))
     return "; ".join(parts)
 
 
@@ -734,6 +742,37 @@ def ask_choice(app, title: str, message: str, choices, ok_text: str = "OK"):
     style.green_button(row, ok_text, ok).pack(side=tk.RIGHT, padx=(0, px(app, 8)))
     _keys(win, ok)
     _show_modal(app, win, cb)
+    return out["v"]
+
+
+def ask_nights(app, title: str, message: str, choices, ticked):
+    """Tick nights: choices = [(ISO date, label)], ticked = ISO dates ticked now. The ticked ISO dates ([] = none
+    ticked), or None on Cancel (1.6.0). Tests answer through app.auto_answers."""
+    if app.auto_answers:
+        return app.auto_answers.pop(0)
+    win, body = _dialog(app, title)
+    ttk.Label(body, text=message, style="Card.TLabel", wraplength=px(app, 420), justify=tk.LEFT).pack(
+        anchor="w", pady=(0, px(app, 8)))
+    grid = ttk.Frame(body, style="Card.TFrame")
+    grid.pack(anchor="w")
+    vs = {}
+    half = (len(choices) + 1) // 2                       # two columns, read down
+    for k, (iso, label) in enumerate(choices):
+        vs[iso] = tk.BooleanVar(value=iso in ticked)
+        ttk.Checkbutton(grid, text=label, variable=vs[iso], style="Card.TCheckbutton").grid(
+            row=k % half, column=k // half, sticky="w", padx=(0, px(app, 18)), pady=px(app, 1))
+    out = {"v": None}
+    row = ttk.Frame(body, style="Card.TFrame")
+    row.pack(fill=tk.X, pady=(px(app, 12), 0))
+
+    def ok():
+        out["v"] = [iso for iso, v in vs.items() if v.get()]
+        win.destroy()
+    ttk.Button(row, text="Cancel", command=win.destroy).pack(side=tk.RIGHT)
+    style.green_button(row, "OK", ok).pack(side=tk.RIGHT, padx=(0, px(app, 8)))
+    ttk.Button(row, text="Any night", command=lambda: [v.set(False) for v in vs.values()]).pack(side=tk.LEFT)
+    _keys(win, ok)
+    _show_modal(app, win)
     return out["v"]
 
 
@@ -1657,27 +1696,32 @@ class SetupPage:
         self._radios(box, 0, "Mount", "site.mount", (("Equatorial (flips)", "GEM"), ("Alt-az", "altaz")),
                      tag=True)
         self._entry(box, 1, "Tracks past the meridian", "site.past_meridian_min", "min before it must flip")
-        self._entry(box, 2, "Minimum altitude", "site.min_alt", "°")
-        self._entry(box, 3, "Maximum airmass", "site.max_airmass", "")
-        ttk.Label(box, text="Darkness to plan in", style="Card.TLabel").grid(row=4, column=0, sticky="w",
+        # 1.6.0 (John 24 Dec): a late flip, e.g. after a transit's egress
+        late_e, _u = self._entry(box, 2, "Flip after the meridian", "site.flip_delay_min",
+                                 "min (0 = at the meridian)", tag=False)
+        self.app.gates.add(late_e, lambda: "" if self.vars["site.mount"].get() != "altaz" else
+                           "An alt-az mount does not flip.")
+        self._entry(box, 3, "Minimum altitude", "site.min_alt", "°")
+        self._entry(box, 4, "Maximum airmass", "site.max_airmass", "")
+        ttk.Label(box, text="Darkness to plan in", style="Card.TLabel").grid(row=5, column=0, sticky="w",
                                                                              pady=px(self.app, 2))
         self.vars["site.sun_alt"] = tk.StringVar()
         f = ttk.Frame(box, style="Card.TFrame")
-        f.grid(row=4, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
+        f.grid(row=5, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
         self.dark_box = ttk.Combobox(f, textvariable=self.vars["site.sun_alt"], values=[d for d, _v in DARKNESS],
                                      state="readonly", width=24)
         self.dark_box.pack(side=tk.LEFT)
         self._tag(f, "site.sun_alt")
         # the site-wide default Moon distance (John 26 Oct): by the Moon's phase, fixed, or off
-        self._radios(box, 5, "Moon distance at least", "options.moon_sep_mode",
+        self._radios(box, 6, "Moon distance at least", "options.moon_sep_mode",
                      (("By Moon phase", "phase"), ("Fixed", "fixed"), ("Off", "off")))
-        fixed_e, _u = self._entry(box, 6, "Fixed", "options.moon_sep_fixed", "°", width=6, tag=False)
+        fixed_e, _u = self._entry(box, 7, "Fixed", "options.moon_sep_fixed", "°", width=6, tag=False)
         mode = lambda: self.vars["options.moon_sep_mode"].get()       # noqa: E731
         # Fable SCHED-b7 (house rule 8): the boxes the chosen setting does not use are gray (their values kept)
         self.app.gates.add(fixed_e, lambda: "" if mode() == "fixed" else "Used when Fixed is chosen above.")
-        ttk.Label(box, text="By phase", style="Card.TLabel").grid(row=7, column=0, sticky="w", pady=px(self.app, 2))
+        ttk.Label(box, text="By phase", style="Card.TLabel").grid(row=8, column=0, sticky="w", pady=px(self.app, 2))
         f = ttk.Frame(box, style="Card.TFrame")
-        f.grid(row=7, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
+        f.grid(row=8, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
         for i, ph in enumerate(settings.MOON_PHASES):          # 2 × 2, so the box keeps Setup's two columns
             key = f"options.moon_sep_{ph}"
             self.vars[key] = tk.StringVar()
@@ -1688,7 +1732,7 @@ class SetupPage:
                                lambda: "" if mode() == "phase" else "Used when By Moon phase is chosen above.").grid(
                 row=r, column=3 * c + 1, pady=(0, 1))
             ttk.Label(f, text="°", style="Hint.TLabel").grid(row=r, column=3 * c + 2, sticky="w")
-        self._hint(box, 8, "While the Moon is up, targets stay at least this far from it (by phase: the Moon's lit "
+        self._hint(box, 9, "While the Moon is up, targets stay at least this far from it (by phase: the Moon's lit "
                            "fraction at the middle of the night). A target's own “Moon at least” (Edit) wins; "
                            "Find suggested transits uses it too.")
         return box
@@ -1733,9 +1777,16 @@ class SetupPage:
         _e, self.spread_unit = self._entry(box, 1, "Dew when temp − dew point under",
                                            "options.dew_spread_c", "°C", width=6, tag=False)
         self.vars["options.dew_sensitive_end"] = tk.BooleanVar()
-        ttk.Checkbutton(box, text="End dew-sensitive runs at the predicted dew onset",
-                        variable=self.vars["options.dew_sensitive_end"], style="Card.TCheckbutton").grid(
-            row=2, column=0, columnspan=2, sticky="w", pady=px(self.app, 2))
+        # 1.6.0 (John 24 Dec): two visible choices instead of a tick whose "off" nobody could read
+        ttk.Label(box, text="When dew is expected", style="Card.TLabel").grid(row=2, column=0, sticky="nw",
+                                                                              pady=px(self.app, 2))
+        f = ttk.Frame(box, style="Card.TFrame")
+        f.grid(row=2, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
+        for text, value in (("End campaigns and variables at dew onset", True),
+                            ("Plan through it (dew heaters on)", False)):
+            ttk.Radiobutton(f, text=text, value=value, variable=self.vars["options.dew_sensitive_end"],
+                            style="Card.TRadiobutton").pack(anchor="w")
+        self._hint(box, 3, "When the dew leaves no useful block before it, the target is still planned, with a caution.")
         return box
 
     def _suggest_group(self, g):
@@ -1931,6 +1982,7 @@ class SetupPage:
             var.set(key in (op.get("estimates") or []))
         v["site.mount"].set("altaz" if site.get("mount") == "altaz" else "GEM")
         v["site.past_meridian_min"].set(fmt_num(site.get("past_meridian_min", 5.0)))
+        v["site.flip_delay_min"].set(fmt_num(site.get("flip_delay_min") or 0.0))
         v["site.min_alt"].set(fmt_num(site.get("min_alt", 30.0)))
         v["site.max_airmass"].set(fmt_num(site.get("max_airmass", 2.0)))
         sa = darkness_label(site.get("sun_alt", -18.0))
@@ -2296,6 +2348,11 @@ class SetupPage:
             if pm is None or not math.isfinite(pm):
                 pm = Site().past_meridian_min
         site["past_meridian_min"] = pm
+        late = num("site.flip_delay_min", "Flip after the meridian", 0, 120, required=False, what="minutes") or 0.0
+        if late > pm and site["mount"] == "GEM":
+            errors.append(f"Flip after the meridian ({fmt_num(late)} min) cannot be more than Tracks past the "
+                          f"meridian ({fmt_num(pm)} min).")
+        site["flip_delay_min"] = late
         ma = num("site.min_alt", "Minimum altitude", 0, 89, what="(degrees)")
         site["min_alt"] = ma if ma is not None else 30.0
         mx = num("site.max_airmass", "Maximum airmass", 1.0, 8.0, required=False)
@@ -3465,6 +3522,13 @@ class TargetsPage:
         self.accept(t)
         if not any(x is t for x in self.app.targets):
             return                                   # not added (already in the list)
+        if kind == "transit":                        # 1.6.0 (John 24 Dec): straight to its ephemeris boxes
+            self.edit(t.id, focus="period")
+            now = self.app.targets_by_id().get(t.id)
+            if now is not None and not (now.planet and now.planet_obj().ok()):
+                set_msg(self.msg_var, self.msg, f"{name} has no ephemeris yet, so it is not planned: Edit… takes its "
+                                                "period, Tc and duration.")
+            return
         what = {"campaign": "a star-field campaign" if mode == "D" else "a campaign", "variable": "a variable star"}
         if windows:
             set_msg(self.msg_var, self.msg,
@@ -3573,11 +3637,11 @@ class TargetsPage:
             return
         self.edit(ts[0].id)
 
-    def edit(self, tid: str):
+    def edit(self, tid: str, focus: str = ""):
         t = self.app.targets_by_id().get(tid)
         if t is None:
             return
-        EditTargetDialog(self.app, t, on_save=self._edited)
+        EditTargetDialog(self.app, t, on_save=self._edited, focus=focus)
 
     def _edited(self, t: Target):
         old = self.app.targets_by_id().get(t.id)
@@ -4062,7 +4126,8 @@ class EditTargetDialog:
     """Exposure, block length, goal, rules (incl. "no data while a planet transits" with a planet lookup), minimum
     altitude, Moon distance, clock window, notes; for transits also the ephemeris."""
 
-    def __init__(self, app: App, target: Target, on_save=None, modal: bool = True):
+    def __init__(self, app: App, target: Target, on_save=None, modal: bool = True, focus: str = ""):
+        """focus: the field to open at (its row scrolled into view; "" = the exposure)."""
         self.app = app
         self.t = Target.from_dict(target.to_dict())
         if (self.t.kind == "transit") != (self.t.mode == "T"):
@@ -4148,6 +4213,18 @@ class EditTargetDialog:
         tz = app.site.tz
         row("Only between", "window", (rules.get("window") or {}).get("value") or "",
             f"HH:MM-HH:MM, {sky.local_label(tz)}; empty = any time", 12)
+        # 1.6.0 (John 24 Dec): the nights this target is for
+        self.only_nights = t.only_nights()
+        ttk.Label(body, text="Only on nights", style="Card.TLabel").grid(row=r, column=0, sticky="w",
+                                                                         pady=px(app, 2))
+        nf = ttk.Frame(body, style="Card.TFrame")
+        nf.grid(row=r, column=1, columnspan=2, sticky="w", padx=px(app, 6), pady=px(app, 2))
+        ttk.Button(nf, text="Choose…", command=self.choose_nights).pack(side=tk.LEFT)
+        self.nights_var = tk.StringVar()
+        ttk.Label(nf, textvariable=self.nights_var, style="Hint.TLabel", wraplength=px(app, 340),
+                  justify=tk.LEFT).pack(side=tk.LEFT, padx=(px(app, 6), 0))
+        self._nights_shown()
+        r += 1
         # the ephemeris (always built; shown while the group is Transit, so Edit can move a star into Transits)
         pl = (t.planet or {}) if t.kind == "transit" else {}
         self.eph_widgets = head("Ephemeris")
@@ -4229,7 +4306,11 @@ class EditTargetDialog:
         self._fit()
         if t.kind != "transit":
             self.lookup_planets()
-        first = self.widgets.get("exposure_s")
+        first = self.widgets.get(focus or "exposure_s")
+        if focus and first is not None:
+            set_msg(self.msg_var, self.msg, "Type the period, Tc and duration under Ephemeris, then Save.")
+            self._fit()
+            self.show_field(focus)
         if modal and not app.testing:
             _show_modal(app, self.win, first)
 
@@ -4237,6 +4318,32 @@ class EditTargetDialog:
     HOW_CHOICES = (("Best precision", "precision"), ("Longest safe", "safe"), ("My exposure", "own"))
     PLOT_W, PLOT_H = 400, 150
     BAR_W = 300
+
+    def show_field(self, key: str):
+        """Scroll the dialog so this field's row is at the top (or as near as it can be), and put the cursor in it."""
+        w = self.widgets.get(key)
+        if w is None:
+            return
+        try:
+            self.win.update_idletasks()
+            y = w.winfo_rooty() - self.sb.inner.winfo_rooty() - px(self.app, 40)     # its heading stays in view
+            self.sb.canvas.yview_moveto(max(0.0, y / max(1, self.sb.inner.winfo_reqheight())))
+            w.focus_set()
+        except tk.TclError:
+            pass
+
+    def _nights_shown(self):
+        self.nights_var.set(nights_words(self.only_nights, self.app.site) if self.only_nights else "any night")
+
+    def choose_nights(self):
+        tonight = self.app.tonight()
+        isos = sorted({(tonight + timedelta(days=k)).isoformat() for k in range(14)} | set(self.only_nights))
+        got = ask_nights(self.app, "Only on nights", f"Tick the nights {self.vars['name'].get().strip()} is for. "
+                         "None ticked = any night.",
+                         [(x, night_label(x, self.app.site)) for x in isos], self.only_nights)
+        if got is not None:
+            self.only_nights = sorted(got)
+            self._nights_shown()
 
     def _exposure_section(self, body, r: int) -> int:
         """Exposure: how it is chosen (radio buttons), the band, where the inputs came from, the readout (exposure
@@ -5138,7 +5245,8 @@ class EditTargetDialog:
             if g is not None and g != int(g):
                 raise ValueError("Goal must be a whole number of nights a week (0 to 7).")
             t.goal_per_week = int(g or 0)
-            rules = [r for r in t.rules if r.get("kind") not in ("no_transit", "min_alt", "min_moon_sep", "window")]
+            rules = [r for r in t.rules if r.get("kind") not in ("no_transit", "min_alt", "min_moon_sep", "window",
+                                                               "nights")]
             ma = num("min_alt", "Own minimum altitude", 0, 89)
             if ma is not None:
                 rules.append({"kind": "min_alt", "value": ma})
@@ -5154,6 +5262,8 @@ class EditTargetDialog:
                     raise ValueError(f"Only between: type two clock times in {sky.local_label(self.app.site.tz)}, "
                                      "e.g. 21:00-02:30.")
                 rules.append({"kind": "window", "value": v["window"].replace("–", "-").replace(" ", "")})
+            if self.only_nights:
+                rules.append({"kind": "nights", "value": ",".join(self.only_nights)})
             rules.extend(self.no_transit)
             t.rules = rules
             if self.host_info and (self.host_info.get("planets") or []):
@@ -5495,10 +5605,11 @@ class SchedulePage:
         res = cm.prefetch(targets, optics, step, tg=tgm)
         if res.get("asked") or res.get("failed"):
             settings.log(f"comp check before the build: {res}")
-        nf = int(res.get("failed") or 0)
-        if nf:
-            return (f"Comp stars not checked for {nf} target{'s' if nf != 1 else ''} (APASS did not answer); "
-                    "their exposures are judged on the target alone.")
+        names = [str(x) for x in res.get("names") or []]
+        if names:                                    # 1.6.0 (John 24 Dec): which ones
+            who = and_list(names if len(names) <= 4 else names[:3] + [f"{len(names) - 3} more"])
+            return (f"Comp stars not checked for {who} (APASS did not answer): "
+                    f"{'its exposure is' if len(names) == 1 else 'their exposures are'} judged on the target alone.")
         return ""
 
     def _prefetch_info(self, sch: Schedule):
@@ -5773,8 +5884,9 @@ class SchedulePage:
                 pass
 
     def rebuild_night(self, idx: int, prefer=(), extra_locked: list | None = None, then_msg=None,
-                      drop: Block | None = None, on_success=None, show=None) -> bool:
-        """Rebuild one night around its locked blocks (+ extra_locked, − drop). Nothing is written unless the
+                      drop: Block | None = None, on_success=None, show=None, put_back=()) -> bool:
+        """Rebuild one night around its locked blocks (+ extra_locked, − drop). Targets taken off the night stay off
+        (− put_back) and earlier "Plan this instead" picks hold, after the new one (prefer). Nothing is written unless the
         planner succeeds: then on_success(new) may change other nights, and then_msg(new) (or a string) is shown."""
         show = show or (lambda t: set_msg(self.msg_var, self.msg, t))
         if self.refuse_if_busy(show) or not self._ready():
@@ -5798,10 +5910,13 @@ class SchedulePage:
         else:
             history = list(app.schedule.history)
         date_iso = night.date
+        picks = [x for x in dict.fromkeys(list(prefer) + list(night.picked)) if x in ticked]
+        back = set(put_back) | set(picks) | {b.target_id for b in extra_locked or []}
+        removed = [x for x in night.removed if x not in back]
 
         def work():
             return pl.build_night(d, site, optics, targets, opts, locked=locked, weather=night.weather,
-                                  history=history, prefer=set(prefer) & ticked)
+                                  history=history, prefer=picks, removed=removed)
 
         def done(new, exc):
             if exc is not None:
@@ -6335,12 +6450,16 @@ class NightTab:
         act.pack(fill=tk.X, padx=pad, pady=(px(app, 6), 0))
         # Fable S-1 (house rules 7, 8): gray while there is nothing to act on or a build runs, the reason on hover
         g = app.gates
-        self.lock_btn = g.add(ttk.Button(act, text="Lock", command=self.lock_selected), self._why_block)
+        self.lock_btn = g.add(ttk.Button(act, text="Lock", command=self.lock_selected), self._why_lock)
         self.lock_btn.pack(side=tk.LEFT)
         g.add(ttk.Button(act, text="Remove", command=self.remove_selected), self._why_block).pack(
             side=tk.LEFT, padx=px(app, 6))
         self.move_btn = g.add(ttk.Button(act, text="Move to night…", command=self.move_selected), self._why_move)
         self.move_btn.pack(side=tk.LEFT)
+        # 1.6.0 (John 24 Dec): the same hours and exposure on a night with no transit
+        self.control_btn = g.add(ttk.Button(act, text="Control night…", command=self.control_selected),
+                                 self._why_control)
+        self.control_btn.pack(side=tk.LEFT, padx=(px(app, 6), 0))
         g.add(ttk.Button(act, text="Edit times…", command=self.edit_times), self._why_block).pack(
             side=tk.LEFT, padx=px(app, 6))
         ttk.Label(act, text="Status", style="Card.TLabel").pack(side=tk.LEFT, padx=(px(app, 12), px(app, 4)))
@@ -6558,8 +6677,8 @@ class NightTab:
                             mine[col] = str(r[key])
                             break
                 # the card's rows carry no (flip) / (est.) marks: put them back (fix list 15)
-                if b.flip_in_block and b.meridian and "(flip)" not in mine["meridian"]:
-                    mine["meridian"] += " (flip)"
+                if b.flip_in_block and b.meridian and "(flip" not in mine["meridian"]:
+                    mine["meridian"] += flip_mark(b, site.tz)
                 if (b.exposure_s and b.exposure_is_estimate and "(est.)" not in mine["exposure"]
                         and "(S/N)" not in mine["exposure"]):
                     mine["exposure"] += " (est.)"
@@ -6580,6 +6699,8 @@ class NightTab:
                 target += "  · locked"
             if b.status != "planned":
                 target += f"  · {STATUS_LABELS.get(b.status, b.status)}"
+            if b.control_for and "control" not in b.name.lower():
+                target += "  · control"
             tags = [f"mode{block_type_code(b)}"]          # tinted by the target's type
             if b.status in ("done", "clouded"):
                 tags.append("done")
@@ -6638,6 +6759,25 @@ class NightTab:
             return "Wait for the build to finish: a change now would be lost."
         if self.selected() is None:
             return "Select a block in the table first."
+        return ""
+
+    def _why_lock(self) -> str:
+        why = self._why_block()
+        if not why and self.selected()[1].control_for:
+            return "A control night always keeps its times. Remove it if you no longer want it."
+        return why
+
+    def _why_control(self) -> str:
+        why = self._why_block()
+        if why:
+            return why
+        _i, b = self.selected()
+        if b.control_for:
+            return "This is a control night already."
+        if b.kind != "transit" or b.t1 is None:
+            return "Select a transit's block: a control night repeats its hours and exposure on a night without one."
+        if len(self.app.schedule.nights) < 2:
+            return "There is no other night in the schedule: build more nights first."
         return ""
 
     def _why_move(self) -> str:
@@ -6713,11 +6853,117 @@ class NightTab:
             return
         i, b = s
         night = self.night()
-        bl = night.blocks_obj()
-        del bl[i]
-        night.blocks = [x.to_dict() for x in bl]
-        self.page.set_night(self.idx, night)
-        self._act(f"✔ Removed {b.name} from this night (it comes back when you rebuild unless you untick it).")
+        # 1.6.0 (John 24 Dec): it stays off this night, whatever rebuilds it, until it is put back
+        stays = self.can_put_back(b.target_id) and not b.control_for
+        self.page.set_night(self.idx, self.without(night, b, stays))
+        self._act(f"✔ Removed {b.name} from this night." + (" It stays off when you rebuild; Put it back is under "
+                                                            "“Didn't fit, and why”." if stays else ""))
+
+    def can_put_back(self, tid: str) -> bool:
+        t = self.app.targets_by_id().get(tid)
+        return t is not None and t.enabled
+
+    def without(self, night: NightPlan, b: Block, take_off: bool) -> NightPlan:
+        return mod("planner").without_block(night, b, self.app.targets_by_id(), self.app.options, take_off)
+
+    def put_back(self, tid: str, name: str = "") -> bool:
+        def message(new: NightPlan) -> str:
+            if any(b.target_id == tid for b in new.blocks_obj()):
+                return f"✔ {name} is back on this night."
+            why = next((d.get("reason", "") for d in new.didnt_fit if d.get("target_id") == tid), "")
+            return f"{name} may be planned again, but got no block: {why or 'this night is not one of its nights'}."
+        return self.page.rebuild_night(self.idx, then_msg=message, show=self._act, put_back=(tid,))
+
+    # ---- control night (1.6.0) ----
+    def control_nights(self, b: Block) -> list[tuple[int, str]]:
+        """(night index, label) of the schedule's nights a control for transit block b can go on: from tonight on,
+        with none of the target's transits in the same clock hours, and no block of that target you kept there."""
+        t = self.app.targets_by_id().get(b.target_id)
+        ev = mod("events")
+        pl = t.planet_obj() if t is not None else None
+        out = []
+        for k, n in enumerate(self.app.schedule.nights_obj()):
+            if k == self.idx or n.date < self.app.tonight().isoformat():
+                continue
+            if any(x.target_id == b.target_id for x in n.blocks_obj()):
+                continue
+            s, e = self.same_clock(b, n.date)
+            if pl is not None and pl.ok() and ev is not None and any(
+                    x["t1"] < e and x["t4"] > s for x in ev.transit_events(pl, t.ra, t.dec, s - 1.0, e + 1.0)):
+                continue
+            out.append((k, night_label(n.date, self.app.site)))
+        return out
+
+    def same_clock(self, b: Block, iso: str) -> tuple[float, float]:
+        """Block b's start and end at the same clock times on the night `iso` (daylight saving included)."""
+        tz = self.app.site.tz
+        d0, d1 = date.fromisoformat(self.night().date), date.fromisoformat(iso)
+        out = []
+        for jd in (b.start, b.end):
+            hh, mm = parse_hhmm(sky.hhmm(jd, tz))
+            out.append(night_clock_jd(d1, hh, mm, tz, near=jd + (d1 - d0).days))
+        return out[0], out[1]
+
+    def control_selected(self):
+        s = self._need()
+        if s is None:
+            return
+        i, b = s
+        why = self._why_control()
+        if why:
+            self._act(why)                                  # backstop (the button is gray)
+            return
+        nights = self.control_nights(b)
+        if not nights:
+            self._act(f"No other night in the schedule suits a control: {b.name} transits in those hours, or already "
+                      "has a block, on every one. Build more nights first.")
+            return
+        pick = ask_choice(self.app, "Control night", f"Repeat {b.name}'s {span_text(b.start, b.end, self.app.site.tz)} "
+                          "run, with the same exposure, on which night? No transit falls in those hours on the "
+                          "nights listed.", [lab for _k, lab in nights], "Add control night")
+        if pick:
+            self.add_control(i, dict((lab, k) for k, lab in nights)[pick])
+
+    def add_control(self, i: int, k: int) -> bool:
+        """A control block for transit block i on night k: the same clock hours and exposure, kept like a block you
+        set."""
+        if self.page.refuse_if_busy(self._act):
+            return False
+        night = self.night()
+        b = night.blocks_obj()[i]
+        dst = self.page.night(k)
+        t = self.app.targets_by_id().get(b.target_id)
+        star = t.name if t is not None else b.name
+        s, e = self.same_clock(b, dst.date)
+        tz = self.app.site.tz
+        where = night_label(dst.date, self.app.site)
+        for x in dst.blocks_obj():
+            kept = x.locked or x.set_by_user or (x.status or "planned") != "planned"
+            if kept and x.start < e and s < x.end:
+                self._act(f"✖ {span_text(s, e, tz)} on {where} overlaps {x.name} {span_text(x.start, x.end, tz)}. "
+                          "Unlock, remove or move that block first.")
+                return False
+        nb = Block(target_id=b.target_id, name=f"{star} control", mode=b.mode, kind=b.kind, ra=b.ra, dec=b.dec,
+                   start=s, end=e, locked=True, set_by_user=True, control_for=night.date,
+                   control_exposure_s=b.exposure_s)
+        before = {x.target_id: x.name for x in dst.blocks_obj()}
+
+        def message(new: NightPlan) -> str:
+            text = (f"Control night for {star} added on {where} ({span_text(s, e, tz)}"
+                    + (f", {_fmt_num(b.exposure_s)} s" if b.exposure_s else "") + ")." + self.lost_words(before, new))
+            got = next((x for x in new.blocks_obj() if x.control_for and x.target_id == b.target_id), None)
+            serious = [c for c in (got.cautions if got is not None else []) if serious_caution(c)]
+            if serious:
+                return f"⚠ {text} {str(serious[0]).lstrip('⚠ ').rstrip('.')}."
+            return "✔ " + text
+        return self.page.rebuild_night(k, extra_locked=[nb], then_msg=message, show=self._act)
+
+    @staticmethod
+    def lost_words(before: dict, new: NightPlan) -> str:
+        """" No longer planned that night: X." for targets that had a block before the rebuild and have none now."""
+        have = {x.target_id for x in new.blocks_obj()}
+        gone = [nm for tid, nm in before.items() if tid not in have]
+        return f" No longer planned that night: {and_list(gone)}." if gone else ""
 
     def move_selected(self):
         s = self._need()
@@ -6770,11 +7016,10 @@ class NightTab:
         src_date, tz = night.date, self.app.site.tz
 
         def remove_from_source(_new):
-            for nd in self.app.schedule.nights:
-                if nd.get("date") == src_date:
-                    nd["blocks"] = [x for x in nd.get("blocks", [])
-                                    if not (x.get("target_id") == b.target_id and abs(x.get("start", 0) - b.start)
-                                            < 1e-6)]
+            # 1.6.0: moved away, so a rebuild must not plan it here again (a control night bars nothing)
+            sched = self.app.schedule
+            sched.nights = [self.without(NightPlan.from_dict(nd), b, not b.control_for).to_dict()
+                            if nd.get("date") == src_date else nd for nd in sched.nights]
 
         def message(new: NightPlan) -> str:
             got = next((x for x in new.blocks_obj() if x.target_id == b.target_id), None)
@@ -6922,6 +7167,8 @@ class NightTab:
     # ---- lower part ----
     def plan_instead_ok(self, d: dict) -> bool:
         """Plan this instead helps only when another block took the room (not for "below your limits" etc.)."""
+        if "pick" in d:                               # 1.6.0: the planner says so itself
+            return bool(d["pick"])
         reason = str(d.get("reason", "")).lower()
         if "your locked block" in reason:
             return False
@@ -6942,8 +7189,12 @@ class NightTab:
         lines = list(night.flats) + list(night.darks)
         for line in lines or ["Nothing listed for this night."]:
             para(self.flats_box, str(line), "Card.TLabel" if lines else "Hint.TLabel")
-        if not night.didnt_fit:
-            para(self.nofit_box, "Every ticked target has a block." if night.blocks else "Nothing to report.",
+        by_id = self.app.targets_by_id()
+        off = [x for x in night.removed if self.can_put_back(x)]
+        if not night.didnt_fit and not off:
+            others = [t for t in self.app.targets if t.enabled and not t.for_night(night.date)]
+            para(self.nofit_box, ("Every target for this night has a block." if others else
+                                  "Every ticked target has a block.") if night.blocks else "Nothing to report.",
                  "Hint.TLabel")
         for d in night.didnt_fit:
             row = ttk.Frame(self.nofit_box, style="Card.TFrame")
@@ -6956,13 +7207,24 @@ class NightTab:
             lab.pack(side=tk.TOP, anchor="w", fill=tk.X)
             follow_wrap(lab, row, px(self.app, 8), least=120)
             tid = d.get("target_id")
-            if tid and tid in self.app.targets_by_id() and self.plan_instead_ok(d):
+            if tid and tid in by_id and self.plan_instead_ok(d):
                 self.app.gates.add(
                     style.green_button(row, "Plan this instead",
                                        lambda t=tid, nm=d.get("name", ""): self.plan_instead(t, nm)),
                     lambda: "Wait for the build to finish: a change now would be lost."
                     if getattr(self.page, "busy", False) else "").pack(side=tk.TOP, anchor="w",
                                                                        pady=(px(self.app, 2), 0))
+        for tid in off:                                   # 1.6.0: taken off this night by you
+            row = ttk.Frame(self.nofit_box, style="Card.TFrame")
+            row.pack(fill=tk.X, pady=(0, px(self.app, 4)))
+            nm = by_id[tid].name
+            lab = ttk.Label(row, text=f"{nm}: you took it off this night", style="Card.TLabel", justify=tk.LEFT)
+            lab.pack(side=tk.TOP, anchor="w", fill=tk.X)
+            follow_wrap(lab, row, px(self.app, 8), least=120)
+            self.app.gates.add(ttk.Button(row, text="Put it back", command=lambda t=tid, n=nm: self.put_back(t, n)),
+                               lambda: "Wait for the build to finish: a change now would be lost."
+                               if getattr(self.page, "busy", False) else "").pack(side=tk.TOP, anchor="w",
+                                                                                  pady=(px(self.app, 2), 0))
         if not night.free:
             para(self.free_box, "No free gaps." if night.blocks else "The whole night is free.", "Hint.TLabel")
         for gap in night.free:
@@ -6975,13 +7237,14 @@ class NightTab:
 
     def plan_instead(self, tid: str, name: str = "") -> bool:
         name = name or "that target"
+        before = {b.target_id: b.name for b in self.night().blocks_obj()}
 
         def message(new: NightPlan) -> str:
             if any(b.target_id == tid for b in new.blocks_obj()):
-                return f"✔ Rebuilt with {name} first."
+                return f"✔ Rebuilt with {name} first." + self.lost_words(before, new)
             why = next((d.get("reason", "") for d in new.didnt_fit if d.get("target_id") == tid), "")
             return f"✖ Still didn't fit: {why or 'no room for it tonight'}."
-        return self.page.rebuild_night(self.idx, prefer={tid}, then_msg=message, show=self._act)
+        return self.page.rebuild_night(self.idx, prefer=(tid,), then_msg=message, show=self._act)
 
     # ---- the night plot ----
     def plot_inputs(self) -> tuple:
@@ -7147,6 +7410,12 @@ ROW_KEYS = {   # nightly-table column → keys tried in export.table_rows' dicts
 }
 
 
+def flip_mark(b: Block, tz: str) -> str:
+    """" (flip)", or " (flip 23:25)" when the flip comes later than the meridian (1.6.0)."""
+    late = b.flip_time is not None and b.meridian is not None and b.flip_time - b.meridian > 0.5 / 1440
+    return f" (flip {sky.hhmm(b.flip_time, tz)})" if late else " (flip)"
+
+
 def own_row(b: Block, site, targets_by_id: dict) -> dict:
     """The nightly-table row from the block itself (also the fallback when export.py is missing)."""
     tz = site.tz
@@ -7160,7 +7429,7 @@ def own_row(b: Block, site, targets_by_id: dict) -> dict:
         alt = f"{b.alt_max:.0f}°"
     mer = sky.hhmm(b.meridian, tz) if b.meridian else "—"
     if b.flip_in_block:
-        mer += " (flip)"
+        mer += flip_mark(b, tz)
     if b.exposure_s:
         e = b.exposure_s
         exp = f"{e:g} s" if e < 10 else f"{e:.0f} s"

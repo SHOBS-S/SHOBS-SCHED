@@ -206,7 +206,9 @@ Some results need a word from you:
   are left out of the choice and named in the question.
 - **A star that is not a planet or a known variable.** A window asks **What kind of target?**, with the choices
   **Campaign (a star you visit on many nights)**, **Variable star** and **Star field (a campaign)**, plus **Transit
-  target (type its ephemeris later)** when the star has no known planets. If the star has transiting planets, they are
+  target (you type its ephemeris)** when the star has no known planets. That last one opens the **Edit** dialog at its
+  Ephemeris boxes at once (new in 1.6.0): type the period, Tc and duration and press **Save**. Without them the line
+  says *… has no ephemeris yet, so it is not planned: Edit… takes its period, Tc and duration.* If the star has transiting planets, they are
   offered too, and a campaign or variable
   made from the star gets "no data while … transits" for each of them straight away.
 - **A planet that does not transit** is never added as an empty transit target. SHOBS-SCHED offers its star instead.
@@ -510,6 +512,7 @@ exposure in seconds, or choose Best precision or Longest safe.*
 | **Own minimum altitude** | This target's own limit, above the site's. Empty = the site's. |
 | **Moon at least** | The closest the Moon may come while it is up, in degrees (the hint says *° away (empty = Setup's default)*). Empty = Setup's **Moon distance at least** (chapter 4). A value here wins over that default, even a smaller one. |
 | **Only between** | Clock times on the site's clock, `HH:MM-HH:MM` (e.g. `21:00-02:30`). Empty = any time. |
+| **Only on nights** | The nights this target is for (new in 1.6.0). **Choose…** lists the next 14 nights: tick the ones you want and press **OK** (**Any night** clears the ticks). On every other night the target is not planned and not listed under *Didn't fit*. The line beside the button shows your choice, or *any night*. |
 
 Why an own exposure matters: without a SHOBS-FLUX profile, the exposure estimate is a cold start, good to within a
 factor of two or so. Once you know what works for a star (from SHOBS-P's peak values, for example), choose **My

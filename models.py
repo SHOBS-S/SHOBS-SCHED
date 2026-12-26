@@ -104,9 +104,15 @@ class Site:
     sun_alt: float = -18.0                    # darkness used for planning (astronomical by default)
     mount: str = "GEM"                        # "GEM" (meridian flips) or "altaz"
     past_meridian_min: float = 5.0            # how long the mount may track past the meridian before it must flip
+    flip_delay_min: float = 0.0               # 1.6.0: a late flip: the mount flips this long AFTER the meridian (0 = at
+                                              # it); never more than past_meridian_min
     temp_unit: str = "C"                      # "C" or "F" (display only)
     length_unit: str = "m"                    # "m" or "ft" (display only)
     date_format: str = "dmy"                  # Setup's Dates choice: "dmy", "mdy" or "iso" (sky.DATE_STYLES)
+
+    def flip_delay(self) -> float:
+        """Minutes after the meridian the mount flips: flip_delay_min, never past what the mount can track."""
+        return max(0.0, min(float(self.flip_delay_min or 0.0), float(self.past_meridian_min or 0.0)))
 
     def complete(self) -> bool:
         return self.lat is not None and self.lon is not None and bool(self.tz)
@@ -204,7 +210,8 @@ class Rule:
       "no_transit": no data while a planet transits; planet = Planet fields as a dict; pad_min = margin either side.
       "min_alt": the campaign's own minimum altitude (value).
       "min_moon_sep": the campaign's own minimum Moon distance in degrees (value).
-      "window": only between local clock times value = "HH:MM-HH:MM"."""
+      "window": only between local clock times value = "HH:MM-HH:MM".
+      "nights": only on these nights, value = "2026-12-28,2026-12-30" (the dates the nights start on; 1.6.0)."""
     kind: str = ""
     value: Any = None
     planet: dict | None = None
@@ -270,6 +277,18 @@ class Target:
     def rules_obj(self) -> list[Rule]:
         return [Rule.from_dict(r) for r in (self.rules or [])]
 
+    def only_nights(self) -> list[str]:
+        """The nights (ISO dates) this target is for ("nights" rule, 1.6.0); [] = any night."""
+        out = []
+        for r in self.rules_obj():
+            if r.kind == "nights":
+                out += re.findall(r"\d{4}-\d{2}-\d{2}", str(r.value or ""))
+        return sorted(set(out))
+
+    def for_night(self, iso: str) -> bool:
+        only = self.only_nights()
+        return not only or iso in only
+
     def to_dict(self) -> dict:
         return dataclasses.asdict(self)
 
@@ -300,6 +319,10 @@ class Block:
     tc_sigma_min: float | None = None
     meridian: float | None = None             # JD of the target's meridian crossing within/near the block
     flip_in_block: bool = False
+    flip_time: float | None = None            # 1.6.0: JD of the flip inside the block (the meridian, or later with
+                                              # Setup's "Flip after the meridian"); None = no flip
+    control_for: str = ""                     # 1.6.0: a control night: the ISO date of the transit night it copies
+    control_exposure_s: float | None = None   # ... and that block's exposure, kept through rebuilds
     alt_start: float | None = None
     alt_end: float | None = None
     alt_min: float | None = None
@@ -359,7 +382,12 @@ class NightPlan:
     moonrise: float | None = None
     moonset: float | None = None
     blocks: list = field(default_factory=list)       # Block dicts, sorted by start
-    didnt_fit: list = field(default_factory=list)    # {"target_id","name","reason","next_chance"(ISO date or "")}
+    didnt_fit: list = field(default_factory=list)    # {"target_id","name","reason","next_chance"(ISO date or "")};
+                                                     # 1.6.0: "pick": False = "Plan this instead" cannot help
+    removed: list = field(default_factory=list)      # 1.6.0: ids of targets the user took off this night (kept
+                                                     # through rebuilds until put back)
+    picked: list = field(default_factory=list)       # 1.6.0: ids chosen with "Plan this instead", newest first (kept
+                                                     # through rebuilds)
     free: list = field(default_factory=list)         # [(start, end), ...] gaps over 15 min
     flats: list = field(default_factory=list)        # sentences ("Flats at rotator 210° (HD 219134, NGC 7789)")
     darks: list = field(default_factory=list)        # sentences ("Darks to shoot: 45 s × 20")

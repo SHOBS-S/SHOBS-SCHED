@@ -46,8 +46,8 @@ The forecast is said in a plain note after the ✔, because nothing failed and n
   forecast does not reach these nights), so it was built without weather; build again later for the weather.*
 
 Before a build, SHOBS-SCHED asks APASS about comparison stars for ticked targets that have no comp check yet
-(chapter 5). When APASS does not answer, the line adds *Comp stars not checked for 2 targets (APASS did not
-answer); their exposures are judged on the target alone.*
+(chapter 5). When APASS does not answer, the line adds *Comp stars not checked for HD 219134 and DY Peg (APASS did not
+answer): their exposures are judged on the target alone.*
 
 The schedule is saved after every change, so it is there the next time you start SHOBS-SCHED.
 
@@ -65,7 +65,8 @@ asks the same question (from tonight on), and so does the Targets page when you 
 
 Building again keeps your work: every block you **locked**, set the times of, or **marked** (Done, Partial, Clouded
 out) on a night you build again stays on its night with its times and its mark, and the rest of the night is
-rebuilt around it.
+rebuilt around it. New in 1.6.0: a target you **removed** from a night stays off it, and a **Plan this instead** choice
+holds, through every rebuild, build and re-review, until you change it.
 
 **Nights that have passed.** A build files in the history every saved night before tonight that the nights you
 are building do not cover, marks included, whatever first night you typed. A night that has not happened yet is
@@ -108,6 +109,7 @@ The planner fills each night in a fixed order. Knowing it helps you read the pla
    are. If one is no longer possible (the target is below your limits, outside the darkness, inside a no-transit
    window, or overlapping another of your blocks), it stays and gets a ⚠. One whose target you unticked or removed
    stays too, with an information note (see the Build question above).
+   A target you chose with **Plan this instead** comes right after these when it cannot fit any other way.
 2. **Fixed-time targets next.** Transits (from the baseline before ingress to the baseline after egress) and timed
    variable events (a minimum or maximum ± its half-width). The transit itself must be in the planning darkness and
    above your limits, and, while the Moon is up, no closer to it than the target's **Moon at least** or Setup's
@@ -126,7 +128,8 @@ The planner fills each night in a fixed order. Knowing it helps you read the pla
    windows.
 4. **Overheads.** A few minutes between blocks for slewing and plate solving, autofocus at the start of the night,
    and a refocus after a defocused target.
-5. **Weather.** With the dew setting on, flexible blocks end when dew is expected (Setup, chapter 4).
+5. **Weather.** With **End campaigns and variables at dew onset** (Setup, chapter 4), flexible blocks end when dew is
+   expected, unless that leaves no useful block: then the target is planned with a ⚠.
 
 ### Flexible blocks and the meridian flip
 
@@ -230,7 +233,7 @@ One row per block, in time order, tinted by the target's type:
 | **Target** | The name, with *· locked*, *· set by you*, or the mark (*· Done*, *· Partial*, *· Clouded out*). |
 | **RA / Dec (J2000)** | The target's position. |
 | **Alt** | The highest altitude in the block and its airmass, e.g. *62° (X 1.13)*. |
-| **Meridian** | When the target crosses the meridian; *(flip)* when the mount flips during the block, e.g. *22:44 (flip)* (the flip's time is in the notes). |
+| **Meridian** | When the target crosses the meridian; *(flip)* when the mount flips during the block, e.g. *22:44 (flip)* (the flip's time is in the notes), or *23:05 (flip 23:25)* for a late flip (Setup, chapter 4). |
 | **Exposure** | The exposure, e.g. *40 s*. *120 s (S/N)* means it was chosen by S/N (**Best precision**, chapter 5). *40 s (est.)* means SHOBS-SCHED estimated it (**Longest safe**: the 1.3.0 way with no SHOBS-FLUX profile and nothing typed in Setup, otherwise by the noise model's peak), and also marks a Best precision exposure that could not keep the peak under the aim (the star is too bright even at the shortest exposure). Your own exposure has no mark. The OBSPlan page and the plan card write *est.* and put the verdict under the exposure (chapter 7). |
 | **Frames** | About how many frames fit (*~240*); for a transit also how many fall in the transit (*~240 (~135 in transit)*). |
 | **Notes** | The verdict first (new in 1.4.0), then what to know about this block (below), then its cautions. |
@@ -268,6 +271,10 @@ full, each caution on its own line: a ⚠ line for one that needs you, a plain l
   - a transit: *Start before the meridian and let it flip (~22:40). Pre-flip frames are kept; SHOBS-P fits the flip
     step.*
     Keep them: SHOBS-P fits the small step the flip leaves in the light curve, and the extra baseline helps.
+- **Your choice**: *Placed first: you chose it for this night (Plan this instead)*.
+- **Control nights**: *Control night: no transit; same hours and exposure as Tue 29 Dec*. No verdict and no S/N, because
+  there is no transit to detect.
+- **Dew with heaters on**: *Dew expected from 18:55: heaters on*.
 - **Room for the next block**: *Ends 12 min early so DY Peg can start before its meridian*.
 - **Clouds**: *Cloud ≥ 70 % forecast for most of this block*. A plain note, not a caution.
 - **Your own frame interval**: *Frames every 45 s (your seconds between frames)*.
@@ -291,6 +298,7 @@ A caution that needs you to do something carries a **⚠**. One that is only inf
 | *⚠ estimate: peak ~45k, near your 32k limit — check a frame* | Your exposure may go past the linear limit. Take a test frame. |
 | *⚠ estimate: even 0.75 s may saturate…; defocus* | A star too bright for the shortest standard exposure. Defocus, and write "defocus" in its notes. |
 | *⚠ Dew expected from 04:05* | Dew is forecast during the block (*… (before this block starts)* when the dew is already there when the block begins; *…: the block ends there* when the dew setting cut it short). |
+| *⚠ A transit falls in this control block (21:58–00:09): it is no control* | The target's ephemeris changed after you added the control night. Remove it, or pick another night. |
 | *⚠ Below your limits 03:10–03:40* (or *… at 03:10* for a moment) | One of your own (locked) blocks now runs below your limits. A marked block (Done, Partial, Clouded out) gets no such caution: it is a record of what happened. |
 | *⚠ Overlaps your block …* / *⚠ Inside a blackout: …* | One of your own blocks clashes with another or with a no-transit window. |
 | *This target is no longer in your list* | Information. A block you locked or set by hand, kept when its target was removed. Remove it if you no longer want it. |
@@ -310,7 +318,10 @@ reason.
 
 - **Lock** keeps the block's times through every rebuild (*✔ HAT-P-23 b locked: it keeps its times when you
   rebuild.*). The button reads **Unlock** for a locked block or one you set the times of.
-- **Remove** takes the block off this night (*it comes back when you rebuild unless you untick it*).
+- **Remove** takes the block off this night, and it **stays off** when the night is rebuilt, built again or
+  re-reviewed (new in 1.6.0). The *Didn't fit* box then lists it (*TOI-3711 b: you took it off this night*) with a
+  **Put it back** button. The other blocks stay where they are; press **Plan this instead** beside a target that can
+  now use the room. To drop a target from every night, untick it on the Targets page.
 - **Move to night…** moves a flexible block to another night of the schedule. It keeps its place in the sky, so it
   starts about 4 minutes earlier on the clock for each night later (later for an earlier night); the planner checks
   it is still up. The block is kept there (the table says *set by you*), and that night is rebuilt around it. A
@@ -318,6 +329,11 @@ reason.
   the pointer on it says *WASP-12 b happens at a time set by the sky (a transit or a timed event); it cannot move
   to another night.* It is also gray when the schedule has only one night (*There is no other night in the
   schedule: build more nights first.*).
+- **Control night…** (new in 1.6.0) is for a transit's block. It repeats that run, the same clock hours and the same
+  exposure, on a night when the planet does not transit, so you can see what your setup and sky do on their own. Choose
+  the night; only nights of the schedule with no transit in those hours are listed. The block is named *TOI-3711 b
+  control*, always keeps its times, and is exported to ASIAIR and NINA under the star's own name. If a planned target
+  loses its place that night, the result line names it.
 - **Edit times…** asks for a new start and end (`HH:MM` on the site's clock). The block is marked *set by you*, keeps
   those times through rebuilds, and the night is rebuilt around it. The times must be between sunset and sunrise, and
   must not overlap a block that stays put (fixed, locked, set by you, or marked).
@@ -362,7 +378,9 @@ keeps the camera angle fixed.
 
 - *WASP-12 b: collides with HAT-P-23 b; next chance Fri 23 Oct*
 - *BL Cam: below your limits all night (highest 24°; limit 30° there); next chance Mon 26 Oct*
-- *DY Peg: no free stretch of 45 min left tonight (longest 19 min); next chance Wed 04 Nov*
+- *DY Peg: no free stretch of 45 min left tonight (longest 19 min, after slewing and focusing); next
+  chance Wed 04 Nov*. The minutes are less than the Free time box shows, because the slew (and a refocus after a
+  defocused block) must fit in too.
 - *KELT-1 b: no transit tonight*
 - *BL Cam: Moon too close (38° at best; default for a gibbous Moon 50°)*, or for a transit *Moon too close during
   the transit 22:10–00:45 (31°; your limit 40°)*. The words in brackets say which limit was used: *your limit 40°* is
@@ -370,9 +388,15 @@ keeps the camera angle fixed.
   **Moon distance at least** by phase; *Setup's default 30°* is its **Fixed** value (chapter 4).
 
 When another block took the room (a collision, or no free stretch left), a green **Plan this instead** button appears
-under the line. It rebuilds the night with that target first; the one that gave way then appears here instead. It
-only ever plans a ticked target. The result line says *✔ Rebuilt with WASP-12 b first.*, or *✖ Still didn't fit: …* when it cannot be done.
-The button is gray while a build or rebuild runs (*Wait for the build to finish: a change now would be lost.*).
+under the line. It rebuilds the night with that target first, before transits and timed events too (new in 1.6.0);
+the one that gave way then appears here instead, with its own button. When there is room for both, both stay. The choice
+holds when the night is built again; the newest choice wins. The button does not appear when only blocks you locked, set
+or marked are in the way (*… your own blocks leave it no room*): change those first. It only ever plans a ticked target.
+The result line says *✔ Rebuilt with WASP-12 b first.* and names any target that lost its place (*No longer planned that
+night: HAT-P-23 b.*), or *✖ Still didn't fit: …* when it cannot be done.
+
+A target you removed from the night is listed here too, with **Put it back**.
+Both buttons are gray while a build or rebuild runs (*Wait for the build to finish: a change now would be lost.*).
 
 **Free time.** Gaps of 15 minutes or more in the dark with nothing planned, for example *Free 00:36–01:02 (26 min)*. A good place
 for an extra any-time variable, or for flats and darks.
@@ -387,9 +411,11 @@ The forecast comes from Open-Meteo for your site each time you build or re-revie
 - on the plan card.
 
 Why dew matters for photometry: a dewing corrector or mirror dims the stars gradually, which looks like a slow
-trend in your light curve, or ruins a transit's egress. With **End dew-sensitive runs at the predicted dew onset**
-ticked in Setup, flexible blocks end at the dew onset (*⚠ Dew expected from 04:05: the block ends there*). Fixed-time
-blocks are not cut: a transit happens when it happens, so it gets a ⚠ instead, and you decide.
+trend in your light curve, or ruins a transit's egress. With **End campaigns and variables at dew
+onset** chosen in Setup, flexible blocks end at the dew onset (*⚠ Dew expected from 04:05: the block ends there*). When the
+dew comes so early that no useful block is left before it, the target is planned anyway, with *⚠ Dew expected from
+18:55*, and you decide. Fixed-time blocks are not cut either: a transit happens when it happens. With **Plan through it
+(dew heaters on)** nothing is cut and the dew is a plain note.
 
 Cloudy hours are not removed from the plan. A block that is mostly under 70 % cloud or more gets the note *Cloud ≥
 70 % forecast for most of this block*. It is a plain note, not a ⚠, and it does not put a ⚠ on the night's tab: the

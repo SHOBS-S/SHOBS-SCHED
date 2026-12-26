@@ -187,6 +187,7 @@ Values read from a frame are tagged *from FITS* and win over SHOBS-P's. Type ove
 |---|---|
 | **Mount** | **Equatorial (flips)** for a German equatorial mount that makes meridian flips, or **Alt-az**. |
 | **Tracks past the meridian** | How many minutes your equatorial mount can track past the meridian before it must flip (5 by default). |
+| **Flip after the meridian** | A late flip (new in 1.6.0): how many minutes after the meridian the flip is made, when a block needs one. 0 (the default) = at the meridian. It cannot be more than **Tracks past the meridian**. Gray for an alt-az mount. |
 | **Minimum altitude** | Degrees. No block is planned below it. 30° by default. |
 | **Maximum airmass** | No block is planned at a higher airmass. 2.0 by default (about 30° altitude). |
 | **Darkness to plan in** | **Astronomical (Sun −18°)** or **Nautical (Sun −12°)**. |
@@ -223,6 +224,13 @@ For every block:
 
 For a **fixed-time block**, a flip in the middle is noted (*Meridian flip at ~01:10; drop the frames during the
 flip*), and a flip during a transit gets a caution: *⚠ Meridian flip during the transit (23:05)*.
+
+**A late flip** (new in 1.6.0). Sometimes the meridian falls just before egress, and your mount can track on until the
+transit is over. Type those minutes in **Flip after the meridian** (for example 20) and set your mount, or the program
+that runs it, to the same. SHOBS-SCHED then plans, notes and draws every flip that long after the meridian: *Meridian
+flip at ~23:25 (20 min after its meridian); drop the frames during the flip*, the table's Meridian column reads *23:05
+(flip 23:25)*, and the plot's ▼ stands at 23:25. Before you use it, watch by daylight that nothing touches the
+pier that far past the meridian.
 
 For a **flexible block**, the planner tries to avoid the flip altogether:
 
@@ -335,9 +343,9 @@ magnetic declination, east positive) so the profile is turned to true north.
 
 | Field | What it does |
 |---|---|
-| **Forecast source** | Where the forecast comes from. In 1.5.0 the only source is **Open-Meteo** (free, no account). |
+| **Forecast source** | Where the forecast comes from. The only source so far is **Open-Meteo** (free, no account). |
 | **Dew when temp − dew point under** | The dew threshold: dew is expected from the first moment in the dark when the air temperature is less than this many degrees above the dew point. 2.5 °C by default. |
-| **End dew-sensitive runs at the predicted dew onset** | When ticked (the default), flexible blocks (campaigns and any-time variables) end when dew is expected. Fixed-time blocks are not cut; they get a ⚠ instead. |
+| **When dew is expected** | **End campaigns and variables at dew onset** (the default): flexible blocks end when dew is expected. When that leaves no useful block (dew early in the evening, or the time before it is taken), the target is still planned, with a ⚠ (new in 1.6.0; before, it was left off the whole night). Fixed-time blocks are never cut; they get a ⚠. **Plan through it (dew heaters on)**: nothing is cut, and the dew is only a plain note (*Dew expected from 18:55: heaters on*). |
 
 The forecast is fetched each time you build a schedule (chapter 6). It covers up to 16 days ahead, and is fetched
 again when the saved one is more than three hours old.

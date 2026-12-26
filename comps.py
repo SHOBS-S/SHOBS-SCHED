@@ -243,12 +243,12 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
     """The Build's comp step (network; on the worker thread): ask APASS once for every ticked target that has no
     readable SHOBS-P series and no saved comp check. A failure is remembered (measured_stars then says "catalog
     unreachable"); after PREFETCH_GIVE_UP failures in a row the rest are not asked this time (CDS and its mirrors
-    are down: no point waiting out each timeout). {"asked", "got", "failed"}. tg: the targets module to ask (the
+    are down: no point waiting out each timeout). {"asked", "got", "failed", "names" (of the targets that failed; 1.6.0)}. tg: the targets module to ask (the
     app passes its own; a copy without the comp check is not asked)."""
     if tg is None:
         import targets as tg
     if not all(hasattr(tg, n) for n in ("comp_stars", "saved_comp_stars", "comp_radius_arcmin", "_comp_key")):
-        return {"asked": 0, "got": 0, "failed": 0}
+        return {"asked": 0, "got": 0, "failed": 0, "names": []}
     want = []
     for t in targets:
         if not getattr(t, "enabled", True) or t.vmag is None or t.ra is None or t.dec is None:
@@ -261,13 +261,14 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
             _UNREACHABLE.discard(key)
             continue
         want.append((t, rad, key))
-    res = {"asked": 0, "got": 0, "failed": 0}
+    res = {"asked": 0, "got": 0, "failed": 0, "names": []}
     import time as _time
     now = _time.monotonic()
     if _DOWN["at"] is not None and now - _DOWN["at"] < PREFETCH_DOWN_S:
         for _t, _r, key in want:                      # it did not answer a few minutes ago: don't wait again
             _UNREACHABLE.add(key)
         res["failed"] = len(want)
+        res["names"] = [t.name for t, _r, _k in want]
         return res
     quick = getattr(tg, "quick_timeouts", None)
     misses = 0
@@ -276,6 +277,7 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
         if misses >= PREFETCH_GIVE_UP or _time.monotonic() - t0 > PREFETCH_DEADLINE_S:
             _UNREACHABLE.add(key)
             res["failed"] += 1
+            res["names"].append(t.name)
             continue
         if step is not None:
             step(f"Checking comp stars for {t.name} ({i} of {len(want)})")
@@ -292,6 +294,7 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
         except Exception as exc:
             _UNREACHABLE.add(key)
             res["failed"] += 1
+            res["names"].append(t.name)
             misses += 1
             try:
                 import settings

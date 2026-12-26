@@ -1015,7 +1015,7 @@ class Tools(unittest.TestCase):
         class CM:
             @staticmethod
             def prefetch(targets, optics, step, tg=None):
-                return {"asked": 2, "got": 0, "failed": 2}
+                return {"asked": 2, "got": 0, "failed": 2, "names": ["HD 219134", "S033"]}
         saved = dict(sa._MODULES)
         try:
             sa._MODULES["comps"] = CM
@@ -1024,8 +1024,8 @@ class Tools(unittest.TestCase):
         finally:
             sa._MODULES.clear()
             sa._MODULES.update(saved)
-        self.assertEqual(note, "Comp stars not checked for 2 targets (APASS did not answer); their exposures are "
-                               "judged on the target alone.")
+        self.assertEqual(note, "Comp stars not checked for HD 219134 and S033 (APASS did not answer): their "
+                               "exposures are judged on the target alone.")
 
 
 @unittest.skipUnless(HAVE_TK, "needs Tk")
