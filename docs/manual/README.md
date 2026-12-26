@@ -1,9 +1,9 @@
-# SHOBS-SCHED User's Manual (version 1.6.0)
+# SHOBS-SCHED User's Manual (version 1.7.0)
 
 **Shiloh Hill Observatory Photometry Scheduler (SHOBS-SCHED)**
 *Plans each night's photometry: transits, variable stars and campaigns.*
 
-> 1.6.0 edition, December 2026. Written for SHOBS-SCHED 1.6.0 and checked against the program; the screenshots
+> 1.7.0 edition, December 2026. Written for SHOBS-SCHED 1.7.0 and checked against the program; the screenshots
 > are real captures from SHOBS-SCHED on Windows, using a made-up example site. Each chapter is its own file in this
 > folder; this page is the table of contents. A PDF of the whole manual is built with
 > `python tools/build_manual_pdf.py`.
@@ -21,7 +21,8 @@
 
 4. **[Setup](04-setup.md)**: site and time zone, telescope and camera, reading a FITS frame, mount and meridian
    flips, limits and darkness, the default **Moon distance** (by Moon phase), the horizon profile, weather and dew,
-   **Suggestions and darks**, the new **Photometry noise** box (SHOBS-FLUX instrument profiles, or your own values),
+   **Suggestions and darks**, the **Photometry noise** box (SHOBS-FLUX instrument profiles, or your own values), the
+   **NINA sequence** box (new in 1.7.0),
    **Dates** and the **Observer code**, the source tags (*from SHOBS-P*, *from FITS*, *set here*, *from FLUX*, *estimate*), and the planner settings you do
    not see.
 5. **[Targets](05-targets.md)**: the Campaigns, Transits and Variables boxes, the **Plan** tick, **Priority**,
@@ -38,7 +39,8 @@
    the out-of-date warning.
 7. **[OBSPlan: the plan card, ASIAIR and NINA](07-obsplan.md)**: printing (with or without the night plots, the
    verdict under each exposure),
-   **Export to ASIAIR**, **Copy ASIAIR list**, **Export to NINA**, the camera angle.
+   **Export to ASIAIR**, **Copy ASIAIR list**, **NINA sequence** (new in 1.7.0: the whole night, ready to run), **NINA
+   target list**, the camera angle.
 
 ## Part 3: Reference
 

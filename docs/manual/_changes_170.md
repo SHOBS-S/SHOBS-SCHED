@@ -1,0 +1,14 @@
+# SHOBS-SCHED 1.7.0: changes and the manual work they need
+
+The full NINA sequence (GitHub #1), John's go-ahead 26 Dec 2026.
+
+| # | Change | Manual | Shots (RESHOOT before release) |
+|---|--------|--------|-------|
+| 1 | **NINA sequence** button (`nina_sequence.py`): the night as a NINA 3.2 Advanced Sequencer file; **Export to NINA** is now **NINA target list** | ch 1, 3, 7, 10 | `07-obsplan-page`; a new shot of the result lines |
+| 2 | Setup's **NINA sequence** box (`nina_*` options, `focus_each_target`) | ch 4 | `04-setup-page` |
+| 3 | **Stop after** N frames (`Target.frame_count`, `Block.count`, `planner.count_minutes`) | ch 5, 6 | the Edit shot that shows Observing |
+| 4 | **Field center** (`Target.center_ra`, `center_dec`), used by all three exports | ch 5 | the Edit shot that shows Target |
+| 5 | Fixed: NINA's position angle is 360 less ASIAIR's (`export.nina_angle`) | ch 4, 7, 11 | `07-obsplan-page` (the angle line) |
+| 6 | Version 1.7.0 | README, ch 1, ch 9 | every shot showing the sidebar's version |
+
+The 1.6.0 list (`_changes_160.md`) is still to be shot too.

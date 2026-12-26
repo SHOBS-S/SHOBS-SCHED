@@ -106,8 +106,8 @@ The card is black on white with big times, so you can read it at the telescope b
 
 ## Step 5: Send the night to ASIAIR
 
-1. On the OBSPlan page, find the night's heading on the card. Beside it are **Export to ASIAIR**, **Export to NINA**
-   and **Copy ASIAIR list**.
+1. On the OBSPlan page, find the night's heading on the card. Beside it are **Export to ASIAIR**, **NINA sequence**,
+   **NINA target list** and **Copy ASIAIR list**. (Do you run NINA? Press **NINA sequence** instead: chapter 7.)
 2. Press **Export to ASIAIR**. A line under the heading says where the file went, for example *✔ ASIAIR: saved 2
    targets for Sat 14 Nov to C:\Users\you\Downloads\SHOBS-SCHED_ASIAIR_2026-11-14.csv. In ASIAIR's Plan: Add →
    Import, and paste the file's text.*

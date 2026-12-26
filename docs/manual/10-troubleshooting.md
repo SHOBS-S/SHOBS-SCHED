@@ -36,7 +36,7 @@ The sections:
 - **2. Sky and events**: dark times, transit times, a no-transit window and a meridian time, against a known week of
   hand-made plans (each within a few minutes).
 - **3. Planner**: those five nights built again (every target placed, no overlaps), and a seven-night build.
-- **4. Weather and export**: a recorded forecast, the nightly table, the ASIAIR list and the plan card.
+- **4. Weather and export**: a recorded forecast, the nightly table, the ASIAIR list, a NINA sequence and the plan card.
 - **4b. Exposure by S/N** (new in 1.4.0): the shared `shobs_profile.py` file is the version SHOBS-SCHED was built
   with; with no SHOBS-FLUX profile the numbers are a rough estimate, and the cold start predicts the same peak as
   1.3.0; the example SHOBS-FLUX profile is found; rough numbers keep a transit on Longest safe; TOI-2046 b by S/N

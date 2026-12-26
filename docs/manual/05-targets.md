@@ -320,6 +320,11 @@ others.
 **Name**, **Group** (**Transit**, **Variable** or **Campaign**: which box the target sits in, and how it is planned),
 **Priority**, **RA (J2000)** (`hh:mm:ss`), **Dec (J2000)** (`±dd:mm:ss`) and **V magnitude**.
 
+**Field center RA** and **Field center Dec** (new in 1.7.0): where to point the telescope, when the best framing is not
+centered on the target (to keep good comp stars on the frame, for example). The ASIAIR and NINA files then carry this
+position. Leave both empty to center on the target. The plan itself (altitude, meridian, Moon) always uses the target.
+A center more than 2° from the target is refused as a typing slip.
+
 Moving a target to another group: a planet moved out of Transits loses its ephemeris (the dialog warns *⚠ Saving
 moves … out of Transits; its ephemeris is dropped.*) and becomes its star. A star moved into Transits needs a typed
 period and Tc; if it has transiting planets, the dialog suggests adding the planet on the Targets page instead.
@@ -506,7 +511,8 @@ exposure in seconds, or choose Best precision or Longest safe.*
 | Field | What it does |
 |---|---|
 | **Seconds between frames (full interval, this target)** | The whole frame-to-frame time, exposure plus download and save, for this target only. Empty: the exposure plus Setup's per-frame overhead. Used to count frames. |
-| **Block length** | Minutes you want per visit (flexible targets: campaigns and any-time variables). 120 by default. |
+| **Stop after** | Frames (new in 1.7.0; flexible targets). Empty: the clock ends the run. With a number, the block's length follows from it: the frames, times the seconds per frame, plus 5 minutes to spare for slow downloads. The line below says the result (*200 frames, one every 32 s: the block is 112 min, 5 of them to spare.*). It needs **My exposure** or **Seconds between frames**, so that the time per frame is known. Gray for a transit, whose hours are set by the sky. |
+| **Block length** | Minutes you want per visit (flexible targets: campaigns and any-time variables). 120 by default. Gray while **Stop after** sets it. |
 | **Shortest useful block** | The fewest minutes worth a visit. 45 by default. A visit shorter than this is not planned. |
 | **Goal** | Nights a week (0 to 7) for a campaign; 0 = no goal. |
 | **Own minimum altitude** | This target's own limit, above the site's. Empty = the site's. |

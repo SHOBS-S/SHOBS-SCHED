@@ -185,6 +185,11 @@ def s4_weather_export():
     check("nightly table rows", len(rows) == len(n.blocks) and all(r.get("time") for r in rows))
     csv = export.asiair_csv([n], by_id, site, optics=optics)
     check("ASIAIR CSV", csv.count("\n") + 1 == 1 + len({b["target_id"] for b in n.blocks}), csv.splitlines()[0][:60])
+    import nina_sequence
+    root, seq = nina_sequence.sequence(n, by_id, site, optics, dict(settings.DEFAULT_OPTIONS))
+    back = json.loads(nina_sequence.text(root))["Items"]["$values"] if root else []
+    check("NINA sequence", len(back) == 3 and len(back[1]["Items"]["$values"]) == len(seq["runs"]) > 0,
+          f"{len(seq['runs'])} targets")
     html = export.plan_card_html([n], site, settings.default_settings(), targets_by_id=by_id)
     check("plan card HTML", "K2-29 b" in html and "HD 219134" in html)
 

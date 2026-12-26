@@ -131,6 +131,40 @@ def _is_fixed(t: Target) -> bool:
     return False
 
 
+COUNT_SPARE_MIN = 5.0          # added to a block sized for a frame count, so a slow download does not cost the last
+                               # frames (it also covers a flip's flip_settle_min)
+COUNT_MAX_MIN = 900.0
+
+
+def frame_count(t: Target | None) -> int | None:
+    """The target's own frame count (1.7.0), or None: the clock ends its runs. A transit or a timed event is always
+    ended by the clock: its hours are set by the sky."""
+    try:
+        n = int(t.frame_count or 0) if t is not None else 0
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 and not _is_fixed(t) else None
+
+
+def count_minutes(t: Target | None, optics=None) -> float | None:
+    """Minutes a block needs for the target's frame count, COUNT_SPARE_MIN included; None without a count, or when
+    the seconds per frame are not known beforehand (neither My exposure nor Seconds between frames)."""
+    n = frame_count(t)
+    if n is None:
+        return None
+    own = float(t.exposure_s) if t.exposure_s and t.exposure_mode in ("own", "") else 0.0
+    if not own and not t.cycle_s:
+        return None
+    per, _how = frame_cycle_s(t, own, optics)
+    return min(COUNT_MAX_MIN, math.ceil(n * per / 60.0 - 1e-9) + COUNT_SPARE_MIN)
+
+
+def sized_for_count(t: Target, optics=None) -> Target:
+    """The target with its block length set by its frame count (itself when it has none)."""
+    m = count_minutes(t, optics)
+    return t if m is None else replace(t, block_min=m, min_block_min=min(float(t.min_block_min or 45.0), m))
+
+
 def _defocused(t: Target | None) -> bool:
     return bool(t and "defocus" in (t.notes or "").lower())
 
@@ -1122,7 +1156,7 @@ class _Night:
         self.d = d
         self.site = site
         self.optics = optics
-        self.targets = list(targets or [])
+        self.targets = [sized_for_count(t, optics) for t in targets or []]
         self.o = _opts(options)
         self.locked = list(locked or [])
         self.weather = weather or None
@@ -1151,7 +1185,7 @@ class _Night:
         same = (a is not None and b is not None and a.ra is not None and b.ra is not None
                 and float(sky.sep_deg(a.ra, a.dec, b.ra, b.dec)) < 1.0 / 60.0)
         g = 0.0 if same else float(self.o["overhead_slew_min"])
-        if _defocused(a) and not _defocused(b):
+        if (_defocused(a) and not _defocused(b)) or (self.o.get("focus_each_target") and not same):
             g += float(self.o["overhead_focus_min"])
         return g * MIN
 
@@ -2101,6 +2135,13 @@ class _Night:
         if how == "cycle":
             notes.append(f"Frames every {per:g} s (your seconds between frames)")
         b.frames = int(usable * 60.0 / per) if per > 0 else None
+        b.count = frame_count(t)                        # 1.7.0: the target's own frame count
+        if b.count and b.frames is not None:
+            if b.frames < b.count:
+                notes.append(f"Room for about {b.frames} of your {b.count} frames")
+            else:
+                b.frames = b.count
+                notes.append(f"Stops at your {b.count} frames")
         if b.t1 is not None and b.t4 is not None and per > 0:
             ov = max(0.0, (min(b.t4, b.end) - max(b.t1, b.start)) * 1440.0)
             if flip_in_transit:

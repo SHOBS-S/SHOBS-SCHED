@@ -250,6 +250,15 @@ def fov_arcmin(optics) -> tuple[float, float]:
     return DEFAULT_FOV_ARCMIN
 
 
+def export_coords(b, targets_by_id) -> tuple:
+    """Where the telescope points for this block: the target's field center when it has one (1.7.0), else the target
+    itself; (None, None) without coordinates."""
+    t = _target((targets_by_id or {}).get(b.target_id))
+    if t is not None and t.center_ra is not None and t.center_dec is not None:
+        return float(t.center_ra), float(t.center_dec)
+    return _coords(b, targets_by_id)
+
+
 def asiair_targets(nights, targets_by_id, site: Site | None = None) -> tuple[list[dict], list[str]]:
     """Targets to export, in the order their first block starts (each once): [{name, ra, dec, vmag, kind}], and the
     names skipped for want of coordinates."""
@@ -263,7 +272,7 @@ def asiair_targets(nights, targets_by_id, site: Site | None = None) -> tuple[lis
         if key in seen:
             continue
         seen.add(key)
-        ra, dec = _coords(b, targets_by_id)
+        ra, dec = export_coords(b, targets_by_id)
         if ra is None:
             skipped.append(b.name)
             continue
@@ -286,6 +295,21 @@ def asiair_angle(optics) -> float:
         a = 0.0
     a %= 360.0
     return 0.0 if round(a, 2) >= 360.0 else a
+
+
+def nina_angle(optics, options=None) -> float:
+    """The position angle NINA uses for the usual framing (°, 0 to <360, counted east of north). Setup's own "Position
+    angle in NINA" when typed. Else worked out from the usual camera angle, which is ASIAIR's: ASIAIR counts the other
+    way round, so 30° there is 330° in NINA (measured on John's rig, 20 Dec 2026). 0 when neither is set."""
+    try:
+        a = (options or {}).get("nina_angle_deg")
+        a = float(a) if a is not None else (360.0 - asiair_angle(optics))
+    except (TypeError, ValueError):
+        a = 360.0 - asiair_angle(optics)
+    if a != a:
+        a = 360.0 - asiair_angle(optics)
+    a = round(a % 360.0, 2)
+    return 0.0 if a >= 360.0 else a
 
 
 def asiair_csv(nights, targets_by_id, site: Site | None = None, *, style: str = "mosaic", optics=None,
@@ -337,8 +361,7 @@ def asiair_csv(nights, targets_by_id, site: Site | None = None, *, style: str = 
 # values as the ASIAIR list, but as proper CSV (no space after the commas; fields with quotes are quoted with the
 # quote doubled, as CsvHelper expects). Names keep their real spelling (Unicode is fine: NINA reads UTF-8).
 # NINA's own Target Scheduler plugin plans several nights itself: we do not feed it.
-# TODO (NINA level 2, GitHub issue): a full Advanced Sequencer file (.json) with the night's times, exposures, frame
-# counts and the meridian flip, so NINA runs the night as planned. Not built yet.
+# The full Advanced Sequencer file (.json: times, exposures, frame counts, flip) is nina_sequence.py (1.7.0, #1).
 
 NINA_HEADER = ["Pane", "RA", "DEC", "Position Angle (East)", "Pane width (arcmins)", "Pane height (arcmins)",
                "Overlap", "Row", "Column"]
@@ -350,13 +373,13 @@ def nina_name(name: str) -> str:
     return " ".join(t.split()) or "Target"
 
 
-def nina_csv(nights, targets_by_id, site: Site | None = None, *, optics=None) -> str:
+def nina_csv(nights, targets_by_id, site: Site | None = None, *, optics=None, options=None) -> str:
     """Target list for N.I.N.A.'s Sequencer → Import targets (Telescopius mosaic CSV; see the comment above): one
-    row per target in time order (each once), RA/Dec J2000, position angle = Setup's usual camera angle. Ends with
+    row per target in time order (each once), RA/Dec J2000, position angle as NINA counts it (nina_angle). Ends with
     a newline."""
     rows, _skipped = asiair_targets(nights, targets_by_id, site)
     fw, fh = fov_arcmin(optics)
-    pa = asiair_angle(optics)
+    pa = nina_angle(optics, options)
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
     w.writerow(NINA_HEADER)
@@ -368,19 +391,20 @@ def nina_csv(nights, targets_by_id, site: Site | None = None, *, optics=None) ->
 
 # ---- one night's file -----------------------------------------------------------------------------------------------
 
-PROGRAMS = {"asiair": "ASIAIR", "nina": "NINA"}
+PROGRAMS = {"asiair": "ASIAIR", "nina": "NINA", "sequence": "NINA_sequence"}
 
 
 def night_file_name(program: str, night_date) -> str:
-    """'SHOBS-SCHED_ASIAIR_2026-10-20.csv' / 'SHOBS-SCHED_NINA_2026-10-20.csv'."""
+    """'SHOBS-SCHED_ASIAIR_2026-10-20.csv', 'SHOBS-SCHED_NINA_2026-10-20.csv', 'SHOBS-SCHED_NINA_sequence_2026-10-20.json'."""
     tag = PROGRAMS.get(str(program).lower(), str(program).upper())
-    return f"SHOBS-SCHED_{tag}_{str(night_date)[:10]}.csv"
+    ext = "json" if str(program).lower() == "sequence" else "csv"
+    return f"SHOBS-SCHED_{tag}_{str(night_date)[:10]}.{ext}"
 
 
-def night_file_text(program: str, night, targets_by_id, site: Site | None = None, *, optics=None) -> str:
+def night_file_text(program: str, night, targets_by_id, site: Site | None = None, *, optics=None, options=None) -> str:
     """The file for ONE night (both programs plan one night at a time)."""
     if str(program).lower() == "nina":
-        return nina_csv([night], targets_by_id, site, optics=optics)
+        return nina_csv([night], targets_by_id, site, optics=optics, options=options)
     return asiair_csv([night], targets_by_id, site, optics=optics)     # byte for byte v1.0.0's Save CSV
 
 

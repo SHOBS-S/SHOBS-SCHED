@@ -149,8 +149,8 @@ Three more fields:
   own **Seconds between frames** (in its Edit dialog, chapter 5) is the whole frame-to-frame interval and wins for
   that target.
 - **Usual camera angle (rotator)**: the angle your camera usually sits at, in degrees (*empty = 0*). It is written to
-  the ASIAIR and NINA lists as the position angle, so the plan frames the field the way your flats were taken
-  (chapter 7).
+  the ASIAIR list as the position angle, so the plan frames the field the way your flats were taken, and turned into
+  NINA's own way of counting for the NINA files (see **NINA sequence** below, and chapter 7).
 - **Defocus widens stars ×**: how much wider a star gets when you defocus (1.5 by default). It applies to targets
   whose notes contain the word "defocus" (chapter 5), so their exposure estimate allows for the spread-out light.
 
@@ -496,6 +496,22 @@ Why this matters for photometry: with these numbers SHOBS-SCHED can tell you, be
 is deep enough to see with your telescope, and which exposure gives the best light curve. How it works it out is in
 chapter 5, "How SHOBS-SCHED works out the S/N".
 
+## NINA sequence
+
+New in 1.7.0. What the **NINA sequence** button (chapter 7) needs beyond the plan. Leave the box alone if you do not use
+NINA.
+
+| Field | What it is |
+|---|---|
+| **Cool the camera to** | °C. The sequence cools the camera first and warms it at the end. Empty: it does neither. |
+| **Offset** | The camera's offset. Use the one your bias and darks were taken with. Empty: the camera's own setting in NINA. The gain comes from **Gain setting** in **Telescope and camera**. |
+| **Stop a target below** | Degrees of altitude, 30 by default. NINA stops a target that sinks to it, and does not start a rising one before it gets there. It is separate from **Minimum altitude**, which limits the plan. |
+| **Defocus by** | Focuser steps moved after autofocus, for targets with "defocus" in their notes. Negative moves inward. |
+| **Position angle in NINA** | Degrees. NINA counts the angle the other way round from ASIAIR: 30° in ASIAIR is 330° in NINA. Empty: worked out from your **Usual camera angle**; the line under the box says the result. Type NINA's own number if yours differs (for example when the usual angle was read from a frame NINA took). |
+| **Leave time to autofocus before every target** | Ticked: the plan leaves the minutes for it between blocks, so every target is refocused. Not ticked: NINA focuses at the start of the night, after a defocused target, and wherever the plan happens to leave the time. |
+
+The tick changes the plan, so build the schedule again after changing it. The other fields change only the NINA files.
+
 ## Saving
 
 Press the green **Save** button at the bottom. It says **✔ Saved.**, and the status strip says **✔ Setup saved.**
@@ -523,7 +539,7 @@ editing the file by hand.
 | `baseline_min` | 60 | Minutes of baseline wanted before ingress and after egress of a planned transit. |
 | `baseline_trim_min` | 20 | The shortest baseline a side when a transit has to share the night with another fixed target. |
 | `overhead_slew_min` | 3 | Minutes between blocks for slew, settle and plate solve. |
-| `overhead_focus_min` | 5 | Minutes for autofocus at the start of the night, and after a defocused block. |
+| `overhead_focus_min` | 5 | Minutes for autofocus at the start of the night, after a defocused block, and before every target when Setup's **Leave time to autofocus before every target** is ticked. |
 | `flip_lead_min` | 12 | How long before the meridian a block starts so the mount flips at the start. |
 | `flip_settle_min` | 4 | Minutes lost to a flip. |
 | `min_gap_report_min` | 15 | Free gaps shorter than this are not listed. |
@@ -538,7 +554,8 @@ The suggestion filter (`suggest_vmin`, `suggest_vmax`, `suggest_min_depth`, `sug
 Priority choices and the **Hide out of reach** tick of **Find suggested transits…** (`suggest_exoclock_levels`,
 `suggest_exofop_max`, `suggest_hide_out_of_reach`), set in its window (chapter 5). The **Photometry noise** box keeps
 its values there too: `snr_profile` (`auto`, `none` or a profile's name), `snr_zp`, `snr_k`, `snr_sky`, `snr_fwhm`,
-`snr_read_noise`, `snr_dark` and `snr_cy`.
+`snr_read_noise`, `snr_dark` and `snr_cy`; and the **NINA sequence** box: `nina_cool_c`, `nina_offset`,
+`nina_min_alt`, `nina_defocus_steps`, `nina_angle_deg` and `focus_each_target`.
 
 `fwhm_arcsec` and `target_peak_frac` (in the table above) are used by the S/N too: the first is the seeing when the
 Photometry noise box has none, the second the "aim" that **Best precision** and **Longest safe** keep the peak under.

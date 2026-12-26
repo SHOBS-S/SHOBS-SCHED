@@ -46,13 +46,25 @@ SHOBS-FLUX instrument profile, if there is one, makes the exposure-by-S/N verdic
    forward and puts missed targets back in the pool.
 4. **OBSPlan** — the plan card itself, on screen: print it (with or without the night plots), or send one night at a
    time to **ASIAIR** (a CSV for its Plan import, saved to Downloads or a folder that syncs to your tablet/phone) or
-   to **NINA** (a target list for the Sequencer's *Import targets*).
+   to **NINA**: a complete sequence that runs the night as planned, or a target list for *Import targets*.
 
 All times are shown on your **site's clock**, whatever time zone the computer is set to, and labeled
 "Local time (UTC−4)" (on a daylight-saving night "Local time (UTC−4 → UTC−5)").
 
 Setup can also **read your camera from a FITS frame** (camera, gain, e⁻/ADU, pixel size, focal length, binning,
 camera angle), and every Setup value is tagged with where it came from: *from SHOBS-P*, *from FITS* or *set here*.
+
+## New in 1.7.0
+
+* **NINA runs the night.** **NINA sequence** on the OBSPlan page writes the whole night as a file for NINA's Advanced
+  Sequencer: cool and unpark; each target slewed, centered, guided and focused in time for its planned start; its
+  exposure, gain, offset and wait between frames; the meridian flip where one is planned; the planned end; then stop
+  guiding, park and warm up. Setup's new **NINA sequence** box holds what the plan does not know.
+* **Stop after so many frames.** A target can have its own frame count (Edit). The block's length follows from it, so
+  the time and the frames on the card agree. Without one, the clock ends the run, as before.
+* **A field center for each target** (Edit), when the best framing for the comp stars is not centered on the target.
+* **Fixed: the camera angle in the NINA target list.** NINA counts the angle the other way round from ASIAIR (30° in
+  ASIAIR is 330° in NINA). Both NINA files now carry NINA's angle; the ASIAIR list is unchanged.
 
 ## New in 1.6.0
 
@@ -205,7 +217,7 @@ Settings live in your home folder: `.shobs_sched_settings.json`, `.shobs_sched_t
 
 ## Documentation
 
-**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.6.0) walks you through the program
+**[The SHOBS-SCHED User's Manual](docs/manual/README.md)** (written for version 1.7.0) walks you through the program
 step by step: installing, your first night, the Setup, Targets, Schedule and OBSPlan pages, the busy bar and messages,
 troubleshooting and a glossary. A PDF of the whole manual can be built with `python tools/build_manual_pdf.py`.
 

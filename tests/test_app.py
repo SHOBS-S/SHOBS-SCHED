@@ -247,7 +247,7 @@ def make_fakes():
 
     ex.table_rows, ex.asiair_csv, ex.asiair_targets = table_rows, asiair_csv, asiair_targets
 
-    def night_file_text(program, night, targets_by_id, site=None, optics=None):
+    def night_file_text(program, night, targets_by_id, site=None, optics=None, options=None):
         rows, _ = asiair_targets([night], targets_by_id, site)
         head = "Pane,RA,DEC" if program == "nina" else "Pane, RA, DEC"
         return "\n".join([head] + [f"{r['name']}, 1, 2" for r in rows]) + "\n"
@@ -991,8 +991,8 @@ class TestAppWithFakes(Base):
         page.refresh()
         iso = "2026-10-20"
         self.assertIn(iso, page.nights_ui)
-        self.assertEqual(set(page.nights_ui[iso]["buttons"]), {"asiair", "nina", "copy"},
-                         "per night: Export to ASIAIR, Export to NINA, Copy")
+        self.assertEqual(set(page.nights_ui[iso]["buttons"]), {"asiair", "sequence", "nina", "copy"},
+                         "per night: Export to ASIAIR, NINA sequence, NINA target list, Copy")
         self.assertIn(downloads, page.folder_var.get(), "no folder chosen: Downloads")
         # ASIAIR: to Downloads, full path in a ✔ line, Open folder / Open in Notepad, contents behind a toggle
         page.nights_ui[iso]["buttons"]["asiair"].invoke()
@@ -1022,7 +1022,7 @@ class TestAppWithFakes(Base):
         self.assertEqual(page.export_night(iso, "asiair"), os.path.join(cloud, "SHOBS-SCHED_ASIAIR_2026-10-20.csv"))
         # NINA goes to Downloads
         self.assertEqual(page.export_night(iso, "nina"), os.path.join(downloads, "SHOBS-SCHED_NINA_2026-10-20.csv"))
-        self.assertTrue(page.msg_var.get().startswith("✔ NINA: saved"), page.msg_var.get())
+        self.assertTrue(page.msg_var.get().startswith("✔ NINA target list: saved"), page.msg_var.get())
         # the folder vanished: ⚠ and the file goes to Downloads
         shutil.rmtree(cloud)
         page.refresh()
@@ -1895,7 +1895,8 @@ class TestAppWithRealModules(Base):
         # the usual camera angle goes into the list, and the page says so
         app.settings["optics"]["camera_angle_deg"] = 30.0
         app.pages[3].update_preview()
-        self.assertIn("position angle 30.00°", app.pages[3].angle_var.get())
+        self.assertIn("ASIAIR list: 30.00°", app.pages[3].angle_var.get())
+        self.assertIn("NINA files: 330.00°", app.pages[3].angle_var.get())      # 1.7.0: NINA counts the other way
         app.pages[3].copy_csv()
         self.assertIn("Position angle 30.00°", app.pages[3].msg_var.get())
         self.assertEqual(app.clipboard_get().split("\n")[1].split(", ")[3], "30.00")

@@ -253,6 +253,10 @@ class Target:
     cadence_overhead_s: float | None = 3.0    # old per-frame overhead field (kept for old files); a value other
                                               # than the old 3 s default still applies (planner.frame_cycle_s)
     cycle_s: float | None = None              # "seconds between frames" (total cycle); None = exposure + overhead
+    frame_count: int | None = None            # 1.7.0 (NINA, #1): stop after this many frames; the block's length
+                                              # follows from it (planner.count_minutes); None = the clock ends the run
+    center_ra: float | None = None            # 1.7.0: where the telescope points, when not at the target itself (to
+    center_dec: float | None = None           # keep comp stars on the frame); degrees J2000; None = the target
     notes: str = ""
     shobs_p_series: str = ""                  # 1.4.1 (#6): the target's SHOBS-P series file (.cvseries), READ ONLY:
                                               # its comp and check stars join the saturation check
@@ -339,6 +343,8 @@ class Block:
                                               # with "?" from a rough estimate; or ""
     precision_bin: float | None = None        # relative flux scatter per 10-minute bin
     frames: int | None = None
+    count: int | None = None                  # 1.7.0: the target's own frame count (Target.frame_count) this block was
+                                              # sized for; None = the clock ends it
     frames_in_transit: int | None = None
     cycle_s: float | None = None              # seconds per frame used for the frame counts
     peak_adu: float | None = None

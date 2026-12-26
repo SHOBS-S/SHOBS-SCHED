@@ -176,7 +176,7 @@ budget** for faint stars.
 **Plan card** — The printed plan: for each night, the dark hours, Moon, weather, night plot, nightly table, flats,
 darks and free time. Made on the OBSPlan page.
 
-**Position angle (camera angle)** — The angle of the camera on the sky. Written to the ASIAIR and NINA lists from
+**Position angle (camera angle)** — The angle of the camera on the sky. Written to the ASIAIR and NINA files (which count it in opposite directions) from
 Setup's **Usual camera angle**.
 
 **ppt (parts per thousand)** — A thousandth of the star's light: 1 ppt = 0.1 % = about 0.0011 mag. Precisions and

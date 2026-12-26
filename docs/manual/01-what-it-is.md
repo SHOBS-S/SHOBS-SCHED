@@ -37,7 +37,8 @@ What it does **not** do:
 - **It does not plan deep-sky imaging.** It has no idea of "hours of integration per filter" on a nebula or galaxy.
   General imaging planners do that job better.
 - **It does not run your camera or mount.** It writes a plan; ASIAIR, NINA or your capture program runs the night.
-  The ASIAIR and NINA files carry the targets' positions only; times, exposures and notes stay on the plan card.
+  For NINA it can write the whole night as a sequence (new in 1.7.0). The ASIAIR and NINA target lists carry positions
+  only; times, exposures and notes stay on the plan card.
 - **It does not reduce your frames.** That is SHOBS-P's job (below).
 - **It needs the internet for lookups and the weather.** Target lookups (NASA Exoplanet Archive, AAVSO VSX, VizieR,
   SIMBAD) and the forecast (Open-Meteo) need a connection. When SIMBAD or VizieR does not answer, a mirror of it is
@@ -48,7 +49,7 @@ What it does **not** do:
 SHOBS-SCHED has one main window. The blue sidebar on the left reads **Shiloh Hill / Observatory / Photometry /
 Scheduler**, with **(SHOBS-SCHED)** under it and the line *Plans each night's photometry: transits, variable stars
 and campaigns*. Below that are the four steps, then **History** (what was planned and what happened on past
-nights; chapter 6), and at the bottom **Credits and sources** and the version number (**Version 1.6.0**).
+nights; chapter 6), and at the bottom **Credits and sources** and the version number (**Version 1.7.0**).
 
 ![The SHOBS-SCHED window: sidebar with the four steps and History, the white page area with its title, and the status strip along the bottom](img/01-window-parts.png)
 

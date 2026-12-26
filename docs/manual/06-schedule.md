@@ -127,7 +127,8 @@ The planner fills each night in a fixed order. Knowing it helps you read the pla
    Setup's default **Moon distance at least**, by the Moon's phase that night), **Only between**, and its no-transit
    windows.
 4. **Overheads.** A few minutes between blocks for slewing and plate solving, autofocus at the start of the night,
-   and a refocus after a defocused target.
+   and a refocus after a defocused target (or before every target, with Setup's **Leave time to autofocus before every
+   target**).
 5. **Weather.** With **End campaigns and variables at dew onset** (Setup, chapter 4), flexible blocks end when dew is
    expected, unless that leaves no useful block: then the target is planned with a ⚠.
 
@@ -279,6 +280,8 @@ full, each caution on its own line: a ⚠ line for one that needs you, a plain l
 - **Clouds**: *Cloud ≥ 70 % forecast for most of this block*. A plain note, not a caution.
 - **Your own frame interval**: *Frames every 45 s (your seconds between frames)*.
 - **Defocused targets**: *Refocus after this block*.
+- **Targets with a frame count** (new in 1.7.0): *Stops at your 200 frames*, or *Room for about 150 of your 200 frames*
+  when the block had to be shorter.
 - Your own notes from the target's Edit dialog.
 
 ### Cautions

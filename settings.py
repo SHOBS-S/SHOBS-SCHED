@@ -19,7 +19,7 @@ from models import Optics, Schedule, Site, Target
 
 APP_NAME = "SHOBS-SCHED"
 APP_TITLE = "Shiloh Hill Observatory – Photometry Scheduler (SHOBS-SCHED)"
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 REPO = "SHOBS-S/SHOBS-SCHED"   # GitHub: releases, and the new-version check (shobs_update.py, #5)
 
 
@@ -65,6 +65,8 @@ DEFAULT_OPTIONS = {
     # building the night
     "overhead_slew_min": 3.0,          # slew + settle + plate solve/re-center between blocks
     "overhead_focus_min": 5.0,         # autofocus at the start of the night and when a block asks for it
+    "focus_each_target": False,        # 1.7.0: leave time for an autofocus before every target (not only at dusk and
+                                       # after a defocused block)
     "flip_lead_min": 12.0,             # start a block this long before its meridian and let the mount flip (10–15)
     "flip_settle_min": 4.0,            # time lost to the flip itself (slew, solve, guide restart)
     "baseline_min": 60.0,              # wanted out-of-transit baseline each side for planned transits
@@ -115,8 +117,18 @@ DEFAULT_OPTIONS = {
     "snr_read_noise": None,            # e⁻
     "snr_dark": None,                  # e⁻ per pixel per second
     "snr_cy": None,                    # Young's scintillation C_Y
+    # the full NINA sequence (1.7.0, GitHub #1; nina_sequence.py)
+    "nina_cool_c": None,               # camera temperature to cool to, °C (None = the file does not cool or warm)
+    "nina_offset": None,               # camera offset (None = the camera's own setting in NINA)
+    "nina_min_alt": 30.0,              # NINA stops a target that sinks to this altitude
+    "nina_defocus_steps": None,        # focuser steps added after autofocus for a "defocus" target
+    "nina_angle_deg": None,            # position angle NINA shows for the usual framing; None = 360 − the ASIAIR one
     "suggest_hide_out_of_reach": False,   # Find suggested transits: leave out those whose S/N verdict is Out of reach
 }
+
+
+# options that change only the files written for NINA, never the plan (no "Plan out of date" when one is changed)
+EXPORT_ONLY = frozenset({"nina_cool_c", "nina_offset", "nina_min_alt", "nina_defocus_steps", "nina_angle_deg"})
 
 
 def default_settings() -> dict:

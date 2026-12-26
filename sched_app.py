@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import dataclasses
 import importlib
 import io
 import math
@@ -1503,6 +1504,7 @@ class SetupPage:
         self.groups.append(self._weather_group(g))
         self.groups.append(self._suggest_group(g))
         self.groups.append(self._snr_group(g))
+        self.groups.append(self._nina_group(g))
         self._columns = 0
         g.bind("<Configure>", self._layout, add="+")
         self._layout()
@@ -1806,6 +1808,43 @@ class SetupPage:
                            "shoot” lists only the others.")
         return box
 
+    def _nina_group(self, g):
+        """What the full NINA sequence needs beyond the plan (1.7.0, GitHub #1; nina_sequence.py)."""
+        box = self._box(g, "NINA sequence")
+        self._entry(box, 0, "Cool the camera to", "options.nina_cool_c", "°C; empty = leave the cooler alone", width=6,
+                    tag=False)
+        self._entry(box, 1, "Offset", "options.nina_offset", "empty = the camera's own in NINA", width=6, tag=False)
+        self._entry(box, 2, "Stop a target below", "options.nina_min_alt", "° altitude", width=6, tag=False)
+        self._entry(box, 3, "Defocus by", "options.nina_defocus_steps", "focuser steps after autofocus (“defocus” "
+                    "targets)", width=6, tag=False)
+        self._entry(box, 4, "Position angle in NINA", "options.nina_angle_deg", "", width=6, tag=False)
+        self.nina_angle_hint = self._hint(box, 5, "")
+        for k in ("options.nina_angle_deg", "optics.camera_angle_deg"):
+            self.vars[k].trace_add("write", lambda *_a: self._nina_angle_hint())
+        self.vars["options.focus_each_target"] = tk.BooleanVar()
+        ttk.Checkbutton(box, text="Leave time to autofocus before every target", style="Card.TCheckbutton",
+                        variable=self.vars["options.focus_each_target"]).grid(row=6, column=0, columnspan=2,
+                                                                              sticky="w", pady=px(self.app, 2))
+        self._hint(box, 7, "Used by NINA sequence on the OBSPlan page. The gain, binning and download time come from "
+                           "Telescope and camera. The autofocus tick changes the plan itself; without it, NINA "
+                           "focuses only where the plan leaves the time.")
+        return box
+
+    def _nina_angle_hint(self):
+        """Says which angle NINA gets while its box is empty."""
+        if not hasattr(self, "nina_angle_hint"):
+            return
+        ex = mod("export")
+        text = "NINA counts the angle the other way round from ASIAIR (30° in ASIAIR is 330° in NINA)."
+        if ex is not None and hasattr(ex, "nina_angle") and not self.vars["options.nina_angle_deg"].get().strip():
+            try:
+                a = finite_float(self.vars["optics.camera_angle_deg"].get().strip().replace(",", ".") or "0")
+                n = ex.nina_angle(Optics(camera_angle_deg=a))
+                text += f" Empty = {fmt_num(n, 2)}°, worked out from your usual camera angle."
+            except ValueError:
+                pass
+        self.nina_angle_hint.configure(text=text)
+
     # ---- Photometry noise (exposure by S/N, 1.4.0) ----
     SNR_AUTO = "Automatic (matches the telescope and camera)"
     SNR_NONE = "None (use the values below)"
@@ -2014,6 +2053,10 @@ class SetupPage:
         hand = opts.get("darks_on_hand") if isinstance(opts.get("darks_on_hand"), list) else []
         v["options.darks_on_hand"].set(", ".join(fmt_num(x) for x in (settings._num(y) for y in hand)
                                                  if x is not None))
+        for k in settings.EXPORT_ONLY:
+            v[f"options.{k}"].set(fmt_num(settings._num(opts.get(k))))
+        v["options.focus_each_target"].set(bool(opts.get("focus_each_target")))
+        self._nina_angle_hint()
         self._snr_load(opts)
         self._loading = False
         self.fits_pending = {}
@@ -2416,6 +2459,19 @@ class SetupPage:
                     opts[key] = self.app.options.get(key)
                     continue
                 opts[key] = num(f"options.{key}", label, lo, hi, required=False)
+        # the NINA sequence (1.7.0)
+        opts["nina_cool_c"] = num("options.nina_cool_c", "Cool the camera to", -60, 40, required=False, what="(°C)")
+        for key, label, lo, hi in (("nina_offset", "Offset", 0, 100000),
+                                   ("nina_defocus_steps", "Defocus by", -100000, 100000)):
+            x = num(f"options.{key}", label, lo, hi, required=False)
+            if x is not None and x != int(x):
+                errors.append(f"{label} must be a whole number.")
+            opts[key] = int(x) if x is not None else None
+        x = num("options.nina_min_alt", "Stop a target below", 0, 89, required=False, what="degrees")
+        opts["nina_min_alt"] = x if x is not None else d["nina_min_alt"]
+        opts["nina_angle_deg"] = num("options.nina_angle_deg", "Position angle in NINA", 0, 360, required=False,
+                                     what="degrees")
+        opts["focus_each_target"] = bool(v["options.focus_each_target"].get())
         if errors:
             return None, None, None, errors
         return site, op, opts, []
@@ -2491,8 +2547,14 @@ class SetupPage:
         s["from_finder"] = seeded
         # only a real change of site / optics / options makes the schedule stale (a no-edit Save, or one after a
         # FITS frame that changed nothing, does not)
-        changed = any(_differs(s.get(sec) or {}, val) for sec, val in (("site", site), ("optics", op),
-                                                                         ("options", opts)))
+        # (1.7.0: nor does one that only changes what the NINA files say)
+        was = s.get("options") or {}
+
+        def planned(o):
+            return {k: x for k, x in o.items() if k not in settings.EXPORT_ONLY}
+        changed = any(_differs(a, b) for a, b in ((s.get("site") or {}, site), (s.get("optics") or {}, op),
+                                                  (planned(was), planned(opts))))
+        files_only = not changed and any(_differs(was.get(k), opts.get(k)) for k in settings.EXPORT_ONLY)
         s["site"], s["optics"] = site, op
         s["options"] = opts
         if code != str(s.get("observer_code") or ""):
@@ -2526,6 +2588,8 @@ class SetupPage:
             set_msg(self.fits_var, self.fits_msg, "\n".join(lines))
         if changed:
             self.app.settings_changed()
+        elif files_only:
+            self.app.pages[3].nina_changed()
         if hasattr(self, "snr_box"):
             self._snr_show()                      # the estimate tags follow the telescope and camera just saved
         self._snapshot = self.form_state()
@@ -3075,7 +3139,13 @@ class TargetsPage:
             when = "on its night" if vp.get("night") else "at its best airmass, dark sky"
             bits.append(f"{vp['verdict']} ({when}): {vp.get('reason') or ''}".rstrip(": "))
         if t.kind != "transit":
-            bits.append(f"block {fmt_num(t.block_min)} min (at least {fmt_num(t.min_block_min)})")
+            need = pl_mod.count_minutes(t, self.app.optics) if hasattr(pl_mod, "count_minutes") else None
+            if need is not None:
+                bits.append(f"stops after {t.frame_count} frames (block {fmt_num(need)} min)")
+            else:
+                bits.append(f"block {fmt_num(t.block_min)} min (at least {fmt_num(t.min_block_min)})")
+        if t.center_ra is not None and t.center_dec is not None:
+            bits.append(f"field center {sky.fmt_ra(t.center_ra, 1)} {sky.fmt_dec(t.center_dec)}")
         info = t.suggest_info if (t.suggested and isinstance(t.suggest_info, dict)) else {}
         if info.get("score") is not None:
             what = "transit" if t.kind == "transit" else "variable"
@@ -4122,6 +4192,9 @@ class VarSearchDialog:
         return True
 
 
+CENTER_MAX_DEG = 2.0           # a field center farther than this from its target is a typing slip
+
+
 class EditTargetDialog:
     """Exposure, block length, goal, rules (incl. "no data while a planet transits" with a planet lookup), minimum
     altitude, Moon distance, clock window, notes; for transits also the ephemeris."""
@@ -4192,6 +4265,11 @@ class EditTargetDialog:
         row("RA (J2000)", "ra", sky.fmt_ra(t.ra, 1) if t.ra is not None else "", "hh:mm:ss", 14)
         row("Dec (J2000)", "dec", sky.fmt_dec(t.dec) if t.dec is not None else "", "±dd:mm:ss", 14)
         row("V magnitude", "vmag", fmt_num(t.vmag, 2), "", 8)
+        # 1.7.0 (John 26 Dec): where to point when the target itself is not the best center (comps on the frame)
+        row("Field center RA", "center_ra", sky.fmt_ra(t.center_ra, 1) if t.center_ra is not None else "",
+            "hh:mm:ss (empty = center on the target)", 14)
+        row("Field center Dec", "center_dec", sky.fmt_dec(t.center_dec) if t.center_dec is not None else "",
+            "±dd:mm:ss", 14)
         head("Exposure")
         r = self._exposure_section(body, r)
         head("Observing")
@@ -4201,6 +4279,12 @@ class EditTargetDialog:
                              "wins over Setup's per-frame overhead, which is added to every other target's exposure.",
                   style="Hint.TLabel", justify=tk.LEFT, wraplength=px(app, 460)).grid(
             row=r, column=0, columnspan=3, sticky="w", pady=(0, px(app, 4)))
+        r += 1
+        row("Stop after", "frame_count", str(t.frame_count or ""), "frames (empty = the clock ends the run)", 8)
+        self.count_var = tk.StringVar()
+        self.count_hint = ttk.Label(body, textvariable=self.count_var, style="Hint.TLabel", justify=tk.LEFT,
+                                    wraplength=px(app, 460))
+        self.count_hint.grid(row=r, column=0, columnspan=3, sticky="w", pady=(0, px(app, 2)))
         r += 1
         row("Block length", "block_min", fmt_num(t.block_min), "min (flexible targets)", 8)
         row("Shortest useful block", "min_block_min", fmt_num(t.min_block_min), "min", 8)
@@ -4298,6 +4382,14 @@ class EditTargetDialog:
         _keys(self.win, self._return)
         self.vars["mode"].trace_add("write", self._mode_changed)
         self.vars["kind"].trace_add("write", self._kind_changed)
+        app.gates.add(self.widgets["frame_count"], lambda: "A transit's hours are set by the sky: the clock ends it."
+                      if dict(GROUP_CHOICES).get(self.vars["kind"].get()) == "transit" else "")
+        app.gates.add(self.widgets["block_min"], lambda: "The frame count sets the block length."
+                      if self._count_minutes() is not None else "")
+        for key in ("frame_count", "cycle_s", "exposure_s", "kind"):
+            self.vars[key].trace_add("write", lambda *_a: self._count_shown())
+        self.how_var.trace_add("write", lambda *_a: self._count_shown())
+        self._count_shown()
         for key in ("vmag", "kind", "depth", "t14"):
             if key in self.vars:
                 self.vars[key].trace_add("write", lambda *_a: self._readout_later())
@@ -4331,6 +4423,38 @@ class EditTargetDialog:
             w.focus_set()
         except tk.TclError:
             pass
+
+    def _count_target(self) -> Target | None:
+        """The target as the count fields now read (None while one of them is not a number)."""
+        def val(key):
+            text = self.vars[key].get().strip().replace(",", ".")
+            return finite_float(text) if text else None
+        try:
+            n, cyc = val("frame_count"), val("cycle_s")
+            exp = val("exposure_s") if self.how_var.get() == "own" else None
+        except ValueError:
+            return None
+        return dataclasses.replace(self.t, kind=dict(GROUP_CHOICES).get(self.vars["kind"].get(), self.t.kind),
+                                   frame_count=int(n) if n and n == int(n) else None, cycle_s=cyc, exposure_s=exp,
+                                   exposure_mode=self.how_var.get())
+
+    def _count_minutes(self) -> float | None:
+        pl_mod, t = mod("planner"), self._count_target()
+        if t is None or not hasattr(pl_mod, "count_minutes"):
+            return None
+        return pl_mod.count_minutes(t, self.app.optics)
+
+    def _count_shown(self):
+        m = self._count_minutes()
+        if m is None:
+            self.count_var.set("")
+            self.count_hint.grid_remove()
+            return
+        t = self._count_target()
+        per, _how = mod("planner").frame_cycle_s(t, t.exposure_s, self.app.optics)
+        self.count_var.set(f"{t.frame_count} frames, one every {fmt_num(per, 1)} s: the block is {fmt_num(m)} min, "
+                           f"{fmt_num(mod('planner').COUNT_SPARE_MIN)} of them to spare.")
+        self.count_hint.grid()
 
     def _nights_shown(self):
         self.nights_var.set(nights_words(self.only_nights, self.app.site) if self.only_nights else "any night")
@@ -5205,6 +5329,24 @@ class EditTargetDialog:
                     raise ValueError("RA and Dec: type them as 23:13:17 and +57:10:06.")
                 if not (0 <= t.ra < 360 and -90 <= t.dec <= 90):
                     raise ValueError("RA must be 0–24 h and Dec −90 to +90°.")
+            if v["center_ra"] or v["center_dec"]:
+                if not (v["center_ra"] and v["center_dec"]):
+                    raise ValueError("Field center: type both RA and Dec, or leave both empty.")
+                if (v["center_ra"], v["center_dec"]) != (self.loaded["center_ra"], self.loaded["center_dec"]):
+                    try:
+                        cra, cdec = sky.parse_ra(v["center_ra"]), sky.parse_dec(v["center_dec"])
+                    except (ValueError, IndexError):
+                        raise ValueError("Field center: type RA and Dec as 23:12:53 and +57:06:13.") from None
+                    if not (0 <= cra < 360 and -90 <= cdec <= 90):
+                        raise ValueError("Field center: RA must be 0–24 h and Dec −90 to +90°.")
+                    t.center_ra, t.center_dec = cra, cdec
+                if t.ra is not None and t.dec is not None:
+                    off = float(sky.sep_deg(t.ra, t.dec, t.center_ra, t.center_dec))
+                    if off > CENTER_MAX_DEG:
+                        raise ValueError(f"The field center is {off:.1f}° from the target: the target would not be on "
+                                         "the frame. Check both positions.")
+            else:
+                t.center_ra = t.center_dec = None
             t.vmag = num("vmag", "V magnitude", -2, 25)
             how = self.how_var.get() if self.how_var.get() in ("precision", "safe", "own") else "precision"
             if how == "own":
@@ -5232,6 +5374,22 @@ class EditTargetDialog:
             t.cycle_s = num("cycle_s", "Seconds between frames", 0.001, 7200)
             if t.cycle_s is not None and t.exposure_s and t.cycle_s < t.exposure_s:
                 raise ValueError("Seconds between frames cannot be shorter than the exposure.")
+            fc = num("frame_count", "Stop after", 1, 100000)
+            if fc is not None and fc != int(fc):
+                raise ValueError("Stop after must be a whole number of frames.")
+            t.frame_count = int(fc) if fc is not None else None
+            pl_mod = mod("planner")
+            if t.frame_count and t.kind != "transit" and hasattr(pl_mod, "count_minutes"):
+                if pl_mod.frame_count(t) is None:
+                    raise ValueError("This variable is planned around its minimum or maximum, so the clock ends its "
+                                     "run: leave Stop after empty.")
+                need = pl_mod.count_minutes(t, self.app.optics)
+                if need is None:
+                    raise ValueError("Stop after needs the time per frame: choose My exposure, or type Seconds "
+                                     "between frames.")
+                if need >= pl_mod.COUNT_MAX_MIN:
+                    raise ValueError(f"{t.frame_count} frames would take more than "
+                                     f"{fmt_num(pl_mod.COUNT_MAX_MIN / 60)} hours: type fewer.")
             bl = num("block_min", "Block length", 5, 900)
             if bl is None:
                 raise ValueError("Block length is empty: type the minutes you want per visit (e.g. 120).")
@@ -7479,15 +7637,19 @@ def own_row(b: Block, site, targets_by_id: dict) -> dict:
 
 class ExportPage:
     """4 OBSPlan (John's name for the printed plan; the class keeps its v1.0 name): the plan card itself, on screen
-    (one scrolling page for the ticked nights, laid out like the printed card), Print (the HTML card in the browser), and per night Export to ASIAIR / Export to NINA (a CSV file each;
-    both programs plan one night at a time)."""
+    (one scrolling page for the ticked nights, laid out like the printed card), Print (the HTML card in the browser),
+    and per night NINA sequence (the whole night as a file NINA runs, 1.7.0) and the target lists for ASIAIR and NINA
+    (a CSV file each)."""
     title = "OBSPlan"
-    subtitle = ("The plan card for the ticked nights. Print it, or send one night at a time to ASIAIR or NINA: "
-                "their imports take the targets' positions only; times, exposures and notes stay on the card.")
-    PROGRAMS = (("asiair", "ASIAIR"), ("nina", "NINA"))
+    subtitle = ("The plan card for the ticked nights. Print it, or send one night at a time: NINA sequence runs the "
+                "whole night as planned; the ASIAIR and NINA target lists carry positions only.")
+    PROGRAMS = (("asiair", "ASIAIR"), ("sequence", "NINA sequence"), ("nina", "NINA target list"))
+    BUTTONS = {"asiair": "Export to ASIAIR", "sequence": "NINA sequence", "nina": "NINA target list"}
     HOW = {"asiair": "In ASIAIR's Plan: Add → Import, and paste the file's text.",
            "nina": "In NINA: Sequencer → Import targets, and pick this file. It REPLACES the targets now in the "
-                   "sequence; each target gets your default sequence template."}
+                   "sequence; each target gets your default sequence template.",
+           "sequence": "In NINA's Advanced Sequencer, load it (Load complete sequence from JSON file) and look it over "
+                       "before you start it. Times are the site's clock: the NINA computer must keep the same."}
     COLUMNS = ("Time", "Target", "RA / Dec (J2000)", "Alt", "Meridian", "Exposure", "Frames", "Notes")
 
     def __init__(self, app: App, parent):
@@ -7635,16 +7797,34 @@ class ExportPage:
         set_msg(self.page_msg_var, self.page_msg, text)
 
     def angle_text(self) -> str:
-        """What the ASIAIR and NINA lists write as the position angle (Setup's usual camera angle)."""
-        ex = mod("export")
-        if ex is None or not hasattr(ex, "asiair_angle"):
+        """The position angle written for ASIAIR and for NINA, which count it in opposite directions (1.7.0)."""
+        a, n = self.angle_for("asiair"), self.angle_for("nina")
+        if not a or not n:
             return ""
-        a = ex.asiair_angle(self.app.optics)
-        if getattr(self.app.optics, "camera_angle_deg", None) is not None:
-            why = "Setup's usual camera angle"
+        return f"Position angle in the ASIAIR list: {a}. In the NINA files: {n}."
+
+    def angle_for(self, program: str) -> str:
+        """"30.00° (Setup's usual camera angle)": what this program's file says, and why."""
+        ex = mod("export")
+        if ex is None or not hasattr(ex, "asiair_angle") or not hasattr(ex, "nina_angle"):
+            return ""
+        optics, opts = self.app.optics, self.app.options
+        known = getattr(optics, "camera_angle_deg", None) is not None
+        unset = "set your usual camera angle in Setup"
+        if program == "asiair":
+            why = "Setup's usual camera angle" if known else unset
+            return f"{ex.asiair_angle(optics):.2f}° ({why})"
+        if settings._num((opts or {}).get("nina_angle_deg")) is not None:
+            why = "Setup's position angle in NINA"
         else:
-            why = "set your usual camera angle in Setup"
-        return f"ASIAIR and NINA lists: position angle {a:.2f}° ({why})."
+            why = "Setup's usual camera angle, as NINA counts it" if known else unset
+        return f"{ex.nina_angle(optics, opts):.2f}° ({why})"
+
+    def nina_changed(self):
+        """Setup's NINA values changed: the files already written no longer match, their result lines go."""
+        for key in [k for k in self.results if k[1] in ("nina", "sequence")]:
+            del self.results[key]
+        self.dirty = True
 
     # ---- the ASIAIR folder ----
     def asiair_folder(self) -> str:
@@ -7792,7 +7972,7 @@ class ExportPage:
         ttk.Label(head, text=sec["date"], style="Title.TLabel").pack(side=tk.LEFT)
         ui = {"box": box, "buttons": {}}
         for k, (prog, name) in enumerate(self.PROGRAMS):
-            b = style.green_button(head, f"Export to {name}", lambda p=prog, i=iso: self.export_night(i, p))
+            b = style.green_button(head, self.BUTTONS[prog], lambda p=prog, i=iso: self.export_night(i, p))
             b.pack(side=tk.LEFT, padx=(px(app, 16) if k == 0 else px(app, 6), 0))
             ui["buttons"][prog] = b
         ui["buttons"]["copy"] = ttk.Button(head, text="Copy ASIAIR list", command=lambda i=iso: self.copy_csv(i))
@@ -7928,7 +8108,7 @@ class ExportPage:
         for w in st.winfo_children():
             w.destroy()
         app = self.app
-        for prog in ("asiair", "nina", "copy"):
+        for prog in ("asiair", "sequence", "nina", "copy"):
             r = self.results.get((iso, prog))
             if not r:
                 continue
@@ -7998,8 +8178,11 @@ class ExportPage:
             self._msg("⚠ That night is no longer in the schedule.")
             return None
         when = night_label(iso, app.site)
+        if program == "sequence":
+            return self._export_sequence(ex, iso, night, when)
         try:
-            text = ex.night_file_text(program, night, app.targets_by_id(), app.site, optics=app.optics)
+            text = ex.night_file_text(program, night, app.targets_by_id(), app.site, optics=app.optics,
+                                      options=app.options)
         except Exception as exc:
             settings.log(f"{name} file: {exc!r}\n{traceback.format_exc()}")
             self._result(iso, program, f"✖ {name}: the list for {when} could not be made: {exc}")
@@ -8021,12 +8204,42 @@ class ExportPage:
             warn.append(note.lstrip("⚠ "))
         if skipped:
             warn.append(f"Left out (no coordinates): {', '.join(skipped)}.")
-        ang = self.angle_text().replace("ASIAIR and NINA lists: position", "Position")
+        ang = self.angle_for(program)
         if ang:
-            msg += " " + ang
+            msg += f" Position angle {ang}."
         msg = self._stale_mark((f"⚠ {msg} " + " ".join(warn)) if warn else f"✔ {msg}")
         self._result(iso, program, msg, path, text)
         settings.log(f"{name} file for {iso} saved to {path} ({n} rows)")
+        return path
+
+    def _export_sequence(self, ex, iso: str, night: NightPlan, when: str) -> str | None:
+        """The whole night as a NINA sequence file (1.7.0, GitHub #1), to the Downloads folder."""
+        app, ns = self.app, mod("nina_sequence")
+        if ns is None:
+            self._result(iso, "sequence", missing("nina_sequence"))
+            return None
+        try:
+            root, p = ns.sequence(night, app.targets_by_id(), app.site, app.optics, app.options,
+                                  f"SHOBS-SCHED {when}")
+            text = ns.text(root) if root is not None else ""
+            what, warn, notes = ns.summary(p, app.site, app.optics, app.options)
+        except Exception as exc:
+            settings.log(f"NINA sequence: {exc!r}\n{traceback.format_exc()}")
+            self._result(iso, "sequence", f"✖ NINA sequence: the file for {when} could not be made: {exc}")
+            return None
+        if root is None:
+            self._result(iso, "sequence", " ".join([f"⚠ NINA sequence: nothing to run on {when}."] + warn + notes))
+            return None
+        down = settings.downloads_dir()
+        try:
+            path, _note = ex.write_night_file(text, ex.night_file_name("sequence", iso), down, down)
+        except OSError as exc:
+            self._result(iso, "sequence", f"✖ NINA sequence: not saved: {exc.strerror or exc}.")
+            return None
+        lines = [f"{'⚠' if warn else '✔'} NINA sequence for {when} saved to {path}.", f"Runs {what}."]
+        lines += [f"Check: {w}" for w in warn] + notes + [self.HOW["sequence"]]
+        self._result(iso, "sequence", self._stale_mark("\n".join(lines)), path, text)
+        settings.log(f"NINA sequence for {iso} saved to {path} ({len(p['runs'])} targets, {len(warn)} warnings)")
         return path
 
     def csv_text(self, iso: str | None = None) -> str | None:
@@ -8071,9 +8284,9 @@ class ExportPage:
         if skipped:
             msg = (f"⚠ Copied {n} target{'s' if n != 1 else ''} for {when}; left out (no coordinates): "
                    f"{', '.join(skipped)}. In ASIAIR's Plan: Add → Import, and paste.")
-        ang = self.angle_text().replace("ASIAIR and NINA lists: position", "Position")
+        ang = self.angle_for("asiair")
         if ang:
-            msg += " " + ang
+            msg += f" Position angle {ang}."
         self._result(iso, "copy", self._stale_mark(msg))
         settings.log(f"ASIAIR CSV copied for {iso} ({n} rows)")
 

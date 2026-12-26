@@ -429,7 +429,7 @@ class TestNightFiles(unittest.TestCase):
         self.assertEqual([r[0] for r in rows[1:]], ["TOI-2046 b", "HD 219134", "Foo, “Bär”"])
         for r in rows[1:]:
             self.assertEqual(len(r), 9)
-            self.assertEqual(r[3], "210.50")
+            self.assertEqual(r[3], "149.50")          # 1.7.0: 360 − ASIAIR's 210.5
         hd = rows[2]
         self.assertAlmostEqual(self.nina_dms(hd[1]) * 15, TARGETS["HD 219134"].ra, delta=0.01)
         self.assertAlmostEqual(self.nina_dms(hd[2]), TARGETS["HD 219134"].dec, delta=0.001)
