@@ -287,8 +287,10 @@ class TestNight(unittest.TestCase):
         s = site(past_meridian_min=70, flip_delay_min=20)
         root, p = make(blk(HD, at(18, 0), at(19, 0)), blk(TOI, at(19, 45), at(0, 15), flip_in_block=True), s=s)
         hd, toi = dsos(root)
-        self.assertEqual(hd["Triggers"]["$values"], [])
-        self.assertEqual([kind(x) for x in toi["Triggers"]["$values"]], ["MeridianFlipTrigger"])
+        self.assertEqual(find(hd, "SequentialContainer")["Triggers"]["$values"], [])
+        self.assertEqual([kind(x) for x in find(toi, "SequentialContainer")["Triggers"]["$values"]],
+                         ["MeridianFlipTrigger"])
+        self.assertEqual(toi["Triggers"]["$values"], [], "never judged while the mount is still at the last target")
         self.assertIn("Minutes after Meridian to 20", ns.flip_words(p, s))
         self.assertIn("at least 20", ns.flip_words(p, s))
         _r, p = make(blk(HD, at(18, 0), at(19, 0), flip_in_block=True), s=s)
@@ -314,6 +316,21 @@ class TestNight(unittest.TestCase):
                                                 "WaitForTime", "SequentialContainer"])
         self.assertEqual(p["warn"], [])
         self.assertIn("then slew)", p["notes"][0])
+        _r, p = make(blk(TOI, at(20, 0), at(21, 30)), blk(TOI, at(21, 0), at(22, 30)))
+        self.assertIn("about 33 min after", p["warn"][0])       # overlapping: not a plain note (Fable N3)
+
+    def test_plan_leaves_the_focus_before_a_defocused_run(self):
+        """Fable N1: an ordinary night with a defocused target second needs no ⚠."""
+        hd = Target.from_dict(dict(HD.to_dict(), ra=100.0, center_ra=None, center_dec=None, dec=50.0,
+                                   rules=[{"kind": "window", "value": "22:30-02:30"}]))
+        a = Target(id="a", name="A", kind="campaign", ra=60.0, dec=45.0, exposure_s=30, exposure_mode="own",
+                   block_min=300, priority="High", rules=[{"kind": "window", "value": "18:00-23:00"}])
+        p = planner.build_night(MON, site(), OPT, [a, hd], NINA)
+        bs = sorted(p.blocks_obj(), key=lambda b: b.start)
+        self.assertEqual([b.name for b in bs], ["A", "HD219134"])
+        self.assertAlmostEqual((bs[1].start - bs[0].end) * 1440, 8, delta=1.1)
+        _r, q = ns.sequence(p, {"a": a, "hd": hd}, site(), OPT, NINA)
+        self.assertEqual(q["warn"], [])
 
     def test_no_time_left(self):
         root, p = make(blk(TOI, at(20, 0), at(23, 0)), blk(HD, at(21, 0), at(22, 0)))

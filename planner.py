@@ -1181,11 +1181,12 @@ class _Night:
 
     def gap(self, a: Target | None, b: Target | None) -> float:
         """Overhead between a block of target a and a following block of target b: the slew (none when both are
-        the same star, e.g. planets b and c of one system) plus a refocus after a defocused block."""
+        the same star, e.g. planets b and c of one system) plus a refocus after a defocused block, and before a
+        defocused one (1.7.0: its defocus steps count from a fresh autofocus)."""
         same = (a is not None and b is not None and a.ra is not None and b.ra is not None
                 and float(sky.sep_deg(a.ra, a.dec, b.ra, b.dec)) < 1.0 / 60.0)
         g = 0.0 if same else float(self.o["overhead_slew_min"])
-        if (_defocused(a) and not _defocused(b)) or (self.o.get("focus_each_target") and not same):
+        if _defocused(b) or _defocused(a) or (self.o.get("focus_each_target") and not same):
             g += float(self.o["overhead_focus_min"])
         return g * MIN
 
@@ -2097,7 +2098,7 @@ class _Night:
         if t.notes:
             notes.append(t.notes.strip())
         if _defocused(t):
-            notes.append("Refocus after this block")
+            notes.append("Refocus before and after this block")
         if t.pointing() != (t.ra, t.dec):
             notes.append(f"Field center {sky.fmt_ra(t.center_ra, 1)} {sky.fmt_dec(t.center_dec)}")
 
@@ -2248,8 +2249,9 @@ def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict
         """The free gap a-z without the focus at dusk, or the slew (and refocus) beside a block."""
         each = bool(o.get("focus_each_target"))          # 1.7.0: an autofocus before every target
         before = next((x for x in left if abs(x.end - a) < EPS), None)
-        lo = a + (slew + (focus if each else soft(before.target_id)) if before is not None else focus)
-        return lo, z - (slew + (focus if each else soft(tid)) if any(abs(x.start - z) < EPS for x in left) else 0.0)
+        lo = a + (slew + (focus if each else max(soft(before.target_id), soft(tid))) if before is not None else focus)
+        after = next((x for x in left if abs(x.start - z) < EPS), None)
+        return lo, z - (slew + (focus if each else max(soft(tid), soft(after.target_id))) if after is not None else 0.0)
 
     def fits_now(d) -> bool:
         """The old reason no longer holds: a free gap where the target is up is long enough for it, or the block it collided with is gone and no block you kept is in its way."""

@@ -63,6 +63,7 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 * **Stop after so many frames.** A target can have its own frame count (Edit). The block's length follows from it, so
   the time and the frames on the card agree. Without one, the clock ends the run, as before.
 * **A field center for each target** (Edit), when the best framing for the comp stars is not centered on the target.
+* **A “defocus” target is focused first.** The plan now leaves the autofocus minutes before it, not only after it.
 * **Fixed: the camera angle in the NINA target list.** NINA counts the angle the other way round from ASIAIR (30° in
   ASIAIR is 330° in NINA). Both NINA files now carry NINA's angle; the ASIAIR list is unchanged.
 

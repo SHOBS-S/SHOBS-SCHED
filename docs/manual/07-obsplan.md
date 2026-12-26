@@ -165,8 +165,8 @@ box first (chapter 4).
 If an autofocus fails, NINA goes on from wherever its own autofocus settings leave the focuser.
 
 If you have to restart in the middle of the night, start the same file again: targets whose time is past are skipped,
-and a target still in its block is centered and focused again and goes on until its planned end. (Its frame count
-starts again from zero.)
+and a target still in its block is centered again (and focused again, where the file has an autofocus for it) and
+goes on until its planned end. (Its frame count starts again from zero.)
 
 The file knows clock times, not the date: load the file of the night you are observing (the date is in its name and in the
 sequence's title).

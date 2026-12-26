@@ -242,7 +242,7 @@ def plan(night, targets_by_id, site: Site, optics: Optics | None = None, options
         if late > LATE_MIN:
             words = (f"{name}: first frame about {late:.0f} min after its planned {hh(first)} ({prev['name']} ends at "
                      f"{hh(prev_end)}, then slew{' and autofocus' if af else ''}).")
-            (notes if same and not af else warn).append(words)
+            (notes if same and not af and late * MIN <= slew + 1e-9 else warn).append(words)
         if not af and not same:
             notes.append(f"No autofocus before {name}: the plan leaves no time for one.")
         if run["flip"] and defocused_now:
@@ -302,7 +302,9 @@ def sequence(night, targets_by_id, site: Site, optics: Optics | None = None, opt
         if run["defocus"]:
             steps.append(item("Focuser.MoveFocuserRelative", RelativePosition=run["defocus"]))
         steps.append(wait_until(run["start"]))
-        steps.append(container("SequentialContainer", "Exposures", shoot, stops))
+        # the flip belongs to the exposures: on the whole target it would be judged once with the mount still at the
+        # last one
+        steps.append(container("SequentialContainer", "Exposures", shoot, stops, [flip_trigger] if run["flip"] else []))
 
         def extra(ids):
             return {"Target": {"$id": ids.new(), "$type": "NINA.Astrometry.InputTarget, NINA.Astrometry",
@@ -312,8 +314,7 @@ def sequence(night, targets_by_id, site: Site, optics: Optics | None = None, opt
                     "ExposureInfoList": {"$id": ids.new(), "$type": _EXPOSURE_INFO, "$values": []}}
         return container("DeepSkyObjectContainer", run["name"], steps,
                          [condition("TimeCondition", **_clock(run["end"], site.tz)),
-                          condition("LoopCondition", CompletedIterations=0, Iterations=1)],
-                         [flip_trigger] if run["flip"] else [], extra)
+                          condition("LoopCondition", CompletedIterations=0, Iterations=1)], extra=extra)
 
     start = [item("Camera.CoolCamera", Temperature=cool, Duration=0.0)] if cool is not None else []
     # still until the first target's time: a parked mount stays parked (UnPark starts tracking on some mounts), one

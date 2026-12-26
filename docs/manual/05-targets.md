@@ -324,7 +324,8 @@ others.
 centered on the target (to keep good comp stars on the frame, for example). The ASIAIR and NINA files then carry this
 position. Leave both empty to center on the target. The plan itself (altitude, meridian, Moon) always uses the target,
 and the block's notes show the center; the comp check looks for stars around the center. A center so far off that the
-target could be off your camera's frame (half its short side) is refused, with the limit in the message.
+target could be off your camera's frame (half its short side) is refused, with the limit in the message (60′ when
+Setup's camera is not one whose size SHOBS-SCHED knows).
 
 Moving a target to another group: a planet moved out of Transits loses its ephemeris (the dialog warns *⚠ Saving
 moves … out of Transits; its ephemeris is dropped.*) and becomes its star. A star moved into Transits needs a typed
@@ -561,7 +562,7 @@ planets… Type a planet below instead.*
 ### Notes
 
 Free text, shown in the block's notes on the plan. One word has a meaning of its own: write **defocus** in the notes
-of a target you observe defocused. The planner then adds a refocus after its block (*Refocus after this block*),
+of a target you observe defocused. The planner then adds a refocus before and after its block (*Refocus before and after this block*),
 asks for flats at the defocus position too, and allows for the wider stars in the exposure estimate (Setup's
 **Defocus widens stars ×**).
 

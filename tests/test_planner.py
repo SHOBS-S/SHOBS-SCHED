@@ -521,7 +521,7 @@ class ReviewFixes(unittest.TestCase):
         p = planner.build_night(self.d, self.site, self.optics, [gtarget(self.g, "HD 219134")], {})
         b = p.blocks_obj()[0]
         self.assertFalse([c for c in b.cautions if "limit" in c], b.cautions)
-        self.assertIn("Refocus after this block", b.notes)
+        self.assertIn("Refocus before and after this block", b.notes)
 
     def _crowded(self, b_kind):
         """Two targets that both want the 22:00–01:00 window (Wed 21 Oct); A (alphabetically first) fills it. Their

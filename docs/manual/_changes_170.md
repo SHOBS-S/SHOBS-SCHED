@@ -12,3 +12,6 @@ The full NINA sequence (GitHub #1), John's go-ahead 26 Dec 2026.
 | 6 | Version 1.7.0 | README, ch 1, ch 9 | every shot showing the sidebar's version |
 
 The 1.6.0 list (`_changes_160.md`) is still to be shot too.
+
+Also in 1.7.0: the plan leaves the autofocus minutes before a "defocus" target too (its steps count from a fresh
+autofocus), so such a target can start about 5 minutes later than in 1.6.0 when another target runs before it.

@@ -508,7 +508,7 @@ NINA.
 | **Stop a target below** | Degrees of altitude, 30 by default. NINA stops a target that sinks to it, and does not start a rising one before it gets there. It is separate from **Minimum altitude**, which limits the plan. |
 | **Defocus by** | Focuser steps moved after autofocus, for targets with "defocus" in their notes. Negative moves inward. |
 | **Position angle in NINA** | Degrees. NINA counts the angle the other way round from ASIAIR: 30° in ASIAIR is 330° in NINA. Empty: worked out from your **Usual camera angle**; the line under the box says the result. Type NINA's own number if yours differs (for example when the usual angle was read from a frame NINA took). |
-| **Leave time to autofocus before every target** | Ticked: the plan leaves the minutes for it between blocks, so every target is refocused. Not ticked: NINA focuses at the start of the night, after a defocused target, and wherever the plan happens to leave the time. |
+| **Leave time to autofocus before every target** | Ticked: the plan leaves the minutes for it between blocks, so every target is refocused. Not ticked: NINA focuses at the start of the night, before and after a defocused target, and wherever the plan happens to leave the time. |
 
 The tick changes the plan, so build the schedule again after changing it. The other fields change only the NINA files.
 
@@ -539,7 +539,7 @@ editing the file by hand.
 | `baseline_min` | 60 | Minutes of baseline wanted before ingress and after egress of a planned transit. |
 | `baseline_trim_min` | 20 | The shortest baseline a side when a transit has to share the night with another fixed target. |
 | `overhead_slew_min` | 3 | Minutes between blocks for slew, settle and plate solve. |
-| `overhead_focus_min` | 5 | Minutes for autofocus at the start of the night, after a defocused block, and before every target when Setup's **Leave time to autofocus before every target** is ticked. |
+| `overhead_focus_min` | 5 | Minutes for autofocus at the start of the night, before and after a defocused block, and before every target when Setup's **Leave time to autofocus before every target** is ticked. |
 | `flip_lead_min` | 12 | How long before the meridian a block starts so the mount flips at the start. |
 | `flip_settle_min` | 4 | Minutes lost to a flip. |
 | `min_gap_report_min` | 15 | Free gaps shorter than this are not listed. |
