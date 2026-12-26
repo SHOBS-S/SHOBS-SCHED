@@ -255,8 +255,17 @@ def export_coords(b, targets_by_id) -> tuple:
     itself; (None, None) without coordinates."""
     t = _target((targets_by_id or {}).get(b.target_id))
     if t is not None and t.center_ra is not None and t.center_dec is not None:
-        return float(t.center_ra), float(t.center_dec)
+        return t.pointing()
     return _coords(b, targets_by_id)
+
+
+def center_limit_arcmin(optics) -> float | None:
+    """How far a field center may be from its target with the target still on the frame at any camera angle: half the
+    short side. None when the camera's sensor is not known."""
+    cam = str(getattr(optics, "camera", "") or "")
+    if optics is None or not optics.pixel_scale() or not any(k in cam for k in SENSOR_PX):
+        return None
+    return min(fov_arcmin(optics)) / 2.0
 
 
 def asiair_targets(nights, targets_by_id, site: Site | None = None) -> tuple[list[dict], list[str]]:

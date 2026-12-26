@@ -197,7 +197,7 @@ def catalog_split(rows: list, ra: float, dec: float, target_v: float) -> tuple[l
 def _cone(t, optics):
     import targets as tg
     rad = tg.comp_radius_arcmin(optics)
-    return tg, rad, tg._comp_key(float(t.ra), float(t.dec), rad)
+    return tg, rad, tg._comp_key(*map(float, t.pointing()), rad)
 
 
 def measured_stars(t, optics) -> dict:
@@ -219,7 +219,7 @@ def measured_stars(t, optics) -> dict:
         return out
     try:
         tg, rad, key = _cone(t, optics)
-        data = tg.saved_comp_stars(t.ra, t.dec, rad, t.vmag)
+        data = tg.saved_comp_stars(*t.pointing(), rad, t.vmag)
     except Exception:
         key, data = None, None
     if data:
@@ -256,8 +256,8 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
         if str(getattr(t, "shobs_p_series", "") or "").strip() and read_series(t.shobs_p_series)["stars"]:
             continue
         rad = tg.comp_radius_arcmin(optics)
-        key = tg._comp_key(float(t.ra), float(t.dec), rad)
-        if tg.saved_comp_stars(t.ra, t.dec, rad, t.vmag):
+        key = tg._comp_key(*map(float, t.pointing()), rad)
+        if tg.saved_comp_stars(*t.pointing(), rad, t.vmag):
             _UNREACHABLE.discard(key)
             continue
         want.append((t, rad, key))
@@ -285,9 +285,9 @@ def prefetch(targets, optics, step=None, tg=None) -> dict:
         try:
             if quick is not None:
                 with quick(PREFETCH_TIMEOUT_S):
-                    tg.comp_stars(t.ra, t.dec, rad, t.vmag)
+                    tg.comp_stars(*t.pointing(), rad, t.vmag)
             else:
-                tg.comp_stars(t.ra, t.dec, rad, t.vmag)
+                tg.comp_stars(*t.pointing(), rad, t.vmag)
             _UNREACHABLE.discard(key)
             res["got"] += 1
             misses = 0

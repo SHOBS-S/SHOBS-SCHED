@@ -4192,7 +4192,7 @@ class VarSearchDialog:
         return True
 
 
-CENTER_MAX_DEG = 2.0           # a field center farther than this from its target is a typing slip
+CENTER_MAX_ARCMIN = 60.0       # how far a field center may be from its target when the camera's frame is not known
 
 
 class EditTargetDialog:
@@ -4893,14 +4893,18 @@ class EditTargetDialog:
         tg = mod("targets")
         return tg.comp_radius_arcmin(self.app.optics) if tg is not None else 12.0
 
+    @staticmethod
+    def _around(t: Target) -> str:
+        return "the target" if t.pointing() == (t.ra, t.dec) else "the field center"
+
     def _show_saved_comps(self):
         tg = mod("targets")
         if tg is None or not hasattr(tg, "comp_check_text"):
             self.comp_var.set("Comps: not checked (targets.py missing).")
             return
         t = self.t
-        data = tg.saved_comp_stars(t.ra, t.dec, self._comp_radius(), t.vmag) if t.ra is not None else None
-        self.comp_var.set(tg.comp_check_text(t.vmag, t.ra, t.dec, data))
+        data = tg.saved_comp_stars(*t.pointing(), self._comp_radius(), t.vmag) if t.ra is not None else None
+        self.comp_var.set(tg.comp_check_text(t.vmag, t.ra, t.dec, data, self._around(t)))
 
     def _browse_series(self):
         cur = self.vars["shobs_p_series"].get().strip()
@@ -4930,11 +4934,11 @@ class EditTargetDialog:
                 self.comp_ind.finish(f"✖ Comps not checked: {exc}", linger_ms=0)
                 return
             data, note = res
-            self.comp_var.set(tg.comp_check_text(t.vmag, t.ra, t.dec, data))
+            self.comp_var.set(tg.comp_check_text(t.vmag, t.ra, t.dec, data, self._around(t)))
             self.comp_ind.finish(f"✔ {note[:1].upper() + note[1:]}." if note else "✔ Checked with APASS.",
                                  linger_ms=0 if note else 6000)
             self._readout_later()                     # the comp candidates now join the saturation check (#6)
-        self.app.jobs.run(lambda: tg.comp_stars(t.ra, t.dec, rad, t.vmag, refresh=True), done, self.comp_ind,
+        self.app.jobs.run(lambda: tg.comp_stars(*t.pointing(), rad, t.vmag, refresh=True), done, self.comp_ind,
                           "Asking APASS (VizieR) for comparison stars")
 
     # ---- size ----
@@ -5342,9 +5346,12 @@ class EditTargetDialog:
                     t.center_ra, t.center_dec = cra, cdec
                 if t.ra is not None and t.dec is not None:
                     off = float(sky.sep_deg(t.ra, t.dec, t.center_ra, t.center_dec))
-                    if off > CENTER_MAX_DEG:
-                        raise ValueError(f"The field center is {off:.1f}° from the target: the target would not be on "
-                                         "the frame. Check both positions.")
+                    ex = mod("export")
+                    lim = ex.center_limit_arcmin(self.app.optics) if hasattr(ex, "center_limit_arcmin") else None
+                    lim = lim if lim is not None else CENTER_MAX_ARCMIN       # the camera's frame is not known
+                    if off * 60.0 > lim:
+                        raise ValueError(f"The field center is {off * 60.0:.0f}′ from the target: with your camera the "
+                                         f"target could be off the frame beyond {lim:.0f}′. Check both positions.")
             else:
                 t.center_ra = t.center_dec = None
             t.vmag = num("vmag", "V magnitude", -2, 25)
@@ -5377,9 +5384,9 @@ class EditTargetDialog:
             fc = num("frame_count", "Stop after", 1, 100000)
             if fc is not None and fc != int(fc):
                 raise ValueError("Stop after must be a whole number of frames.")
-            t.frame_count = int(fc) if fc is not None else None
+            t.frame_count = int(fc) if fc is not None and t.kind != "transit" else None
             pl_mod = mod("planner")
-            if t.frame_count and t.kind != "transit" and hasattr(pl_mod, "count_minutes"):
+            if t.frame_count and hasattr(pl_mod, "count_minutes"):
                 if pl_mod.frame_count(t) is None:
                     raise ValueError("This variable is planned around its minimum or maximum, so the clock ends its "
                                      "run: leave Stop after empty.")

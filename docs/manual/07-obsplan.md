@@ -150,19 +150,26 @@ box first (chapter 4).
 ### What it does
 
 1. **Start.** Cools the camera (with a temperature in Setup), waits, and unparks the mount just before the first target's
-   preparations. Until then the mount stays parked, so you can start the sequence in the afternoon.
-2. **Each target**, a few minutes before its planned start: slew and center (plate solve), start guiding, autofocus where
-   the plan leaves the time, and the defocus steps for a "defocus" target. The first frame is taken at the planned start.
-   The rotator is never moved: the file only shows the angle.
+   preparations, so you can start the sequence in the afternoon. A parked mount stays parked until then; one that is not
+   parked stops tracking and stays where it is.
+2. **Each target** first stops guiding and tracking, so the mount rests until the target's time. Then, a few minutes
+   before its planned start: slew and center (plate solve), start guiding, autofocus where the plan leaves the time
+   (always for a "defocus" target, followed by its defocus steps). The first frame is taken at the planned start. The
+   rotator is never moved: the file only shows the angle.
 3. **Exposures** with the planned exposure, Setup's gain, offset and binning, and a wait between frames for a target with
    its own **Seconds between frames** (that interval, less the exposure and Setup's per-frame overhead).
 4. **It stops** at the planned end. No exposure is started that would run past it. It stops sooner at the target's frame
    count, or when the target sinks to Setup's **Stop a target below**.
-5. **A long pause** between two targets (over 15 minutes) stops guiding and tracking until the next one.
-6. **End.** Stops guiding, parks, and warms the camera.
+5. **End.** Stops guiding and tracking, parks (up to three tries), and warms the camera.
+
+If an autofocus fails, NINA goes on from wherever its own autofocus settings leave the focuser.
 
 If you have to restart in the middle of the night, start the same file again: targets whose time is past are skipped,
-and a target still in its block goes on until its planned end. (Its frame count starts again from zero.)
+and a target still in its block is centered and focused again and goes on until its planned end. (Its frame count
+starts again from zero.)
+
+The file knows clock times, not the date: load the file of the night you are observing (the date is in its name and in the
+sequence's title).
 
 Blocks you already marked Done, Partial or Clouded out are left out.
 
@@ -182,11 +189,11 @@ after Meridian to at least 20.* The minutes are Setup's **Flip after the meridia
 
 | Line | What to do |
 |---|---|
-| *… starts at 22:41, when it reaches 30° (planned 22:00).* / *… stops at about 23:38, when it sinks to 30° (planned 02:00).* | The block runs below Setup's **Stop a target below**. Move the block, or lower that limit. |
+| *… starts at 22:41, when it reaches 30° (planned 22:00).* / *… stops at about 23:38, when it sinks to 30° (planned 02:00).* | The block runs below Setup's **Stop a target below**. Move the block, or lower that limit. (A cut of 5 minutes or less is only a plain note.) |
 | *…: first frame about 5 min after its planned 21:03 (…)* | The block before it ends too late for the slew and autofocus. Tick **Leave time to autofocus before every target** in Setup and build again, or move a block. |
 | *… is a defocus target, but Setup has no defocus steps: it will be shot in focus.* | Type **Defocus by** in Setup. A bright star may saturate in focus. |
 | *… flips while defocused: untick Auto Focus after Flip in NINA, or the flip puts it back in focus.* | That box is beside NINA's other flip settings. |
-| *Left out: … (no coordinates)* | Add its RA and Dec in **Edit**. Also *(no exposure)*, and *(never above 30° in its block)*. |
+| *Left out: … (no coordinates)* | Add its RA and Dec in **Edit**. Also *(no exposure)*, *(never above 30° in its block)* and *(no time left after … ends at 23:00)*, for a block inside another one. |
 | *The clocks change during this night…* | See **Clocks** above. |
 
 ## NINA target list

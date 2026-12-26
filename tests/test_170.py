@@ -191,12 +191,14 @@ class TestNight(unittest.TestCase):
     def test_john_s_two_targets(self):
         root, p = make(blk(HD, at(18, 40), at(20, 32), count=200), blk(TOI, at(20, 45), at(0, 15)))
         start, targets, end = root["Items"]["$values"]
-        self.assertEqual(kinds(start), ["CoolCamera", "WaitForTime", "UnparkScope"])
+        self.assertEqual(kinds(start), ["CoolCamera", "SetTracking", "WaitForTime", "UnparkScope"])
         self.assertEqual(start["Items"]["$values"][0]["Temperature"], -10.0)
-        self.assertEqual(kinds(end), ["StopGuiding", "ParkScope", "WarmCamera"])
+        self.assertEqual(kinds(end), ["StopGuiding", "SetTracking", "ParkScope", "WarmCamera"])
+        self.assertEqual(find(end, "ParkScope")["Attempts"], 3)
         hd, toi = dsos(root)
-        self.assertEqual(kinds(hd), ["WaitForTime", "Center", "StartGuiding", "RunAutofocus", "MoveFocuserRelative",
-                                     "WaitForTime", "SequentialContainer"])
+        self.assertEqual(kinds(hd), ["StopGuiding", "SetTracking", "WaitForTime", "SetTracking", "Center", "StartGuiding",
+                                     "RunAutofocus", "MoveFocuserRelative", "WaitForTime", "SequentialContainer"])
+        self.assertEqual([x["TrackingMode"] for x in hd["Items"]["$values"] if kind(x) == "SetTracking"], [5, 0])
         self.assertEqual(find(hd, "MoveFocuserRelative")["RelativePosition"], 125)
         self.assertEqual(hd["Target"]["PositionAngle"], 330.0)
         c = hd["Target"]["InputCoordinates"]
@@ -226,7 +228,7 @@ class TestNight(unittest.TestCase):
         self.assertGreater(toi[-1], clock(at(0, 12)))
         un = next(t for t, k, _n in n.log if k == "UnparkScope")
         self.assertGreater(un, clock(at(18, 25)), "parked until its first target is near")
-        self.assertEqual([k for _t, k, _n in n.log[-3:]], ["StopGuiding", "ParkScope", "WarmCamera"])
+        self.assertEqual([k for _t, k, _n in n.log[-4:]], ["StopGuiding", "SetTracking", "ParkScope", "WarmCamera"])
 
     def test_restarted_at_midnight_goes_on_with_the_right_target(self):
         root, _p = make(blk(HD, at(18, 40), at(20, 32), count=200), blk(TOI, at(20, 45), at(2, 0)))
@@ -236,11 +238,27 @@ class TestNight(unittest.TestCase):
         self.assertTrue(n.frames("TOI-3711"))
         self.assertLessEqual(n.frames("TOI-3711")[-1], clock(at(2, 0)))
 
-    def test_long_gap_stops_tracking(self):
-        root, _p = make(blk(HD, at(18, 40), at(19, 40), count=100), blk(TOI, at(21, 30), at(23, 0)))
-        toi = dsos(root)[1]
-        self.assertEqual(kinds(toi)[:5], ["StopGuiding", "SetTracking", "WaitForTime", "SetTracking", "Center"])
-        self.assertEqual([x["TrackingMode"] for x in toi["Items"]["$values"] if kind(x) == "SetTracking"], [5, 0])
+    def test_every_target_stands_on_its_own(self):
+        """Fable 1: restarted in any block, the target is pointed at, and a defocused one focused then defocused."""
+        b = Target.from_dict(dict(HD.to_dict(), id="hdb", name="HD-B", dec=59.0, center_ra=None, center_dec=None))
+        for blocks, targets, now, name, need in (
+                ((blk(TOI, at(20, 0), at(21, 0)), blk(TOI, at(21, 0), at(22, 0))), (TOI,), at(21, 10), "TOI-3711",
+                 ["Center", "StartGuiding"]),
+                ((blk(HD, at(19, 0), at(20, 0)), blk(b, at(20, 3), at(22, 0))), (HD, b), at(20, 1), "HD-B",
+                 ["Center", "StartGuiding", "RunAutofocus", "MoveFocuserRelative"])):
+            root, _p = make(*blocks, targets=targets)
+            n = FakeNina(root, clock(now), site())
+            did = [k for _t, k, x in n.log if x == name]
+            self.assertEqual([k for k in did[:did.index("TakeExposure")] if k in need], need)
+
+    def test_mount_rests_after_every_target(self):
+        """Fable 2: a run that ends early (its count, or the plan's gap) is not tracked until the next one."""
+        root, _p = make(blk(HD, at(18, 40), at(22, 0), count=20), blk(TOI, at(22, 20), at(23, 0)))
+        n = FakeNina(root, clock(at(15, 0)), site())
+        last = n.frames("HD219134")[-1]
+        stop = next(t for t, k, x in n.log if k == "SetTracking" and x == "TOI-3711")
+        self.assertLess((stop - last).total_seconds(), 60)
+        self.assertGreater((n.frames("TOI-3711")[0] - stop).total_seconds(), 3 * 3600)
 
     def test_altitude_limit(self):
         s = site()
@@ -250,6 +268,10 @@ class TestNight(unittest.TestCase):
         self.assertGreater(run["start"], at(22, 0))
         self.assertGreaterEqual(float(sky.target_alt(170.0, 20.0, s, run["start"])), 30.0)
         self.assertIn("when it reaches 30°", p["warn"][0])
+        cross = run["start"]                                    # a cut of a few minutes is a plain note (Fable 6)
+        _r, p = make(blk(rising, cross - 3 * MIN, at(3, 0)), targets=(rising,), s=s)
+        self.assertEqual(p["warn"], [])
+        self.assertIn("when it reaches 30°", p["notes"][0])
         n = FakeNina(root, clock(at(16, 0)), s)
         self.assertGreaterEqual(float(sky.target_alt(170.0, 20.0, s, sky.jd_from_datetime(n.frames("Riser")[0]))), 29.9)
         root, p = make(blk(HD, at(21, 0), at(2, 0)), s=s)
@@ -288,8 +310,16 @@ class TestNight(unittest.TestCase):
 
     def test_same_star_twice(self):
         root, p = make(blk(TOI, at(20, 0), at(21, 0)), blk(TOI, at(21, 0), at(22, 0)))
-        self.assertEqual(kinds(dsos(root)[1]), ["WaitForTime", "WaitForTime", "SequentialContainer"])
+        self.assertEqual(kinds(dsos(root)[1]), ["StopGuiding", "SetTracking", "WaitForTime", "SetTracking", "Center", "StartGuiding",
+                                                "WaitForTime", "SequentialContainer"])
         self.assertEqual(p["warn"], [])
+        self.assertIn("then slew)", p["notes"][0])
+
+    def test_no_time_left(self):
+        root, p = make(blk(TOI, at(20, 0), at(23, 0)), blk(HD, at(21, 0), at(22, 0)))
+        self.assertEqual([r["name"] for r in p["runs"]], ["TOI-3711"])
+        self.assertIn("HD219134 (no time left after TOI-3711 ends at 23:00)", p["skipped"])
+        self.assertEqual(len(dsos(root)), 1)
 
     def test_left_out_and_settings_missing(self):
         nopos = Target(id="n", name="Lost", exposure_s=10)
@@ -330,15 +360,48 @@ class TestAngleAndCenter(unittest.TestCase):
         self.assertEqual(export.nina_angle(OPT, {"nina_angle_deg": 12.5}), 12.5)
         self.assertEqual(export.nina_angle(OPT, {"nina_angle_deg": None}), 330.0)
 
+    def test_comp_check_looks_around_the_field_center(self):
+        import comps
+        import targets as tg
+        asked = []
+        real = tg.saved_comp_stars, tg.comp_stars
+        tg.saved_comp_stars = lambda ra, dec, *a: None
+        tg.comp_stars = lambda ra, dec, *a, **k: asked.append((ra, dec))
+        try:
+            comps.prefetch([HD, TOI], OPT)
+        finally:
+            tg.saved_comp_stars, tg.comp_stars = real
+        self.assertEqual(asked, [(HD.center_ra, HD.center_dec), (TOI.ra, TOI.dec)])
+        text = tg.comp_check_text(9.0, 1.0, 2.0, {"rows": [], "radius_arcmin": 12}, "the field center")
+        self.assertIn("12′ around the field center", text)
+
     def test_field_center_in_every_list(self):
         n, by = night(blk(HD, at(18, 40), at(20, 0))), {"hd": HD}
         for prog in ("asiair", "nina"):
             self.assertIn("23hr 12' 53\"", export.night_file_text(prog, n, by, site(), optics=OPT).replace('""', '"'))
+        b = planner.build_night(MON, site(), OPT, [HD], NINA).blocks_obj()[0]
+        self.assertTrue(any(x.startswith("Field center 23:12:53") for x in b.notes), b.notes)
+        self.assertAlmostEqual(export.center_limit_arcmin(OPT), 9.3, delta=0.1)
+        self.assertIsNone(export.center_limit_arcmin(Optics()))
         rows, _s = export.asiair_targets([n], {"hd": Target(id="hd", name="x", ra=1.0, dec=2.0)})
         self.assertEqual((rows[0]["ra"], rows[0]["dec"]), (1.0, 2.0))
 
 
 class TestCount(unittest.TestCase):
+    def test_free_time_after_a_removal_counts_the_focus(self):
+        """Fable 11: with an autofocus before every target, a gap has 5 minutes less for the next one."""
+        a = Target(id="a", name="A", kind="campaign", ra=50.0, dec=45.0, exposure_s=30, exposure_mode="own")
+        z = Target(id="z", name="Z", kind="campaign", ra=60.0, dec=45.0, exposure_s=30, exposure_mode="own")
+        for each, fits in ((False, True), (True, False)):
+            n = night(blk(a, at(19, 0), at(20, 0), locked=True), blk(TOI, at(20, 10), at(21, 0)),
+                      blk(z, at(21, 6), at(22, 0), locked=True))
+            n.dusk, n.dawn = at(18, 54), at(6, 5)
+            n.didnt_fit = [{"target_id": "x", "name": "X", "reason": "no free stretch", "pick": True, "need": 60,
+                            "windows": [(at(20, 0), at(21, 6))]}]
+            gone = next(b for b in n.blocks_obj() if b.target_id == "toi")
+            out = planner.without_block(n, gone, {"a": a, "z": z, "toi": TOI}, {**NINA, "focus_each_target": each})
+            self.assertEqual("no room before TOI-3711 left" in out.didnt_fit[0]["reason"], fits, each)
+
     def test_block_follows_the_count(self):
         self.assertEqual(planner.count_minutes(HD, OPT), 107 + 5)              # 200 × 32 s = 106.7 min
         p = planner.build_night(MON, site(), OPT, [HD], NINA)
@@ -403,6 +466,9 @@ class TestApp170(Base):
         self.assertIn("type both", dlg.build()[1])
         dlg.vars["center_dec"].set("+27:06:13")
         self.assertIn("from the target", dlg.build()[1])
+        app.settings["optics"].update(OPT.to_dict())
+        dlg.vars["center_dec"].set("+58:06:13")                 # one degree: a slip the 14-inch frame shows up
+        self.assertIn("beyond 9′", dlg.build()[1])
         dlg.vars["center_dec"].set("+57:06:13")
         got, err = dlg.build()
         self.assertEqual(err, "")

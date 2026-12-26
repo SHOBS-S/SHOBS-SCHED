@@ -2048,7 +2048,7 @@ def saved_comp_stars(ra, dec, radius_arcmin: float, target_v=None) -> dict | Non
     return data if _data_plausible(data, target_v) else None    # a damaged copy's answer counts as not checked
 
 
-def comp_check_text(target_v, ra, dec, data: dict | None) -> str:
+def comp_check_text(target_v, ra, dec, data: dict | None, around: str = "the target") -> str:
     """The comp check line ("Comps: 3 within 1 mag; none within 0.3 in B−V. Expect colour and extinction trends."),
     or why it could not check."""
     if target_v is None:
@@ -2065,7 +2065,7 @@ def comp_check_text(target_v, ra, dec, data: dict | None) -> str:
     own_bv = me[0].get("bv") if me else None
     others = [r for r in rows if not (me and r is me[0]) and sep(r) > TARGET_MATCH_ARCSEC]
     near = [r for r in others if abs(r["v"] - float(target_v)) <= COMP_DV]
-    where = f"(APASS, {rad:.0f}′ around the target)"
+    where = f"(APASS, {rad:.0f}′ around {around})"
     if not near:
         return (f"Comps: none within {COMP_DV:g} mag of V {float(target_v):.1f} {where}. Fainter or brighter comps "
                 "add noise; expect a noisier ratio.")

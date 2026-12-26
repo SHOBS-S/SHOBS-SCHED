@@ -1000,7 +1000,7 @@ def _fainter_candidate(t: Target, bnd: dict, aim: float, culprit: dict) -> str:
         import targets as tg
         if t.ra is None or t.dec is None or t.vmag is None:
             return ""
-        data = tg.saved_comp_stars(t.ra, t.dec, tg.comp_radius_arcmin(bnd.get("optics")), t.vmag)
+        data = tg.saved_comp_stars(*t.pointing(), tg.comp_radius_arcmin(bnd.get("optics")), t.vmag)
         if not data:
             return ""
         cands, _b = comps.catalog_split(data.get("rows") or [], t.ra, t.dec, t.vmag)
@@ -2098,6 +2098,8 @@ class _Night:
             notes.append(t.notes.strip())
         if _defocused(t):
             notes.append("Refocus after this block")
+        if t.pointing() != (t.ra, t.dec):
+            notes.append(f"Field center {sky.fmt_ra(t.center_ra, 1)} {sky.fmt_dec(t.center_dec)}")
 
         # exposure and frames
         pen = float(np.mean(sky.moon_sky_penalty(t.ra, t.dec, site, jd[:: max(1, len(jd) // 20)],
@@ -2244,9 +2246,10 @@ def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict
 
     def usable(a, z, tid) -> tuple:
         """The free gap a-z without the focus at dusk, or the slew (and refocus) beside a block."""
+        each = bool(o.get("focus_each_target"))          # 1.7.0: an autofocus before every target
         before = next((x for x in left if abs(x.end - a) < EPS), None)
-        lo = a + (slew + soft(before.target_id) if before is not None else focus)
-        return lo, z - (slew + soft(tid) if any(abs(x.start - z) < EPS for x in left) else 0.0)
+        lo = a + (slew + (focus if each else soft(before.target_id)) if before is not None else focus)
+        return lo, z - (slew + (focus if each else soft(tid)) if any(abs(x.start - z) < EPS for x in left) else 0.0)
 
     def fits_now(d) -> bool:
         """The old reason no longer holds: a free gap where the target is up is long enough for it, or the block it collided with is gone and no block you kept is in its way."""

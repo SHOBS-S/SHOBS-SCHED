@@ -322,8 +322,9 @@ others.
 
 **Field center RA** and **Field center Dec** (new in 1.7.0): where to point the telescope, when the best framing is not
 centered on the target (to keep good comp stars on the frame, for example). The ASIAIR and NINA files then carry this
-position. Leave both empty to center on the target. The plan itself (altitude, meridian, Moon) always uses the target.
-A center more than 2° from the target is refused as a typing slip.
+position. Leave both empty to center on the target. The plan itself (altitude, meridian, Moon) always uses the target,
+and the block's notes show the center; the comp check looks for stars around the center. A center so far off that the
+target could be off your camera's frame (half its short side) is refused, with the limit in the message.
 
 Moving a target to another group: a planet moved out of Transits loses its ephemeris (the dialog warns *⚠ Saving
 moves … out of Transits; its ephemeris is dropped.*) and becomes its star. A star moved into Transits needs a typed

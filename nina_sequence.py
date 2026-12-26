@@ -18,7 +18,10 @@ What that source says, and this file relies on:
     shot from below the limit: its start is moved here to when it gets there.
   * Trigger/MeridianFlip/MeridianFlipTrigger.cs: the flip's minutes after the meridian are read from NINA's profile
     (Options > Imaging > Auto Meridian Flip), never from the sequence. The file can only have the trigger or not.
+  * TelescopeVM.SetTrackingMode (NINA.WPF.Base) does nothing on a parked mount, so tracking can always be stopped first.
   * SequenceItem/Imaging/TakeExposure.cs: gain or offset -1 = the camera's own setting in NINA.
+Every target stands on its own (Fable review 1.7.0): it stops what the one before left running, points, guides and, when
+defocused, focuses again, so it is right too when NINA is restarted in the middle of the night and skips the others.
 Pure functions: no Tk, no files."""
 from __future__ import annotations
 
@@ -32,8 +35,8 @@ import sky
 from models import Block, NightPlan, Optics, Site, Target
 
 MIN = 1.0 / 1440.0
-LONG_GAP_MIN = 15.0            # a longer pause between targets stops guiding and tracking until the next one
 LATE_MIN = 1.0                 # a start later than this is told
+TRIM_MIN = 5.0                 # an altitude cut longer than this needs a look (⚠), a shorter one is a plain note
 DEFAULT_MIN_ALT = 30.0
 
 _SEQ = "NINA.Sequencer"
@@ -45,6 +48,7 @@ _EXPOSURE_INFO = ("NINA.Core.Utility.AsyncObservableCollection`1[[NINA.Sequencer
                   "NINA.Sequencer]], NINA.Core")
 _CLOCK = {"$type": "NINA.Sequencer.Utility.DateTimeProvider.TimeProvider, NINA.Sequencer"}
 TRACK_SIDEREAL, TRACK_STOPPED = 0, 5           # NINA.Equipment/Interfaces/ITelescope.cs, enum TrackingMode
+PARK_ATTEMPTS = 3
 LESS_THAN = 1                                  # NINA.Core/Enum/ComparisonOperatorEnum.cs
 
 
@@ -81,13 +85,13 @@ def _collection(ids: _Ids, kind: str, makers, parent: str) -> dict:
     return out
 
 
-def item(kind: str, **fields):
+def item(kind: str, attempts: int = 1, **fields):
     """An instruction; fields may hold a function (ids) -> value for a nested object, numbered in its place."""
     def make(ids, parent):
         out = {"$id": ids.new(), "$type": f"{_SEQ}.SequenceItem.{kind}, {_SEQ}"}
         for k, v in fields.items():
             out[k] = v(ids) if callable(v) else v
-        out.update({"Parent": {"$ref": parent}, "ErrorBehavior": 0, "Attempts": 1})
+        out.update({"Parent": {"$ref": parent}, "ErrorBehavior": 0, "Attempts": attempts})
         return out
     return make
 
@@ -163,7 +167,7 @@ def plan(night, targets_by_id, site: Site, optics: Optics | None = None, options
     """What the sequence does, before it is written: {"runs": [...], "skipped": [names with why], "warn": [...],
     "notes": [...]}. A run: name, ra, dec (the field center when the target has one), wait (JD the instruction set
     starts), start, end (JD), first (JD of the first frame), exposure, gap_s, count, autofocus, defocus (steps moved,
-    signed), center, flip, pause (tracking stopped before it)."""
+    signed), flip."""
     from planner import _defocused, _opts
     o = _opts(options)
     n = night if isinstance(night, NightPlan) else NightPlan.from_dict(night)
@@ -207,32 +211,38 @@ def plan(night, targets_by_id, site: Site, optics: Optics | None = None, options
             out["skipped"].append(f"{name} (never above {limit:g}° in its block)")
             continue
         first, last = float(jd[high[0]]), float(jd[high[-1]])
+        cuts = []
         if high[0] > 0:
-            warn.append(f"{name} starts at {hh(first)}, when it reaches {limit:g}° (planned {hh(b.start)}).")
+            cuts.append((first - b.start, f"{name} starts at {hh(first)}, when it reaches {limit:g}° (planned "
+                                          f"{hh(b.start)})."))
         if high[-1] < k - 1:
-            warn.append(f"{name} stops at about {hh(last)}, when it sinks to {limit:g}° (planned {hh(b.end)}).")
+            cuts.append((b.end - last, f"{name} stops at about {hh(last)}, when it sinks to {limit:g}° (planned "
+                                       f"{hh(b.end)})."))
         run = {"name": name, "ra": ra, "dec": dec, "end": float(b.end), "exposure": float(b.exposure_s),
                "gap_s": wait_between(t, b.exposure_s, optics), "count": int(b.count) if b.count else None,
-               "flip": bool(b.flip_in_block) and (site.mount or "GEM").lower() != "altaz", "pause": False, "start": first}
-        same = _same_place(prev, run) and prev_end is not None and first - prev_end < LONG_GAP_MIN * MIN
+               "flip": bool(b.flip_in_block) and (site.mount or "GEM").lower() != "altaz", "start": first}
+        same = _same_place(prev, run)
         want = _defocused(t)
         roomy = prev_end is None or prev_end + slew + focus <= first + 1e-9
-        af = not same and (each or roomy) or (defocused_now and not want)
-        run["center"] = not same
+        # a defocused run always focuses first: its steps count from there, whatever ran (or was skipped) before it
+        af = roomy or bool(want and steps) or defocused_now or (each and not same)
+        lead = slew + (focus if af else 0.0)
+        late = (prev_end - (first - lead)) * 1440.0 if prev_end is not None else 0.0
+        if late > 0 and first + late * MIN > last - MIN:
+            out["skipped"].append(f"{name} (no time left after {prev['name']} ends at {hh(prev_end)})")
+            continue
+        for cut, words in cuts:
+            (warn if cut * 1440.0 > TRIM_MIN else notes).append(words)
         run["autofocus"] = af
         if want and not steps:
             warn.append(f"{name} is a defocus target, but Setup has no defocus steps: it will be shot in focus.")
-        run["defocus"] = steps if (want and (af or not defocused_now)) else 0
+        run["defocus"] = steps if want else 0
         defocused_now = bool(want and steps)
-        lead = (0.0 if same else slew) + (focus if af else 0.0)
         run["wait"] = first - lead
-        if prev_end is not None:
-            late = (prev_end - run["wait"]) * 1440.0
-            if late > LATE_MIN:
-                warn.append(f"{name}: first frame about {late:.0f} min after its planned {hh(first)} "
-                            f"({prev['name']} ends at {hh(prev_end)}, then "
-                            + " and ".join(w for w, yes in (("slew", not same), ("autofocus", af)) if yes) + ").")
-            run["pause"] = (run["wait"] - prev_end) * 1440.0 > LONG_GAP_MIN
+        if late > LATE_MIN:
+            words = (f"{name}: first frame about {late:.0f} min after its planned {hh(first)} ({prev['name']} ends at "
+                     f"{hh(prev_end)}, then slew{' and autofocus' if af else ''}).")
+            (notes if same and not af else warn).append(words)
         if not af and not same:
             notes.append(f"No autofocus before {name}: the plan leaves no time for one.")
         if run["flip"] and defocused_now:
@@ -282,15 +292,11 @@ def sequence(night, targets_by_id, site: Site, optics: Optics | None = None, opt
             "Offset": float(limit), "Comparator": LESS_THAN})]
         if run["count"]:
             stops.append(condition("LoopCondition", CompletedIterations=0, Iterations=run["count"]))
-        steps = []
-        if run["pause"]:
-            steps += [item("Guider.StopGuiding"), item("Telescope.SetTracking", TrackingMode=TRACK_STOPPED)]
-        steps.append(wait_until(run["wait"]))
-        if run["pause"]:
-            steps.append(item("Telescope.SetTracking", TrackingMode=TRACK_SIDEREAL))
-        if run["center"]:
-            steps += [item("Platesolving.Center", Inherited=True, Coordinates=xy),
-                      item("Guider.StartGuiding", ForceCalibration=False)]
+        # the mount rests until this target's time: it never follows the last target past the meridian or down
+        steps = [item("Guider.StopGuiding"), item("Telescope.SetTracking", TrackingMode=TRACK_STOPPED),
+                 wait_until(run["wait"]), item("Telescope.SetTracking", TrackingMode=TRACK_SIDEREAL),
+                 item("Platesolving.Center", Inherited=True, Coordinates=xy),
+                 item("Guider.StartGuiding", ForceCalibration=False)]
         if run["autofocus"]:
             steps.append(item("Autofocus.RunAutofocus"))
         if run["defocus"]:
@@ -310,9 +316,12 @@ def sequence(night, targets_by_id, site: Site, optics: Optics | None = None, opt
                          [flip_trigger] if run["flip"] else [], extra)
 
     start = [item("Camera.CoolCamera", Temperature=cool, Duration=0.0)] if cool is not None else []
-    # parked until the first target's time: UnPark starts tracking on some mounts
-    start += [wait_until(runs[0]["wait"]), item("Telescope.UnparkScope")]
-    end = [item("Guider.StopGuiding"), item("Telescope.ParkScope")]
+    # still until the first target's time: a parked mount stays parked (UnPark starts tracking on some mounts), one
+    # left unparked stops tracking
+    start += [item("Telescope.SetTracking", TrackingMode=TRACK_STOPPED), wait_until(runs[0]["wait"]),
+              item("Telescope.UnparkScope")]
+    end = [item("Guider.StopGuiding"), item("Telescope.SetTracking", TrackingMode=TRACK_STOPPED),
+           item("Telescope.ParkScope", attempts=PARK_ATTEMPTS)]
     if cool is not None:
         end.append(item("Camera.WarmCamera", Duration=0.0))
     root = container("SequenceRootContainer", name or f"SHOBS-SCHED {str(n.date)[:10]}",

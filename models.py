@@ -272,6 +272,12 @@ class Target:
                                               # only (never planning): {"vtype","period","name","sep_arcsec",
                                               # "checked" (ISO date of the last look)}; vtype "" = not in VSX
 
+    def pointing(self) -> tuple:
+        """(ra, dec) the telescope points at: the field center when there is one (1.7.0), else the target."""
+        if self.center_ra is not None and self.center_dec is not None:
+            return float(self.center_ra), float(self.center_dec)
+        return self.ra, self.dec
+
     def planet_obj(self) -> Planet | None:
         return Planet.from_dict(self.planet) if self.planet else None
 
