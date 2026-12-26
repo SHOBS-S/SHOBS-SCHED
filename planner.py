@@ -1168,7 +1168,8 @@ class _Night:
 
     def didnt_fit(self, t: Target, reason: str, with_next: bool = True, pick: bool | None = None, **more):
         """pick: could "Plan this instead" help (another block took the room, and not only blocks you locked)?
-        more (for without_block): blocker = the id of the block it collides with; need = the minutes it needs."""
+        more (for without_block): windows = [(start, end)] where it could go tonight; blocker = the id of the block a
+        fixed-time target collides with; need = the minutes a flexible one needs."""
         iso, txt = self.next_text(t) if with_next else ("", "")
         full = f"{reason}; {txt}" if txt else reason
         d = {"target_id": t.id, "name": t.name, "reason": full, "next_chance": iso}
@@ -1495,7 +1496,8 @@ class _Night:
                 pick = self._room_beside_locked(lst)
                 if not pick and "your locked block" not in why:
                     why += "; your own blocks leave it no room either"
-                self.didnt_fit(t, why, pick=pick, blocker=loser_of.tid if loser_of else "")
+                self.didnt_fit(t, why, pick=pick, blocker=loser_of.tid if loser_of else "",
+                             windows=[(c.c_lo - c.min_pre, c.c_hi + c.min_post) for c in lst])
             self.done_ids.add(t.id)
 
     def _room_beside_locked(self, cands: list[_P]) -> bool:
@@ -1746,7 +1748,9 @@ class _Night:
             # the Free time box says: said here
             self.didnt_fit(t, f"no free stretch of {need} min left tonight (longest {longest} min, after slewing "
                               "and focusing)" + ("" if pick else "; your own blocks leave it no room"),
-                           pick=pick, need=need)
+                           pick=pick, need=need,
+                           windows=[(float(self.grid[a]), float(self.grid[b - 1]) + MIN) for a, b in _runs(m)
+                                    if b - a >= need])
 
     def _accept_flex(self, p: _P, t: Target, bos: list, rank: int):
         if self._behind(t):
@@ -2003,7 +2007,7 @@ class _Night:
                         b.meridian = float(mm)
                         ft = b.flip_time = float(mm + late * MIN)     # when it flips (1.6.0: maybe a late flip)
                         before = (mm - b.start) * 1440.0
-                        if before <= float(o["flip_lead_min"]) + 10.0:
+                        if before <= (self.flex_lead if p.kind == "flex" else float(o["flip_lead_min"])) + 10.0:
                             notes.append(flip_start_note(t.kind, self.hh(ft)))
                             if base_i is not None and ft < b.t1:
                                 kept = max(0.0, (b.t1 - ft) * 1440 - float(o["flip_settle_min"]))
@@ -2190,10 +2194,22 @@ def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict
     out.free = free_gaps(left, out.dusk, out.dawn, float(_opts(options)["min_gap_report_min"]))
     out.flats, out.darks = flats_darks(left, [x.name for x in left if _defocused(targets_by_id.get(x.target_id))],
                                        options)
-    longest = max(((z - a) * 1440.0 for a, z in out.free), default=0.0)
+    o = _opts(options)
+    kept = [x for x in left if x.locked or x.set_by_user or (x.status or "planned") != "planned"]
+    around = float(o["overhead_slew_min"]) + float(o["overhead_focus_min"])
+
+    def fits_now(d) -> bool:
+        """The old reason no longer holds: a free gap where the target is up is long enough for it (with the slew and
+        a refocus), or the block it collided with is gone and no block you kept is in its way."""
+        windows = d.get("windows") or []
+        if d.get("need"):
+            return any(min(z, w1) - max(a, w0) >= (float(d["need"]) + around) * MIN - EPS
+                       for a, z in out.free for w0, w1 in windows)
+        mine = d.get("pick") is False                   # only blocks you kept were in its way
+        return bool(d.get("blocker")) and (mine or d["blocker"] == b.target_id) and any(
+            not any(x.start < w1 and w0 < x.end for x in kept) for w0, w1 in windows)
     for d in out.didnt_fit:
-        # it may fit now, so the old reason no longer holds: it collided with b, or a gap is long enough
-        if (d.get("blocker") and d["blocker"] == b.target_id) or (d.get("need") and longest >= float(d["need"])):
+        if fits_now(d):
             nxt = re.search(r"; (?:next chance|no chance in the next) .*$", str(d.get("reason", "")))
             d["reason"] = f"no room before {b.name} left this night" + (nxt.group(0) if nxt else "")
             d["pick"] = True

@@ -139,9 +139,33 @@ class PlanThisInstead(unittest.TestCase):
         big = max((z - a) * 1440 for a, z in q.free)
         self.assertGreater(big, 150, "there is a long gap after the transit")
         p.didnt_fit = [{"target_id": "hd", "name": "HD219134", "reason": "collides with TOI-3711.01", "pick": True,
-                        "blocker": "toi"}]
+                        "blocker": "toi", "windows": [(p.dusk, p.dawn)]}]
         q = planner.without_block(p, extra, {}, OFF)
         self.assertEqual(q.didnt_fit[0]["reason"], "collides with TOI-3711.01")
+
+    def test_no_button_for_a_gap_when_the_target_is_down(self):
+        """Fable R2-1: room opened after HD219134 has set (or beside another block you kept) is no room for it."""
+        d0 = build(SAT, [hd()])
+        mid = d0.dusk + 0.25
+        early = Block(target_id="e", name="Early", start=d0.dusk, end=mid, locked=True)
+        late = Block(target_id="l", name="Late", start=mid + 5 * MIN, end=d0.dawn, locked=True)
+        p = build(SAT, [hd()], locked=[early, late])
+        q = planner.without_block(p, block(p, "l"), {}, OFF)
+        self.assertIs(why(q, "hd")["pick"], False)
+        self.assertIn("your own blocks", why(q, "hd")["reason"])
+        q = planner.without_block(p, block(p, "e"), {}, OFF)
+        self.assertIs(why(q, "hd")["pick"], True)
+
+    def test_a_transit_between_two_kept_blocks(self):
+        t = toi()
+        b = block(build(SAT, [t]), "toi")
+        one = Block(target_id="e", name="Early", start=b.start, end=b.tc, locked=True)
+        two = Block(target_id="l", name="Late", start=b.tc + 5 * MIN, end=b.end, locked=True)
+        p = build(SAT, [t], locked=[one, two])
+        q = planner.without_block(p, block(p, "e"), {}, OFF)
+        self.assertIs(why(q, "toi")["pick"], False, why(q, "toi"))
+        q = planner.without_block(q, block(q, "l"), {}, OFF)
+        self.assertIs(why(q, "toi")["pick"], True, why(q, "toi"))
 
     def test_old_schedules_load(self):
         n = NightPlan.from_dict({"date": "2026-12-26", "blocks": [{"target_id": "a", "name": "A"}]})
