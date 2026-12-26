@@ -156,6 +156,20 @@ class PlanThisInstead(unittest.TestCase):
         q = planner.without_block(p, block(p, "e"), {}, OFF)
         self.assertIs(why(q, "hd")["pick"], True)
 
+    def test_a_gap_that_just_fits_gets_the_button(self):
+        """Fable R3-1: the gap must hold the target with the slew beside a block, no more and no less."""
+        t = Target(id="c", name="C", kind="campaign", ra=77.6, dec=66, vmag=11, block_min=60, min_block_min=60)
+        dusk = build(TUE, [t]).dusk
+        for room, fits in ((67, True), (64, False)):          # two slews of 3 min + 60
+            a = Block(target_id="a", name="A", start=dusk, end=dusk + 0.1, locked=True)
+            mid = Block(target_id="m", name="M", start=a.end + 1 * MIN, end=a.end + (room - 1) * MIN, locked=True)
+            z = Block(target_id="z", name="Z", start=a.end + room * MIN, end=dusk + 0.46, locked=True)
+            p = build(TUE, [t], locked=[a, mid, z])
+            q = planner.without_block(p, block(p, "m"), {}, OFF)
+            self.assertIs(why(q, "c")["pick"], fits, room)
+            again = build(TUE, [t], locked=[a, z])
+            self.assertEqual("C" in names(again), fits, "and the rebuild agrees")
+
     def test_a_transit_between_two_kept_blocks(self):
         t = toi()
         b = block(build(SAT, [t]), "toi")

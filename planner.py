@@ -2196,15 +2196,23 @@ def without_block(night: NightPlan, b: Block, targets_by_id: dict, options: dict
                                        options)
     o = _opts(options)
     kept = [x for x in left if x.locked or x.set_by_user or (x.status or "planned") != "planned"]
-    around = float(o["overhead_slew_min"]) + float(o["overhead_focus_min"])
+    slew, focus = float(o["overhead_slew_min"]) * MIN, float(o["overhead_focus_min"]) * MIN
+
+    def soft(tid) -> float:
+        return focus if _defocused(targets_by_id.get(tid)) else 0.0
+
+    def usable(a, z, tid) -> tuple:
+        """The free gap a-z without the focus at dusk, or the slew (and refocus) beside a block."""
+        before = next((x for x in left if abs(x.end - a) < EPS), None)
+        lo = a + (slew + soft(before.target_id) if before is not None else focus)
+        return lo, z - (slew + soft(tid) if any(abs(x.start - z) < EPS for x in left) else 0.0)
 
     def fits_now(d) -> bool:
-        """The old reason no longer holds: a free gap where the target is up is long enough for it (with the slew and
-        a refocus), or the block it collided with is gone and no block you kept is in its way."""
+        """The old reason no longer holds: a free gap where the target is up is long enough for it, or the block it collided with is gone and no block you kept is in its way."""
         windows = d.get("windows") or []
         if d.get("need"):
-            return any(min(z, w1) - max(a, w0) >= (float(d["need"]) + around) * MIN - EPS
-                       for a, z in out.free for w0, w1 in windows)
+            gaps = [usable(a, z, d.get("target_id")) for a, z in out.free]
+            return any(min(z, w1) - max(a, w0) >= float(d["need"]) * MIN - EPS for a, z in gaps for w0, w1 in windows)
         mine = d.get("pick") is False                   # only blocks you kept were in its way
         return bool(d.get("blocker")) and (mine or d["blocker"] == b.target_id) and any(
             not any(x.start < w1 and w0 < x.end for x in kept) for w0, w1 in windows)
