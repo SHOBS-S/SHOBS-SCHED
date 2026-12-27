@@ -165,8 +165,12 @@ def sized_for_count(t: Target, optics=None) -> Target:
     return t if m is None else replace(t, block_min=m, min_block_min=min(float(t.min_block_min or 45.0), m))
 
 
+_NO_DEFOCUS = re.compile(r"\b(?:no|not|never|without|don['’]?t)\s+(?:to\s+|be\s+|any\s+)?defocus\w*")
+
+
 def _defocused(t: Target | None) -> bool:
-    return bool(t and "defocus" in (t.notes or "").lower())
+    """The word "defocus" in the notes asks for it; "no defocus", "do not defocus", "without defocus" do not."""
+    return bool(t and "defocus" in _NO_DEFOCUS.sub(" ", (t.notes or "").lower()))
 
 
 def _short_planet(name: str) -> str:

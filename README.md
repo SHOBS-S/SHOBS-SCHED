@@ -66,6 +66,9 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 * **A “defocus” target is focused first.** The plan now leaves the autofocus minutes before it, not only after it.
 * **Fixed: the camera angle in the NINA target list.** NINA counts the angle the other way round from ASIAIR (30° in
   ASIAIR is 330° in NINA). Both NINA files now carry NINA's angle; the ASIAIR list is unchanged.
+* **Reading a NINA frame in Setup.** Its rotator angle is the rotator's own, so **Usual camera angle** is left as it is;
+  and a ZWO camera's name (MM or MC) sets mono or color when the frame has no Bayer keyword.
+* **“No defocus” in the notes** no longer counts as a defocus target.
 
 ## New in 1.6.0
 

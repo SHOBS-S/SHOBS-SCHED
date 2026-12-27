@@ -167,13 +167,17 @@ If you have a frame taken with this camera and telescope, let SHOBS-SCHED read t
 | Setup field | FITS keyword |
 |---|---|
 | **Camera** | INSTRUME |
-| **Sensor** | BAYERPAT (a pattern such as RGGB means color; NONE or MONO means mono; no keyword leaves it as it is) |
+| **Sensor** | BAYERPAT (a pattern such as RGGB means color; NONE or MONO means mono). With no keyword, a ZWO model name decides: MM is mono, MC is color. Any other name leaves it as it is |
 | **Gain setting** | GAIN |
 | **e⁻ per ADU** | EGAIN |
 | **Pixel size** | XPIXSZ (divided by XBINNING, since XPIXSZ is the binned pixel) |
 | **Binning** | XBINNING |
 | **Focal length** | FOCALLEN |
-| **Usual camera angle** | ROTATOR (taken modulo 180°: 210° and 30° frame the field the same way, on the other pier side) |
+| **Usual camera angle** | ROTATOR (taken modulo 180°: 210° and 30° frame the field the same way, on the other pier side). Not taken from a NINA frame: see below |
+
+**NINA frames.** NINA's ROTATOR is the rotator's own mechanical angle, not the camera's angle on the sky, so
+SHOBS-SCHED leaves **Usual camera angle** as it is and the summary says so. When the frame's target had a position
+angle in NINA, the summary also gives that angle in SHOBS-SCHED's way of counting (NINA's 330° is 30° here).
 
 The TELESCOP keyword is not used: ASIAIR writes the mount driver's name there, not the telescope's.
 
@@ -507,7 +511,7 @@ NINA.
 | **Offset** | The camera's offset. Use the one your bias and darks were taken with. Empty: the camera's own setting in NINA. The gain comes from **Gain setting** in **Telescope and camera**. |
 | **Stop a target below** | Degrees of altitude, 30 by default. NINA stops a target that sinks to it, and does not start a rising one before it gets there. It is separate from **Minimum altitude**, which limits the plan. |
 | **Defocus by** | Focuser steps moved after autofocus, for targets with "defocus" in their notes. Negative moves inward. |
-| **Position angle in NINA** | Degrees. NINA counts the angle the other way round from ASIAIR: 30° in ASIAIR is 330° in NINA. Empty: worked out from your **Usual camera angle**; the line under the box says the result. Type NINA's own number if yours differs (for example when the usual angle was read from a frame NINA took). |
+| **Position angle in NINA** | Degrees. NINA counts the angle the other way round from ASIAIR: 30° in ASIAIR is 330° in NINA. Empty: worked out from your **Usual camera angle**; the line under the box says the result. Type NINA's own number if yours differs. |
 | **Leave time to autofocus before every target** | Ticked: the plan leaves the minutes for it between blocks, so every target is refocused. Not ticked: NINA focuses at the start of the night, before and after a defocused target, and wherever the plan happens to leave the time. |
 
 The tick changes the plan, so build the schedule again after changing it. The other fields change only the NINA files.

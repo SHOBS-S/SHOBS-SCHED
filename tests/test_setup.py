@@ -72,6 +72,36 @@ class TestFitsHeader(unittest.TestCase):
         self.assertNotIn("optics.color_camera", vals, "no BAYERPAT keyword: the sensor type is left alone")
         self.assertIn("BAYERPAT", absent)
 
+    NINA_MM = {"INSTRUME": "ZWO ASI2600MM Pro", "GAIN": 100, "EGAIN": 0.242862924933434, "XPIXSZ": 3.76, "XBINNING": 1,
+               "FOCALLEN": 2900.0, "TELESCOP": "GSServer", "OBJCTROT": 330.0, "ROTATOR": 44.4900016784668,
+               "SWCREATE": "N.I.N.A. 3.2.0.9001 (x64)"}          # John's MM frame of 25 Dec 2026
+
+    def test_nina_rotator_is_mechanical_and_not_taken(self):
+        vals, notes, absent = fits_header.camera_values(self.NINA_MM)
+        self.assertNotIn("optics.camera_angle_deg", vals, "44.49° is the rotator's own angle, not the sky's")
+        self.assertEqual(absent, [], "the keyword is there: not listed as missing")
+        self.assertIn("Usual camera angle left as it is: NINA's ROTATOR (44.49°) is the rotator's own angle, not the "
+                      "camera's angle on the sky; this target was planned at 330° in NINA, which is 30° here", notes)
+        for plan in (0.0, None):                                   # no angle of its own in NINA: nothing to quote
+            _v, notes, _a = fits_header.camera_values(dict(self.NINA_MM, OBJCTROT=plan))
+            self.assertFalse(any("planned at" in n for n in notes), plan)
+        h = {k: v for k, v in self.NINA_MM.items() if k != "ROTATOR"}
+        self.assertEqual(fits_header.camera_values(h)[2], ["ROTATOR"], "no rotator at all: listed as before")
+        h = {k: v for k, v in self.NINA_MM.items() if k != "SWCREATE"}
+        self.assertEqual(fits_header.camera_values(h)[0]["optics.camera_angle_deg"], 44.49, "other software: as before")
+
+    def test_sensor_from_a_zwo_name(self):
+        vals, notes, _a = fits_header.camera_values(self.NINA_MM)
+        self.assertIs(vals["optics.color_camera"], False)
+        self.assertIn("Sensor from the camera's name: mono (no BAYERPAT in this frame)", notes)
+        for name, want in (("ZWO ASI2600MC Pro", True), ("ZWO ASI533MM Pro", False), ("ASI 1600MM-Cool", False),
+                           ("zwo asi2600mc air", True), ("QHY268M", None), ("Andor CCD", None), ("ASI2600MMX", None),
+                           (None, None), (5, None)):
+            self.assertIs(fits_header.sensor_from_name(name), want, name)
+        vals, notes, _a = fits_header.camera_values({"INSTRUME": "ZWO ASI2600MM Pro", "BAYERPAT": "RGGB"})
+        self.assertIs(vals["optics.color_camera"], True, "the keyword wins over the name")
+        self.assertEqual(notes, [])
+
     def test_binned_pixel(self):
         vals, notes, _absent = fits_header.read_camera_values(BIN2)
         self.assertEqual(vals["optics.binning"], 2)
@@ -290,6 +320,27 @@ class TestSetupPage(Base):
             fh.write("hello")
         self.assertIsNone(setup.read_fits(bad))
         self.assertTrue(setup.fits_var.get().startswith("✖ x.fits could not be read"), setup.fits_var.get())
+
+    def test_nina_mono_frame_keeps_the_angle_and_sets_mono(self):
+        path = os.path.join(self.tmp, "nina.fits")
+        cards = ["SIMPLE  =                    T"]
+        for k, v in TestFitsHeader.NINA_MM.items():
+            cards.append(f"{k:<8}= '{v}'" if isinstance(v, str) else f"{k:<8}= {v!r:>20}")
+        with open(path, "wb") as fh:
+            fh.write("".join(c.ljust(80) for c in cards + ["END"]).encode("ascii").ljust(2880))
+        app = self.open()
+        setup = app.pages[0]
+        setup.vars["optics.camera_angle_deg"].set("30")
+        setup.read_fits(path)
+        self.assertEqual(setup.vars["optics.camera_angle_deg"].get(), "30")
+        self.assertEqual(setup.vars["optics.color"].get(), "mono")
+        text = setup.fits_var.get()
+        self.assertTrue(text.startswith("✔ "), text)
+        self.assertIn("Sensor: Color → Mono", text)
+        self.assertNotIn("44.49° →", text)
+        self.assertNotIn("→ 44.49", text)
+        self.assertIn("Usual camera angle left as it is", text)
+        self.assertNotEqual(self.tag(setup, "optics.camera_angle_deg"), "from FITS")
 
     def test_fits_values_win_over_shobs_p_on_later_opens(self):
         p = os.path.join(self.tmp, "shobs_p.json")

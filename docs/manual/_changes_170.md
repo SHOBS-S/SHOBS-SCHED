@@ -9,6 +9,8 @@ The full NINA sequence (GitHub #1), John's go-ahead 26 Dec 2026.
 | 3 | **Stop after** N frames (`Target.frame_count`, `Block.count`, `planner.count_minutes`) | ch 5, 6 | the Edit shot that shows Observing |
 | 4 | **Field center** (`Target.center_ra`, `center_dec`), used by all three exports | ch 5 | the Edit shot that shows Target |
 | 5 | Fixed: NINA's position angle is 360 less ASIAIR's (`export.nina_angle`) | ch 4, 7, 11 | `07-obsplan-page` (the angle line) |
+| 7 | **Read from a FITS frame** (27 Dec): NINA's ROTATOR is mechanical and is not taken; a ZWO name (MM / MC) sets the sensor when there is no BAYERPAT | ch 4 | none (`04-fits-summary` shows a frame neither touches) |
+| 8 | "No defocus" / "do not defocus" in the notes no longer makes a defocus target (`planner._defocused`) | ch 5 | none |
 | 6 | Version 1.7.0 | README, ch 1, ch 9 | every shot showing the sidebar's version |
 
 The 1.6.0 list (`_changes_160.md`) is still to be shot too.

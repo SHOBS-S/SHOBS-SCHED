@@ -373,6 +373,18 @@ class TestNight(unittest.TestCase):
         self.assertEqual(p["runs"][0]["name"], "TOI-3711")
 
 
+class TestDefocusWord(unittest.TestCase):
+    def test_no_defocus_is_not_a_defocus_target(self):
+        for notes, want in (("defocus", True), ("Defocused +125 steps", True), ("campaign; defocus", True),
+                            ("do not defocus", False), ("Do NOT defocus!", False), ("no defocus", False),
+                            ("don't defocus", False), ("never defocus", False), ("without any defocus", False),
+                            ("not to be missed; defocus", True), ("no filter, defocus 125", True), ("no defocus in V; defocus in CV", True),
+                            ("", False), (None, False)):
+            t = Target(id="x", name="X", kind="campaign", ra=1.0, dec=2.0, notes=notes)
+            self.assertIs(planner._defocused(t), want, notes)
+        self.assertFalse(planner._defocused(None))
+
+
 class TestAngleAndCenter(unittest.TestCase):
     def test_nina_angle(self):
         for asiair, nina in ((30, 330), (210, 150), (0, 0), (360, 0), (None, 0), (359.999, 0)):

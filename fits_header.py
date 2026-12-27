@@ -5,15 +5,22 @@ Pure Python, no astropy: only the primary header is read, in 2880-byte blocks of
 
 ASIAIR (ZWO) frames carry: INSTRUME (camera model), BAYERPAT (one-shot-color only), GAIN, EGAIN (e⁻/ADU), XPIXSZ
 (pixel size WITH binning), XBINNING, FOCALLEN (mm) and ROTATOR (camera angle, degrees). TELESCOP is ignored:
-ASIAIR writes the mount driver there ("EQMod Mount"), not the telescope."""
+ASIAIR writes the mount driver there ("EQMod Mount"), not the telescope.
+
+NINA frames differ in two ways (John's ASI2600MM, 27 Dec 2026): their ROTATOR is the rotator's own mechanical angle,
+not the angle on the sky, so it is not taken; and a mono camera has no BAYERPAT, so the camera's name decides where it
+can (ZWO's "ASI2600MM" / "ASI2600MC")."""
 from __future__ import annotations
 
 import math
+import re
 
 BLOCK = 2880
 CARD = 80
 MAX_BLOCKS = 200            # a header longer than ~7000 cards is not a camera frame
 NOT_BAYER = frozenset({"NONE", "MONO", "N/A", "NA", "-"})     # BAYERPAT values some software writes for mono
+
+ZWO_SENSOR = re.compile(r"ASI\s?\d+(MM|MC)(?![A-Z])", re.I)    # ZWO's model names: MM = mono, MC = one-shot color
 
 # what the Setup page fills, in its order: (Setup field, label, FITS keyword(s) it comes from)
 FIELDS = (
@@ -125,11 +132,24 @@ def _num(v):
     return f if math.isfinite(f) else None           # NaN and ±inf are not values
 
 
+def sensor_from_name(name) -> bool | None:
+    """True = color, False = mono, None = the name does not say. Only ZWO's names, whose MM / MC is a fixed rule."""
+    m = ZWO_SENSOR.search(name) if isinstance(name, str) else None
+    return m.group(1).upper() == "MC" if m else None
+
+
+def _written_by_nina(hdr: dict) -> bool:
+    sw = hdr.get("SWCREATE")
+    return isinstance(sw, str) and sw.strip().upper().startswith(("N.I.N.A", "NINA"))
+
+
 def camera_values(hdr: dict) -> tuple[dict, list[str], list[str]]:
     """The Setup values a header gives: ({Setup field: value}, notes, missing keywords).
     pixel_um = XPIXSZ / XBINNING (XPIXSZ is the binned pixel); camera angle = ROTATOR modulo 180 (210° and 30° are
     the same framing on the other pier side; the note says so). Sensor = color when BAYERPAT names a pattern
-    ("RGGB"), mono when it says NONE / MONO / N/A; no BAYERPAT keyword leaves the sensor as it is (listed missing).
+    ("RGGB"), mono when it says NONE / MONO / N/A; with no BAYERPAT keyword a ZWO model name decides (a note says so),
+    and any other name leaves the sensor as it is (listed missing). NINA's ROTATOR is the rotator's mechanical angle: it
+    is not taken, and a note says why.
     Values are rounded the way the Setup page shows them."""
     vals: dict = {}
     notes: list[str] = []
@@ -142,6 +162,9 @@ def camera_values(hdr: dict) -> tuple[dict, list[str], list[str]]:
     bayer = hdr.get("BAYERPAT")
     if isinstance(bayer, str) and bayer.strip():
         vals["optics.color_camera"] = bayer.strip().upper() not in NOT_BAYER
+    elif (color := sensor_from_name(cam)) is not None:        # NINA writes no Bayer keyword for a mono camera
+        vals["optics.color_camera"] = color
+        notes.append(f"Sensor from the camera's name: {'color' if color else 'mono'} (no BAYERPAT in this frame)")
     else:                               # no Bayer keyword at all: some software never writes one, so say nothing
         missing.append("BAYERPAT")
     gain = _num(hdr.get("GAIN"))
@@ -174,7 +197,14 @@ def camera_values(hdr: dict) -> tuple[dict, list[str], list[str]]:
     else:
         missing.append("FOCALLEN")
     rot = _num(hdr.get("ROTATOR"))
-    if rot is not None:
+    if rot is not None and _written_by_nina(hdr):
+        note = (f"Usual camera angle left as it is: NINA's ROTATOR ({rot:.4g}°) is the rotator's own angle, "
+                "not the camera's angle on the sky")
+        plan = _num(hdr.get("OBJCTROT"))
+        if plan:                        # 0 is also what NINA writes for a target with no angle of its own
+            note += f"; this target was planned at {plan:.4g}° in NINA, which is {round(-plan % 180.0, 2) % 180.0:g}° here"
+        notes.append(note)
+    elif rot is not None:
         r = round(rot, 3)                                # rounded first: 179.99999 → 180 → 0, never 180
         ang = round(r % 180.0, 3)
         vals["optics.camera_angle_deg"] = ang
