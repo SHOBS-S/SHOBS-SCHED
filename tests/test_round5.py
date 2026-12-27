@@ -18,7 +18,7 @@ import planner  # noqa: E402
 import settings  # noqa: E402
 import sky  # noqa: E402
 import targets as T  # noqa: E402
-from models import Block, Optics, Site, Target, serious_caution, serious_night  # noqa: E402
+from models import Block, Optics, Site, Target, serious_caution  # noqa: E402
 
 from tests.test_app import HAVE_TK, Base  # noqa: E402
 
@@ -33,7 +33,7 @@ def ra_on_meridian(site, jd):
 
 
 class TestSerious(unittest.TestCase):
-    """Fix list 25: the night tab's ⚠ only for cautions that need action, or a night-wide ✖."""
+    """Fix list 25: which block cautions need action."""
 
     def test_rules(self):
         self.assertTrue(serious_caution("⚠ Meridian flip during the transit (22:10)"))
@@ -41,16 +41,6 @@ class TestSerious(unittest.TestCase):
         self.assertFalse(serious_caution("⚠ Baseline trimmed (next to X)"))
         self.assertFalse(serious_caution("⚠ Ephemeris uncertain: mid-time ± 14 min"))
         self.assertFalse(serious_caution("Cloud ≥ 70 % forecast for most of this block"))
-        night = {"blocks": [{"cautions": ["⚠ Baseline trimmed (next to X)"]}],
-                 "didnt_fit": [{"name": "A", "reason": "no free stretch"}] * 12,
-                 "notes": ["⚠ Dew expected from 03:00"]}
-        self.assertFalse(serious_night(night), "didn't fit, info cautions and night-wide ⚠ are not serious")
-        night["blocks"].append({"cautions": ["⚠ Counterweight up beyond HA ±6 h (03:10)"]})
-        self.assertTrue(serious_night(night))
-        night["blocks"][-1]["status"] = "done"
-        self.assertFalse(serious_night(night), "a marked block no longer needs action")
-        night["notes"].append("✖ No dark time tonight (planning darkness −18.0°)")
-        self.assertTrue(serious_night(night))
 
 
 class TestWords(unittest.TestCase):

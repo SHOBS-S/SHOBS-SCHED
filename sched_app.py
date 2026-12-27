@@ -49,7 +49,7 @@ import sky  # noqa: E402
 import style  # noqa: E402
 from models import (PRIORITIES, STATUS_LABELS, join_notes, Block, NightPlan, Optics, Planet,  # noqa: E402
                     Schedule, Site, Target, TYPE_NAMES, ACTUAL_FIELDS, block_type_code, clear_actuals,
-                    serious_night, serious_caution, caution_shown,
+                    serious_caution, caution_shown,
                     type_name)
 from style import px  # noqa: E402
 
@@ -6726,10 +6726,10 @@ class NightTab:
         return self.page.night(self.idx)
 
     def tab_text(self) -> str:
+        """The date alone, no ⚠ (John 27 Dec 2026): the night's own page has its weather and cautions."""
         n = self.app.schedule.nights[self.idx]
-        warn = serious_night(n)
         past = " (past)" if str(n.get("date", "")) < self.app.tonight().isoformat() else ""
-        return ("⚠ " if warn else "") + night_label(n.get("date", ""), self.app.site) + past
+        return night_label(n.get("date", ""), self.app.site) + past
 
     def blocks(self) -> list[tuple[int, Block]]:
         bl = self.night().blocks_obj()
@@ -6785,12 +6785,12 @@ class NightTab:
             bits.append(str(wx["summary"]))
         self.head_var.set(f"{night_label(night.date, site)}   ·   " + "   ·   ".join(bits) if bits else
                           night_label(night.date, site))
-        # night-wide lines from the planner (✖ no dark time, the dew forecast ...), each colored by its icon
+        # night-wide lines from the planner (✖ no dark time ...), each colored by its icon
         for w in self.notes_box.winfo_children():
             w.destroy()
-        # review R3-8: a schedule saved before the plain dew forecast still shows it plainly
-        lines = [str(x)[1:].lstrip() if str(x).startswith("⚠ Dew expected") else str(x)
-                 for x in (night.notes or []) if str(x).strip()]
+        # the dew line of a schedule saved before 27 Dec 2026 is left out: the weather strip marks the onset
+        lines = [str(x) for x in (night.notes or [])
+                 if str(x).strip() and not str(x).lstrip("⚠ ").startswith("Dew expected")]
         if (not night.dusk or not night.dawn) and not any("dark" in x.lower() for x in lines):
             pl = mod("planner")
             darkest = (info or {}).get("darkest_sun_alt")

@@ -314,7 +314,7 @@ class LockedAndWeather(unittest.TestCase):
         self.assertTrue(any("Dew expected from 01:00" in c for c in b.cautions), b.cautions)
         self.assertFalse(any("Cloud" in c for c in b.cautions), "clouds are a plain note (fix list 25)")
         self.assertTrue(any(n.startswith("Cloud") for n in b.notes), b.notes)
-        self.assertTrue(any("Dew expected" in n for n in p.notes))
+        self.assertFalse(any("Dew expected" in n for n in p.notes), "no night-wide line: the weather strip shows it")
         # a fixed block crossing the dew onset only gets the caution
         p2 = planner.build_night(date(2026, 10, 22), self.site, self.optics, [gtarget(self.g, "K2-29 b")], {},
                                  weather={"hours": [], "dew_onset": sky.local_jd(date(2026, 10, 23), 2, 0,

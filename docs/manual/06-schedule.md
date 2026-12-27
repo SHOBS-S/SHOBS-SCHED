@@ -166,25 +166,21 @@ is inside the transit).
 
 ## The night tabs
 
-Each night has a tab named by its date, for example **Tue 20 Oct**. A **⚠** in front of the name means the night
-needs your attention: a block still planned (not yet marked) has a caution you should act on, or the night has a
-night-wide ✖ (no dark time). A target that didn't fit, a cloudy forecast, the plain night-wide line *Dew expected
-from 04:05* above the plot (a block that the dew reaches, or that starts after the dew onset, has its own *⚠ Dew expected from …*
-caution, and that one does mark the tab), and the plain
-cautions *Baseline trimmed*, *Ephemeris uncertain*, *This target is no longer in your list* and *This target
-is not ticked to plan* do not put a ⚠ on the tab; you still see them on the night itself. A night that has passed says **(past)**.
+Each night has a tab named by its date, for example **Tue 20 Oct**. A night that has passed says **(past)**. The tab
+carries no warning sign: the night's weather, its notes and each block's cautions are on the night itself, for you to
+judge.
 
 A tab is built the first time you open it. At the top is the night's line: the date, the dark hours and which darkness
 (*Dark 19:42–05:58 (astronomical)*), the Moon (below) and the weather summary (*Clear until 02:00, then 60–80 %
-cloud; dew from 04:05*). Under it come any night-wide lines, such as the plain *Dew expected from 04:05* (a
-forecast, so no ⚠), or *✖ No dark time tonight: the Sun gets no lower than −15.2° (planning darkness −18.0°); nautical darkness
+cloud; dew from 04:05*). The weather strip above the plot marks
+the dew onset too. Under the night's line come any night-wide lines, such as *✖ No dark time tonight: the Sun gets no lower than −15.2° (planning darkness −18.0°); nautical darkness
 (Sun below −12°) is possible if you allow it in Setup*.
 
 The Moon is given in the order the dark night meets it: whether it is up or down at dusk, then what it does before
 dawn. For example *Moon 62 % (down at dusk, rises 23:10)*, *Moon 48 % (up at dusk, sets 01:35)*, or, when it does not
 rise or set in the dark, *Moon 95 % (up all night)* or *Moon 3 % (down all night)*.
 
-![A night tab (Fri 11 Dec (past), its tab marked ⚠): the night's line (Moon 9 %, up at dusk, sets 19:30; clear until 00:00, then about 50 % cloud until 01:00, then overcast until 03:00, then clear) and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) above the night plot, the DY Peg, U Peg and HD 219134 blocks with the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes, the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b: transit not all in the darkness; TZ Aur: too little time before its maximum) and Free time boxes](img/06-night-tab.png)
+![A night tab (Fri 11 Dec (past)): the night's line (Moon 9 %, up at dusk, sets 19:30; clear until 00:00, then about 50 % cloud until 01:00, then overcast until 03:00, then clear) and the plain "has passed: this tab is the record of that night" line, the weather strip (gray bars = cloud %) above the night plot, the DY Peg, U Peg and HD 219134 blocks with the U Peg block selected and drawn bright; the nightly table with its 10 s (est.) exposure and its notes (led by the verdict), the selected block's notes, the Lock, Remove, Move to night… (grayed), Edit times…, Status and Edit mark… (grayed: not marked) row, and the Flats and darks, Didn't fit (WASP-12 b and HAT-P-32 b: transit not all in the darkness; TZ Aur: too little time before its maximum) and Free time boxes](img/06-night-tab.png)
 
 ## The night plot
 
@@ -308,8 +304,7 @@ A caution that needs you to do something carries a **⚠**. One that is only inf
 | *This target is not ticked to plan* | Information. A block you locked or set by hand, kept when its target was unticked (it is still in your list). Remove it, or tick the target again. |
 
 *Baseline trimmed*, *Ephemeris uncertain*, *This target is no longer in your list* and *This target is not
-ticked to plan* are for your information: they carry no ⚠ and do not put one on the night's tab. The ⚠ cautions
-do, while the block is still planned. (A schedule saved by an older version shows them the same way.)
+ticked to plan* are for your information: they carry no ⚠. (A schedule saved by an older version shows them the same way.)
 
 ## Change a block
 
@@ -423,7 +418,7 @@ dew comes so early that no useful block is left before it, the target is planned
 (dew heaters on)** nothing is cut and the dew is a plain note.
 
 Cloudy hours are not removed from the plan. A block that is mostly under 70 % cloud or more gets the note *Cloud ≥
-70 % forecast for most of this block*. It is a plain note, not a ⚠, and it does not put a ⚠ on the night's tab: the
+70 % forecast for most of this block*. It is a plain note, not a ⚠: the
 plan stays, because forecasts change, and you decide on the night.
 
 ## After the night: mark what happened

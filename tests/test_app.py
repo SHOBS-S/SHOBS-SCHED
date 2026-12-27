@@ -683,9 +683,15 @@ class TestAppWithFakes(Base):
         self.assertEqual(page.n_var.get(), "2")
         self.assertEqual(app.options["nights"], 2)
         tab = page.tabs[0]
-        import models
-        serious = models.serious_night(app.schedule.nights[0])
-        self.assertEqual(tab.tab_text().startswith("⚠ "), serious, "⚠ only when serious (fix list 25)")
+        n0 = app.schedule.nights[0]
+        kept = json.dumps(n0)
+        n0["notes"] = list(n0.get("notes") or []) + ["✖ No dark time tonight (planning darkness −18.0°)"]
+        for b in n0["blocks"]:
+            b["cautions"] = list(b.get("cautions") or []) + ["⚠ Dew expected from 01:00: the block ends there"]
+        self.assertNotIn("⚠", tab.tab_text(), "a tab shows its date alone (John 27 Dec 2026)")
+        self.assertNotIn("✖", tab.tab_text())
+        n0.clear()
+        n0.update(json.loads(kept))
         self.assertFalse(tab.tab_text().startswith(" ") or tab.tab_text().endswith(" "))
         app.update()
         tab.redraw()

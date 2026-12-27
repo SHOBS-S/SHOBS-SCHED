@@ -69,9 +69,9 @@ transit is in the dark this week. Pick another planet, or try **Find suggested t
    *Working out twilight and Moon times…*. When it is done, the busy bar goes, and the line under the button says
    what was built, for example *✔ Built 7 nights: 7 blocks; 2 targets didn't fit (see each night).*
 
-Each night gets a tab, named by its date (for example **Sat 14 Nov**). A **⚠** in front of a tab's name means that
-night has something that needs your attention, for example a meridian flip during a transit, dew cutting a block,
-or no dark time. A target that didn't fit, or a cloudy forecast, is listed on the tab but puts no ⚠ on it.
+Each night gets a tab, named by its date (for example **Sat 14 Nov**).
+The weather, any cautions (for example a meridian flip during a transit, or dew cutting a block) and the targets
+that didn't fit are on the night itself.
 
 5. Click the tab of the night you want to observe. You see:
    - a line with the dark hours, the Moon and the weather summary, for example *Dark 18:58–05:51 (astronomical) ·

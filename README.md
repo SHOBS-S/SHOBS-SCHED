@@ -37,8 +37,8 @@ SHOBS-FLUX instrument profile, if there is one, makes the exposure-by-S/N verdic
    campaigns and any-time variables by priority at their best airmass, with twilight, the Moon, your horizon,
    meridian flips (a campaign block that fits wholly before its meridian runs there with no flip; otherwise it
    starts 10–15 min before the meridian and lets the mount flip, never in the middle of the run), overheads and the
-   dew forecast. A night's tab carries ⚠ only when something needs action (a flip in a transit, dew cutting a block,
-   counterweight up, no dark time); what didn't fit and cloud forecasts are listed but raise no ⚠.
+   dew forecast. Each night lists its own cautions (a flip in a transit, dew cutting a block, counterweight up, no dark
+   time), what didn't fit and the clouds; the date tabs carry no warning signs.
    Each night shows a night plot (every block's airmass through the night over the twilight shading, with the
    Moon, transits and meridian flips, and the hourly weather above it; click a block or a table row to pick it
    out), the nightly table, flats and darks to shoot, what didn't fit and why (with *Plan this instead*), and free
@@ -68,6 +68,8 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   ASIAIR is 330° in NINA). Both NINA files now carry NINA's angle; the ASIAIR list is unchanged.
 * **Reading a NINA frame in Setup.** Its rotator angle is the rotator's own, so **Usual camera angle** is left as it is;
   and a ZWO camera's name (MM or MC) sets mono or color when the frame has no Bayer keyword.
+* **The date tabs show only the date.** The ⚠ in front of a night is gone: its weather and cautions are on the night
+  itself, for you to judge. The *Dew expected from …* line above the plot is gone too: the weather strip marks it.
 * **“No defocus” in the notes** no longer counts as a defocus target.
 
 ## New in 1.6.0

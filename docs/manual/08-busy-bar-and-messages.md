@@ -73,8 +73,7 @@ it.
 
 **A ⚠ is kept for what is serious and needs you.** News that needs nothing from you has no ⚠: it is a plain note
 after the ✔ (*✔ Built 1 night: 3 blocks. Forecast from 2 h ago.*), or a plain line with no icon (*DY Peg is already
-in the list (selected below).*, *Not added.* after your own Cancel, the night-wide forecast *Dew expected from
-04:05*, *Enter your site on the Setup page first…* on a new install).
+in the list (selected below).*, *Not added.* after your own Cancel, *Enter your site on the Setup page first…* on a new install).
 
 The same icons and colors are used everywhere: in the night's warnings, in the table's notes, on the Setup page, in
 the plan card. You never need color alone to tell them apart.
@@ -195,7 +194,7 @@ If something unexpected goes wrong inside the window, the status strip says *✖
 | *… has passed: this tab is the record of that night (mark what happened, then Re-review schedule).* | A plain line above a past night's plot. | As above. |
 | *⚠ Mid-time uncertain by ± … min, longer than the … min baseline: the block may miss ingress or egress (Edit times… to lengthen it, or skip it)* | A transit's predicted mid-time is less certain than its shorter baseline is long. | Lengthen the block with **Edit times…**, or skip it. |
 | *… has … block(s) you locked or set by hand on …. Its target is / Their targets are not ticked to plan (or no longer in your list). Remove it/them too? (Cancel keeps it/them in the schedule, with a note that the target is not planned.)* | A question when you press **Build schedule** or **Re-review schedule**. Once you keep them, SHOBS-SCHED does not ask about the same blocks again until you restart it. | **Remove** or **Cancel**. |
-| *This target is not ticked to plan* / *This target is no longer in your list* | A plain note on a block you kept with **Cancel**. Information only: no ⚠ on the block or on the night's tab. | Remove the block when you no longer want it. |
+| *This target is not ticked to plan* / *This target is no longer in your list* | A plain note on a block you kept with **Cancel**. Information only: no ⚠ on the block. | Remove the block when you no longer want it. |
 | *…: Moon too close (… at best; default for a gibbous Moon 50°)* (or *Setup's default 30°*, or *your limit 40°*) | In **Didn't fit**: the Moon came too near. The brackets name the limit used: Setup's by-phase or fixed default, or the target's own **Moon at least**. | Plan it another night, or change the limit (Setup, or the target's Edit dialog). |
 | *Flips at the start (not run wholly before its meridian) so another target fits tonight* | A note: this block gave up its no-flip spot so another target fits. | Nothing to do. |
 | *✖ … overlaps … Unlock, remove or move that block first, or pick other times.* | **Edit times…** clashes with a block that stays put. | Choose other times, or free the other block. |

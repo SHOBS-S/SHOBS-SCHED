@@ -1309,8 +1309,8 @@ class _Night:
         self.dew = None
         if self.weather and self.weather.get("dew_onset"):
             self.dew = float(self.weather["dew_onset"])
-            # a forecast, said plainly night-wide (review R2-13, house rule 6); the block it reaches carries the ⚠
-            plan.notes.append(f"Dew expected from {self.hh(self.dew)}")
+            # no night-wide line (John 27 Dec 2026): the weather strip and the night's line show it; a block it
+            # reaches says so itself
 
         by_id = {t.id: t for t in self.targets}
         self._place_locked(by_id)

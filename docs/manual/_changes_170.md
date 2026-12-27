@@ -11,6 +11,8 @@ The full NINA sequence (GitHub #1), John's go-ahead 26 Dec 2026.
 | 5 | Fixed: NINA's position angle is 360 less ASIAIR's (`export.nina_angle`) | ch 4, 7, 11 | `07-obsplan-page` (the angle line) |
 | 7 | **Read from a FITS frame** (27 Dec): NINA's ROTATOR is mechanical and is not taken; a ZWO name (MM / MC) sets the sensor when there is no BAYERPAT | ch 4 | none (`04-fits-summary` shows a frame neither touches) |
 | 8 | "No defocus" / "do not defocus" in the notes no longer makes a defocus target (`planner._defocused`) | ch 5 | none |
+| 9 | No ⚠ on the night tabs (John 27 Dec); the cautions on the night itself stay | ch 3, 5, 6, 8, README | RESHOOT every shot of the Schedule page whose tabs show a ⚠ (`03-night-tab`, `06-night-tab`, `06-night-tab-lower`, `06-schedule-page` and any other) |
+| 10 | No night-wide *Dew expected from …* line above the plot (John 27 Dec); the block cautions and the weather strip stay | ch 6, 8, README | the same Schedule shots as 9 |
 | 6 | Version 1.7.0 | README, ch 1, ch 9 | every shot showing the sidebar's version |
 
 The 1.6.0 list (`_changes_160.md`) is still to be shot too.

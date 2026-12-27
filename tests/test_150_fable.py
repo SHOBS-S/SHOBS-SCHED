@@ -928,8 +928,8 @@ class Window(Base):
         self.assertIn("SHOBS-P's settings have no time zone; check the one guessed here and Save.",
                       setup.prov_var.get())
 
-    def test_old_dew_line_shown_plain(self):
-        """R3-8: a night saved before the plain dew forecast shows it plainly."""
+    def test_old_dew_line_not_shown(self):
+        """A night saved with the night-wide dew line shows its other lines, not that one (John 27 Dec 2026)."""
         self.golden_home()
         app = self.open()
         page = app.pages[2]
@@ -937,14 +937,14 @@ class Window(Base):
         page.build(date(2026, 10, 20), 1)
         self.pump()
         nd = page.night(0)
-        nd.notes = list(nd.notes or []) + ["⚠ Dew expected from 01:00"]
+        nd.notes = list(nd.notes or []) + ["⚠ Dew expected from 01:00", "Dew expected from 01:00", "⚠ Something else"]
         app.schedule.nights[0] = nd.to_dict()
         tab = page.tabs[0]
         tab.shown()
         tab.fill()
         texts = [str(w.cget("text")) for w in tab.notes_box.winfo_children()]
-        self.assertIn("Dew expected from 01:00", texts)
-        self.assertNotIn("⚠ Dew expected from 01:00", texts)
+        self.assertFalse([x for x in texts if "Dew expected" in x], texts)
+        self.assertIn("⚠ Something else", texts)
 
 
 class Tools(unittest.TestCase):

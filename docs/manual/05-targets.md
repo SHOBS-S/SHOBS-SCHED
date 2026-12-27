@@ -300,7 +300,7 @@ removed 2 blocks set by hand. Build the schedule to apply.* or *✔ Removed DY P
 **Cancel** to keep them. Blocks you chose to keep are not asked about again until you restart SHOBS-SCHED. A kept
 block carries a plain note: *This target is no longer in your list* for a removed target, or *This target is not
 ticked to plan* for one still in the list but unticked. These notes are for your information only: they carry no
-⚠ and do not mark the night's tab with one (chapter 6).
+⚠ (chapter 6).
 
 If a build is running when you untick, the question waits until the next **Build schedule**, and the line says so.
 
