@@ -70,6 +70,9 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
   and a ZWO camera's name (MM or MC) sets mono or color when the frame has no Bayer keyword.
 * **The date tabs show only the date.** The ⚠ in front of a night is gone: its weather and cautions are on the night
   itself, for you to judge. The *Dew expected from …* line above the plot is gone too: the weather strip marks it.
+* **Setup's camera box shows the values in use** (GitHub #19). With a SHOBS-FLUX profile, its e⁻ per ADU, full well
+  and linear limit are shown there, grayed and tagged *from FLUX*, instead of older ones of your own that were not
+  being used. Yours are kept, and come back when no profile is in use. The exposures and the S/N do not change.
 * **A plain “no defocus” in the notes** no longer counts as a defocus target.
 
 ## New in 1.6.0

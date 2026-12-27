@@ -73,7 +73,8 @@ Beside many fields, a small gray **tag** says where that one value came from:
 | (no tag) | The default, or nothing entered yet. |
 
 The **Photometry noise** box has tags of its own: *from FLUX* (measured by SHOBS-FLUX), *set here* (typed by you)
-and *estimate* (a rough value SHOBS-SCHED uses because nothing better is known). See "Photometry noise" below.
+and *estimate* (a rough value SHOBS-SCHED uses because nothing better is known). See "Photometry noise" below. The camera's
+**e⁻ per ADU**, **Full well** and **Linear limit** can also be *from FLUX*.
 
 The tag changes as soon as you type: a value you change shows *set here* at once. If you type a field back to exactly
 SHOBS-P's value and save, it follows SHOBS-P again.
@@ -131,9 +132,20 @@ remote observatory in another zone, or a laptop that travels, still gets the tim
 | **Full well** | Electrons. | Used for e⁻ per ADU when that is empty. |
 | **Linear limit** | Raw ADU a star's peak should stay under (32000 if empty). | The exposure estimate keeps peaks under it. |
 
-Two ticks under these say whether a value is from the spec sheet rather than measured: **Full well is from the spec
+**With a SHOBS-FLUX profile in use**, the last three show the profile's values, grayed and tagged *from FLUX*. The e⁻ per ADU
+and the linear limit are the ones the exposures and the S/N are worked out from; the full well goes with them for your
+reference. For a color camera they are the green channel's; its red and blue may have their own. A value the profile does
+not have stays yours to type. What you typed or read from a FITS frame is kept underneath and saved as it is, and is used
+again when no profile is. To see or change it, choose **None** under Photometry noise, change it, choose the profile again
+and **Save**.
+
+If **Gain setting** is empty and SHOBS-FLUX has profiles for several gains, your e⁻ per ADU picks between them, so it stays
+open to typing, with the tag *picks the FLUX profile, whose … is used*. Typing the gain setting settles it.
+
+Two ticks under these say whether a value of your own is from the spec sheet rather than measured: **Full well is from the spec
 sheet** and **Linear limit is from the spec sheet**. A ticked one shows a gray *(an estimate)* beside it. That is
-information, not a warning: a spec-sheet value is fine to plan with.
+information, not a warning: a spec-sheet value is fine to plan with. While a value from FLUX is
+shown, its tick is hidden (and kept).
 
 Why the linear limit matters for photometry: above a certain level, a camera's pixels stop responding in proportion
 to the light, long before they saturate. A star whose peak goes past that level is measured too faint. SHOBS-SCHED
@@ -437,7 +449,7 @@ The **Instrument profile** drop-down chooses the SHOBS-FLUX profile to read:
 The line under the drop-down says what is used:
 
 - *✔ SHOBS-FLUX profile … (matches the telescope and camera above; revision 3, 2026-11-06). Its values are shown grayed
-  below (from FLUX); empty fields use rough estimates. SCHED only reads it.* (With a profile you chose, it says
+  (from FLUX); empty fields use rough estimates. SCHED only reads it.* (With a profile you chose, it says
   *chosen here* instead of *matches the telescope and camera above*.)
 - *No SHOBS-FLUX profile matches the telescope and camera above (SCHED works without one): the values below, or rough
   estimates, are used.*

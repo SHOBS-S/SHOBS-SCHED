@@ -1652,38 +1652,46 @@ class SetupPage:
         self._radios(box, 6, "Sensor", "optics.color", (("Color (one-shot)", "color"), ("Mono", "mono")),
                      tag=True)
         self._entry(box, 7, "Gain setting", "optics.gain")
-        self._entry(box, 8, "e⁻ per ADU", "optics.e_per_adu", "e⁻/ADU")
-        self._entry(box, 9, "Full well", "optics.full_well_e", "e⁻")
-        self._entry(box, 10, "Linear limit", "optics.linear_limit_adu", "ADU (raw)")
-        self.est = {}
+        # 1.7.0 (#19): with a SHOBS-FLUX profile in use these three show its values, grayed (_cam_show)
+        self.cam_entries = {
+            "e_per_adu": self._entry(box, 8, "e⁻ per ADU", "optics.e_per_adu", "e⁻/ADU")[0],
+            "full_well_e": self._entry(box, 9, "Full well", "optics.full_well_e", "e⁻")[0],
+            "linear_limit_adu": self._entry(box, 10, "Linear limit", "optics.linear_limit_adu", "ADU (raw)")[0]}
+        self.cam_flux: dict = {}                      # field → the text shown from the profile
+        self.cam_vars = {k: tk.StringVar() for k in self.cam_entries}     # not the form's: never saved
+        self.est, self.est_boxes = {}, {}
         for row, key, label in ((11, "full_well_e", "Full well is from the spec sheet"),
                                 (12, "linear_limit_adu", "Linear limit is from the spec sheet")):
             var = tk.BooleanVar()
             self.est[key] = var
             f = ttk.Frame(box, style="Card.TFrame")
             f.grid(row=row, column=0, columnspan=2, sticky="w", pady=px(self.app, 1))
-            ttk.Checkbutton(f, text=label, variable=var, style="Card.TCheckbutton").pack(side=tk.LEFT)
+            self.est_boxes[key] = ttk.Checkbutton(f, text=label, variable=var, style="Card.TCheckbutton")
+            self.est_boxes[key].pack(side=tk.LEFT)
             # Fable S-7: a spec-sheet value is fine to plan with: a plain gray word, not a ⚠
             warn = ttk.Label(f, text="(an estimate)", style="Hint.TLabel")
             var.trace_add("write", lambda *_a, v=var, w=warn: self._est_tag(v, w))
             self._est_tag(var, warn)
-        self._entry(box, 13, "Per-frame overhead\n(download/save, all targets)", "optics.frame_overhead_s",
+        self.cam_hint = self._hint(box, 13, "The gray values come from the SHOBS-FLUX profile (Photometry noise). Your own "
+                                            "are kept, and used when no profile is.")
+        self.cam_hint.grid_remove()
+        self._entry(box, 14, "Per-frame overhead\n(download/save, all targets)", "optics.frame_overhead_s",
                     "s; empty = 3 s", width=6)
-        self._hint(box, 14, "Added to EVERY target's exposure: the camera's download and save time only (about 3 s on "
+        self._hint(box, 15, "Added to EVERY target's exposure: the camera's download and save time only (about 3 s on "
                             "an ASIAIR). A target's own “Seconds between frames” (Edit on the Targets page) is its "
                             "whole frame-to-frame interval and wins for that target.")
-        self._entry(box, 15, "Usual camera angle (rotator)", "optics.camera_angle_deg", "°; empty = 0", width=6)
-        self._entry(box, 16, "Defocus widens stars ×", "options.defocus_fwhm_factor",
+        self._entry(box, 16, "Usual camera angle (rotator)", "optics.camera_angle_deg", "°; empty = 0", width=6)
+        self._entry(box, 17, "Defocus widens stars ×", "options.defocus_fwhm_factor",
                     "(“defocus” targets)", width=6)
         f = ttk.Frame(box, style="Card.TFrame")
-        f.grid(row=17, column=0, columnspan=2, sticky="w", pady=(px(self.app, 6), px(self.app, 2)))
+        f.grid(row=18, column=0, columnspan=2, sticky="w", pady=(px(self.app, 6), px(self.app, 2)))
         ttk.Button(f, text="Read from a FITS frame…", command=self.read_fits).pack(side=tk.LEFT)
         ttk.Label(f, text="fills the camera fields from its header", style="Hint.TLabel").pack(
             side=tk.LEFT, padx=(px(self.app, 8), 0))
         self.fits_var = tk.StringVar()
         self.fits_msg = ttk.Label(box, textvariable=self.fits_var, style="Card.TLabel", justify=tk.LEFT,
                                   wraplength=px(self.app, 440))
-        self.fits_msg.grid(row=18, column=0, columnspan=2, sticky="w")
+        self.fits_msg.grid(row=19, column=0, columnspan=2, sticky="w")
         self.fits_msg.grid_remove()
         return box
 
@@ -1860,7 +1868,7 @@ class SetupPage:
         f.grid(row=0, column=1, sticky="w", padx=px(self.app, 6), pady=px(self.app, 2))
         self.snr_box = ttk.Combobox(f, textvariable=self.vars["options.snr_profile"], state="readonly", width=42)
         self.snr_box.pack(side=tk.LEFT)
-        self.snr_box.bind("<<ComboboxSelected>>", lambda _e: self._snr_show())
+        self.snr_box.bind("<<ComboboxSelected>>", lambda _e: (self._snr_show(), self._show_provenance()))
         self.snr_line = ttk.Label(box, text="", style="Card.TLabel", justify=tk.LEFT, wraplength=px(self.app, 420))
         self.snr_line.grid(row=1, column=0, columnspan=2, sticky="w", pady=(0, px(self.app, 4)))
         ins = mod("instrument")
@@ -1948,12 +1956,43 @@ class SetupPage:
                                "snr_cy": inp.cy}
         for key in self.snr_entries:
             self._snr_tag(key)
+        self._cam_show(ins, optics, opts)
         try:
             text = ins.resolve_words(optics, opts)
         except Exception as exc:
             text = f"⚠ The SHOBS-FLUX profiles could not be read: {exc}"
         self.snr_line.configure(text=text, style=style.status_style(style.kind_of(text)) if text.startswith(
             ("✔", "⚠", "✖")) else "Card.TLabel")
+
+    def _cam_show(self, ins, optics, opts: dict):
+        """The camera box's e⁻ per ADU, full well and linear limit: the profile's, grayed, where it has them. The box
+        only points at another variable meanwhile: the user's own values stay in the form, and are what is saved."""
+        try:
+            got = ins.camera_shown(optics, opts)
+            picks = got.pop("e_per_adu", None) if ins.e_per_adu_picks(optics, opts) else None
+        except Exception:                             # the profile line says when the profiles cannot be read
+            got, picks = {}, None
+        digits = {"e_per_adu": 4, "full_well_e": 0, "linear_limit_adu": 0}
+
+        def shown(k, v):
+            r = round(v, digits[k])
+            return fmt_num(r if abs(r - v) <= 0.005 * abs(v) else float(f"{v:.3g}"), 9)
+        self.cam_flux = {k: shown(k, v) for k, v in got.items()}
+        # with no gain setting, the user's own e⁻ per ADU tells FLUX's profiles (one per gain) apart: it stays open
+        self.cam_picks = shown("e_per_adu", picks) if picks else ""
+        for k, e in self.cam_entries.items():
+            on = k in self.cam_flux
+            self.cam_vars[k].set(self.cam_flux.get(k, ""))
+            e.configure(textvariable=self.cam_vars[k] if on else self.vars[f"optics.{k}"])
+            e.state(["disabled" if on else "!disabled"])
+            if k in self.est_boxes:                   # the tick is about the user's own value: away with it
+                row = self.est_boxes[k].master
+                row.grid_remove() if on else row.grid()
+        if self.cam_flux:
+            self.cam_hint.grid()
+        else:
+            self.cam_hint.grid_remove()
+        self._tags_later()
 
     def _snr_load(self, opts: dict):
         ins = mod("instrument")
@@ -1983,6 +2022,9 @@ class SetupPage:
         if self.dirty:
             self.load_form()
             self.dirty = False
+        elif hasattr(self, "snr_box") and not self.dirty_form():
+            self._snr_show()                      # SHOBS-FLUX may have saved a profile since
+            self._snapshot = self.form_state()
         self._layout()
 
     def load_form(self):
@@ -2120,7 +2162,12 @@ class SetupPage:
         self._unsaved_since_save()
         for key, tag in self.tags.items():
             try:
-                text = self.source_of(key)
+                if key.startswith("optics.") and key[7:] in self.cam_flux:
+                    text = "from FLUX"
+                elif key == "optics.e_per_adu" and getattr(self, "cam_picks", ""):
+                    text = f"picks the FLUX profile, whose {self.cam_picks} is used"
+                else:
+                    text = self.source_of(key)
                 if text:
                     tag.configure(text=text)
                     if not tag.winfo_manager():
@@ -2151,7 +2198,8 @@ class SetupPage:
             bits.append("The minimum altitude, darkness and the “Suggestions and darks” filter started from "
                         "an older SHOBS-P's Tonight's-transits finder (before 2.3.0; taken once, never again).")
         if bits:
-            text = "✔ " + " ".join(bits) + " Tags: from SHOBS-P, from FITS, set here."
+            text = "✔ " + " ".join(bits) + (" Tags: from SHOBS-P, from FITS, from FLUX, set here." if self.cam_flux else
+                                                " Tags: from SHOBS-P, from FITS, set here.")
         else:
             text = ("Enter your site and equipment once (or read the camera from a FITS frame). SHOBS-P, if you add "
                     "it later, can share these.")
@@ -2242,6 +2290,11 @@ class SetupPage:
             lines += ["    " + c for c in changed]
         if same:
             lines.append("Already the same: " + ", ".join(same) + ".")
+        hid = [f"{label} ({self.cam_flux[d[7:]]})" for d, label, _kw in fh.FIELDS
+               if d in vals and d.startswith("optics.") and d[7:] in self.cam_flux]
+        if hid:
+            lines.append("Kept as your own, while the value from the SHOBS-FLUX profile is the one in use: "
+                         + ", ".join(hid) + ".")
         lines += [n + "." for n in notes]
         if gone:
             lines.append("Not in this frame: " + ", ".join(gone) + ".")
@@ -2368,9 +2421,17 @@ class SetupPage:
         op["telescope"] = v["optics.telescope"].get().strip()
         op["color_camera"] = v["optics.color"].get() != "mono"
         op["gain"] = num("optics.gain", "Gain setting", 0, None, required=False)
-        op["e_per_adu"] = num("optics.e_per_adu", "e⁻ per ADU", 0.0001, None, required=False)
-        op["full_well_e"] = num("optics.full_well_e", "Full well", 1, None, required=False)
-        ll = num("optics.linear_limit_adu", "Linear limit", 100, 70000, required=False, what="(raw ADU)")
+        def own(field, *args, **kw):
+            """num() for a field that may be showing FLUX's value: an error in the hidden one must say where it is."""
+            n = len(errors)
+            x = num(f"optics.{field}", *args, required=False, **kw)
+            if len(errors) > n and field in self.cam_flux:
+                errors[-1] += (" This is your own value, hidden while the one from FLUX shows: choose None under "
+                               "Photometry noise to see it.")
+            return x
+        op["e_per_adu"] = own("e_per_adu", "e⁻ per ADU", 0.0001, None)
+        op["full_well_e"] = own("full_well_e", "Full well", 1, None)
+        ll = own("linear_limit_adu", "Linear limit", 100, 70000, what="(raw ADU)")
         op["linear_limit_adu"] = ll if ll is not None else 32000.0
         op["estimates"] = [k for k, var in self.est.items() if var.get()]
         op["frame_overhead_s"] = num("optics.frame_overhead_s", "Per-frame overhead", 0, 600, required=False,

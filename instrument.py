@@ -278,7 +278,7 @@ def resolve_words(optics, options: dict | None) -> str:
     rev = doc.get("revision")
     when = _text(doc.get("updated"))[:10]
     how = "matches the telescope and camera above" if res["how"] == "matched" else "chosen here"
-    return (f"✔ SHOBS-FLUX profile {res['id']} ({how}; revision {rev}, {when}). Its values are shown grayed below "
+    return (f"✔ SHOBS-FLUX profile {res['id']} ({how}; revision {rev}, {when}). Its values are shown grayed "
             "(from FLUX); empty fields use rough estimates. SCHED only reads it.")
 
 
@@ -487,3 +487,35 @@ def setup_value(optics, options: dict | None, key: str) -> tuple[float | None, s
            "snr_dark": (cam.get("values") or {}).get("dark_current_e_per_px_s")}.get(key)
     v, s = _rec(rec)
     return (v, "from FLUX") if v is not None and s in STRONG else (None, "")
+
+
+# Setup's camera fields a SHOBS-FLUX camera profile replaces: the field → the profile's key
+CAMERA_FIELDS = {"e_per_adu": "gain_e_per_adu", "full_well_e": "full_well_e", "linear_limit_adu": "linear_limit_adu"}
+
+
+def camera_shown(optics, options: dict | None) -> dict:
+    """For Setup's Telescope and camera box: {field: value} of the camera values inputs() takes from the SHOBS-FLUX
+    profile in use instead of Setup's own ({} without one), for the main band (a color camera: its green channel's).
+    Full well only stands in for a missing gain, so the profile's shows only beside its gain."""
+    res = resolve(optics, options)
+    ch = BAND_CHANNEL.get(main_band(optics))
+    cam = (res or {}).get("camera")
+    if not cam:
+        return {}
+    out = {}
+    for field, key in CAMERA_FIELDS.items():
+        v = _num(sp.camera_value(cam, key, ch)[0])
+        if v:
+            out[field] = v
+    if "e_per_adu" not in out:
+        out.pop("full_well_e", None)
+    return out
+
+
+def e_per_adu_picks(optics, options: dict | None) -> bool:
+    """Does Setup's own e⁻ per ADU choose between several camera profiles (_one_camera)? It must then stay open to typing."""
+    if _num(getattr(optics, "gain", None)) is not None or \
+            (_text((options or {}).get("snr_profile")) or "auto") != "auto":
+        return False
+    systems, cams = _load_all()
+    return len({_text(d.get("camera_profile")) for d in systems if matches(d, optics, cams) is not None}) > 1
