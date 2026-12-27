@@ -1,6 +1,6 @@
 """SHOBS-SCHED 1.2.0 (the fix list, 31 Oct 2026): Setup's Suggestions-and-darks box, a ticked suggestion is kept,
 hand-set blocks of unplanned targets, SIMBAD service errors and mirrors, the Archive's host position when SIMBAD is
-down, campaign events from the first planned night, staged Find progress, the night tab's ⚠ only when serious, the
+down, campaign events from the first planned night, staged Find progress, which cautions are serious, the
 Moon's night in the dark's order, one no-dark-time wording, the app's day style, and flexible blocks that avoid a
 mid-run meridian flip."""
 from __future__ import annotations

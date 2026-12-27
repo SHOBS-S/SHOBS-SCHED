@@ -379,6 +379,11 @@ class TestDefocusWord(unittest.TestCase):
                             ("do not defocus", False), ("Do NOT defocus!", False), ("no defocus", False),
                             ("don't defocus", False), ("never defocus", False), ("without any defocus", False),
                             ("not to be missed; defocus", True), ("no filter, defocus 125", True), ("no defocus in V; defocus in CV", True),
+                            ("campaign; no defocus", False), ("Please do not defocus.", False), ("no defocus\n", False),
+                            ("saturates without defocus; +125 steps", True), ("Saturates if no defocus", True),
+                            ("Bright: never shoot without defocus", True), ("do not defocus less than 100 steps", True),
+                            ("don't defocus too much (+125 max)", True), ("not defocused enough at +100, use +125", True),
+                            ("Guiding: no\nDefocus: +125", True), ("Guiding no\nDefocus", True),
                             ("", False), (None, False)):
             t = Target(id="x", name="X", kind="campaign", ra=1.0, dec=2.0, notes=notes)
             self.assertIs(planner._defocused(t), want, notes)

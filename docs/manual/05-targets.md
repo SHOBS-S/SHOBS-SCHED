@@ -564,7 +564,8 @@ planets… Type a planet below instead.*
 Free text, shown in the block's notes on the plan. One word has a meaning of its own: write **defocus** in the notes
 of a target you observe defocused. The planner then adds a refocus before and after its block (*Refocus before and after this block*),
 asks for flats at the defocus position too, and allows for the wider stars in the exposure estimate (Setup's
-**Defocus widens stars ×**). Notes such as *no defocus*, *do not defocus* or *without defocus* do not count.
+**Defocus widens stars ×**). A phrase of its own such as *no defocus* or
+*do not defocus* does not count. In a longer phrase (*saturates without defocus*) the word still does.
 
 Press **Save** to keep the changes (or **Enter**, except in the notes and the planet box). If a value is wrong, the
 dialog says why, for example *✖ Not saved: The shortest useful block cannot be longer than the block length.*

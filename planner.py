@@ -165,12 +165,16 @@ def sized_for_count(t: Target, optics=None) -> Target:
     return t if m is None else replace(t, block_min=m, min_block_min=min(float(t.min_block_min or 45.0), m))
 
 
-_NO_DEFOCUS = re.compile(r"\b(?:no|not|never|without|don['’]?t)\s+(?:to\s+|be\s+|any\s+)?defocus\w*")
+# a clause that says only "no defocus" ("please do not defocus"). Anything more in the clause ("saturates without defocus",
+# "do not defocus less than 100 steps") keeps the target a defocus one: a bright star shot in focus is the worse mistake
+_NO_DEFOCUS = re.compile(r"[ \t]*(?:please[ \t]+)?(?:(?:do|must|should)[ \t]+)?(?:no|not|never|without|don['’]?t)[ \t]+"
+                         r"(?:any[ \t]+)?defocus(?:ed|ing)?[ \t]*")
 
 
 def _defocused(t: Target | None) -> bool:
-    """The word "defocus" in the notes asks for it; "no defocus", "do not defocus", "without defocus" do not."""
-    return bool(t and "defocus" in _NO_DEFOCUS.sub(" ", (t.notes or "").lower()))
+    """The word "defocus" in the notes asks for it; a clause of its own saying "no defocus" or "do not defocus" does not."""
+    return bool(t and any("defocus" in c and not _NO_DEFOCUS.fullmatch(c)
+                          for c in re.split(r"[.;,:!?()\n\r]", (t.notes or "").lower())))
 
 
 def _short_planet(name: str) -> str:
