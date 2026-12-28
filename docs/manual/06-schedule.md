@@ -204,6 +204,8 @@ The night plot shows the whole night at a glance. Its design follows the airmass
 - **The Moon:** a dashed gold line, thicker when fuller.
 - **No-transit windows:** hatched, but only where one changed the plan.
 - **Locked blocks** and blocks you set the times of have a gold box edge.
+- **Labels keep off the lines.** The transit times, the *flip* and *meridian* labels and the airmass numbers move to
+  a free place nearby, so on a crowded night one can sit some way below its band's top or its mark.
 - **Weather strip** (above the plot, on the same time axis): gray bars for cloud %, a red line for temperature and a
   blue line for the dew point, the spread (temperature minus dew point) as numbers along the top, a blue fill where
   dew is likely (spread under your Setup threshold), and a dashed line with *dew from 04:05* at the dew onset. With

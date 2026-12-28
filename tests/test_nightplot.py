@@ -333,6 +333,105 @@ class TestPlot(unittest.TestCase):
             self.assertIn(star.id, {tid for _l, tid in flips}, "the made-up block flips")
             self.assert_top_texts_apart(p, f"made-up {size}")
 
+    def assert_off_the_bold_lines(self, p, texts, what):
+        r = p.fig.canvas.get_renderer()
+        *_others, drawn = p._curves()
+        self.assertTrue(drawn, "there are bold block lines")
+        for t in texts:
+            self.assertFalse(p._on_curve(t.get_window_extent(r), drawn), f"{what}: a bold line covers {t.get_text()!r}")
+
+    def places(self, p):
+        return [(t.get_text(), *t.get_position(), t.get_ha(), t.get_va()) for t in
+                p.band_texts + [m[0] for m in p.mer_texts] + [t for e in p.edge_texts for t in e[:2] if t is not None]]
+
+    def toi_night(self, size, print_style=False):
+        """John's 29 Dec 2026: TOI-3711 culminates in its transit, high up, where the transit times were written."""
+        site, _o, opts, _t = golden_setup()
+        site.past_meridian_min = 75
+        d, tz = date(2026, 12, 29), site.tz
+        star = Target(name="TOI-3711 b", kind="transit", mode="T", ra=77.16375, dec=66.52611)
+        b = Block(target_id=star.id, name=star.name, mode="T", ra=star.ra, dec=star.dec,
+                  start=sky.local_jd(d, 19, 45, tz), end=sky.local_jd(date(2026, 12, 30), 0, 15, tz),
+                  t1=sky.local_jd(d, 20, 58, tz), t4=sky.local_jd(d, 23, 9, tz))
+        night = NightPlan(date=d.isoformat())
+        night.blocks = [b.to_dict()]
+        mpl = nightplot._load()
+        fig = mpl["Figure"](figsize=size, dpi=100)
+        mpl["Agg"](fig)
+        p = nightplot.NightPlot(night, site, {star.id: star}, None, opts, print_style=print_style, figure=fig).draw()
+        fig.canvas.draw()
+        return p
+
+    def test_transit_times_off_the_curve(self):
+        """1.7.0: the target's own bold line ran through 'Transit 20:58–23:09' (seen by John, 27 Dec)."""
+        for size in ((10, 5.6), (11.6, 4.8), (7, 4), (18, 9)):
+            for ps in (False, True):
+                p = self.toi_night(size, ps)
+                what = f"29 Dec {size} print={ps}"
+                (tt,) = p.band_texts
+                self.assertIn("Transit 20:58–23:09", tt.get_text())
+                self.assert_off_the_bold_lines(p, [tt] + [m[0] for m in p.mer_texts], what)
+                self.assertGreater(tt.get_position()[1], 0.6, f"{what}: still near the top")
+                self.assert_top_texts_apart(p, what)
+                r = p.fig.canvas.get_renderer()
+                e = tt.get_window_extent(r)
+                for t in [t for t, *_x in p.mer_texts] + [t for t, _j in p.twilight_texts]:
+                    self.assertFalse(e.overlaps(t.get_window_extent(r)), f"{what}: {t.get_text()!r}")
+
+    def test_label_places_do_not_drift(self):
+        """layout() runs after every resize: the same size gives the same places, whatever came between, also with a
+        row selected (its thicker line and marks do not move the labels)."""
+        for p in (self.toi_night((10, 5.6)), self.plot(d=date(2026, 10, 19), size=(10, 5.6)),
+                  self.plot(d=date(2026, 10, 22), size=(10, 5.6))):
+            first = self.places(p)
+            for tid in (None, list(p.groups)[0]):
+                p.set_highlight(tid)
+                for size in ((7, 4), (18, 9), (10, 5.6)):
+                    p.fig.set_size_inches(*size)
+                    p.layout()
+                self.assertEqual(p.selected, tid, "the selection stays")
+                self.assertEqual(self.places(p), first)
+
+    def test_planned_nights_labels_off_the_bold_lines(self):
+        """Transit times and flip / meridian labels on the real October nights: off the bold lines, off the other
+        texts, inside the plot, and the flip / meridian labels near their marks. 19 and 21 Oct have two blocks that
+        touch: their end and start airmasses stay side by side."""
+        for dd in (19, 20, 21, 22, 23, 24, 25):
+            for size in ((10, 5.6), (11.6, 4.8), (18, 9)):
+                p = self.plot(d=date(2026, 10, dd), size=size)
+                what = f"{dd} Oct {size}"
+                self.assert_off_the_bold_lines(p, p.band_texts + [m[0] for m in p.mer_texts], what)
+                self.assert_top_texts_apart(p, what)
+                r = p.fig.canvas.get_renderer()
+                box = p.ax.get_window_extent(r)
+                texts = [t for t, _j in p.twilight_texts] + [m[0] for m in p.mer_texts] + \
+                    [t for e in p.edge_texts for t in e[:2] if t is not None and t.get_visible()] + \
+                    [lab for lab, *_x in p.labels]
+                for t in p.band_texts:
+                    e = t.get_window_extent(r)
+                    self.assertTrue(e.x1 <= box.x1 and e.y0 >= box.y0 and e.y1 <= box.y1, f"{what}: {t.get_text()}")
+                    self.assertGreater(t.get_position()[1], 0.6, f"{what}: near the top")
+                    for o in texts:
+                        self.assertLess(self.shared(e, o.get_window_extent(r)), 1.5, f"{what}: {o.get_text()!r}")
+                line = 7.5 * 1.25 / 72 * p.fig.dpi
+                for t, mark, _x, _y in p.mer_texts:
+                    e, m = t.get_window_extent(r), mark.get_window_extent(r)
+                    gap = max(e.x0 - m.x1, m.x0 - e.x1, e.y0 - m.y1, m.y0 - e.y1, 0)
+                    self.assertLess(gap / line, 5.0, f"{what}: {t.get_text()} by its mark")
+
+    @staticmethod
+    def shared(a, b) -> float:
+        """How deep two boxes overlap, in pixels (0 or less: apart)."""
+        return min(a.x1 - b.x0, b.x1 - a.x0, a.y1 - b.y0, b.y1 - a.y0)
+
+    def test_transit_times_inside_a_tiny_window(self):
+        p = self.toi_night((3.2, 2.2))
+        r = p.fig.canvas.get_renderer()
+        box = p.ax.get_window_extent(r)
+        for t in p.band_texts:
+            e = t.get_window_extent(r)
+            self.assertTrue(e.y0 >= box.y0 and e.y1 <= box.y1 + 1, (t.get_text(), e, box))
+
     def test_highlight_restores_every_artist_exactly(self):
         p = self.plot()
         arts = [a for g in p.groups.values() for a in g]

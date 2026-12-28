@@ -758,38 +758,45 @@ class NightPlot:
             wide = (b.end - b.start) * 24 * pph >= need
             if en is not None:
                 en.set_visible(wide or st is None)
-        # twilight labels: alternate two rows where they crowd
+        # twilight labels: the first of three rows with room (the third only in a small window)
         tw = 7 * 0.6 * 7.5 / 72 * dpi / pph                # hours a label takes
-        last = {}
+        last: dict[tuple, float] = {}                      # (side, row) → where its last label is
+        rows = 1
         for t, j in self.twilight_texts:
             ha0, text0 = self.home.setdefault(id(t), (t.get_ha(), t.get_text()))
             t.set_ha(ha0)                                  # (_nudge may have moved it to the other side)
             t.set_text(text0)
             x = (j - self.j0) * 24
             side = t.get_ha()
-            row = 0
-            if side in last and abs(x - last[side][0]) < tw and last[side][1] == 0:
-                row = 1
-            last[side] = (x, row)
-            t.set_y(0.995 if row == 0 else 0.995 - 2.3 * 7.5 * 1.1 / 72 * dpi / max(1.0, ax_px))
-        # transit times and no-transit notes: under the two rows of twilight labels
-        rows = 2 if any(abs(t.get_position()[1] - 0.995) > 1e-6 for t, _j in self.twilight_texts) else 1
+            row = next((k for k in range(3) if abs(x - last.get((side, k), -1e9)) >= tw), 0)
+            last[side, row] = x
+            rows = max(rows, row + 1)
+            t.set_y(0.995 - row * 2.3 * 7.5 * 1.1 / 72 * dpi / max(1.0, ax_px))
+        # transit times and no-transit notes: under the rows of twilight labels
         y_band = 0.995 - (rows * 2.3 + 0.4) * 7.5 * 1.1 / 72 * dpi / max(1.0, ax_px)
+        y_band = max(y_band, 0.4)                            # (a very small window: never out of the plot)
         for t in self.band_texts:
             t.set_y(y_band)
         # spread numbers: every hour, or every other hour when narrow
         step = 1 if pph >= 22 * dpi / 100 else 2
         for k, t in enumerate(self.spread_texts):
             t.set_visible(k % step == 0)
-        self._nudge()
+        chosen = self.selected                             # (places are worked out on the normal look, so a resize
+        self.set_highlight(None)                           # with a row selected gives the same ones)
+        try:
+            self._nudge()
+        finally:
+            self.set_highlight(chosen)
 
     def _nudge(self):
         """Collision fixes that need the real text sizes (blocks that start in twilight crowd the top corners):
           1. a block's start / end airmass under a twilight label or a mark moves to the other side of its point,
-             else lower;
+             else lower, else over the line (a low block's: inside the plot and off the label boxes);
+          1b. a transit time or no-transit note on a curve (a block's bold line, a faint path, the Moon) or on
+             another text moves to the nearest free row (1.7.0);
           2. a flip / meridian label goes to the first free place: above its mark, beside it (right, left), under
              the line, or lower still — free = inside the plot, clear of the twilight labels, the airmass numbers,
-             every mark and the label boxes;
+             every mark, the label boxes and, when it can, the bold lines and the Moon;
           0./3. a twilight label on a mark (first), or still on a number or a flip label (last), moves to another
              row or to the other side of its time when that is free;
           4. a spread number under the "dew from" box is hidden."""
@@ -819,7 +826,7 @@ class NightPlot:
 
         ax_px = max(1.0, plot_box.height)
         row_step = 2.3 * 7.5 * 1.1 / 72 * self.fig.dpi / ax_px
-        rows = (0.995, 0.995 - row_step, 0.995 - 2 * row_step)   # a third row only for this
+        rows = (0.995, 0.995 - row_step, 0.995 - 2 * row_step)   # (as in layout())
 
         def settle_twilight(busy):
             """Move each twilight label that sits on something in `busy` to its other rows, then to the other
@@ -848,21 +855,35 @@ class NightPlot:
         tw = [ext(t) for t, _j in self.twilight_texts]
         mark_boxes = [m.get_window_extent(r) for _t, m, _x, _y in self.mer_texts]
         lh = 7.5 * 1.25 / 72 * self.fig.dpi                  # one line of the small text, in pixels
-        # 1. airmass numbers
+        curves = self._curves()
+        bold, moon, _thin, drawn = curves
+        # 1. airmass numbers (1.7.0: off the bold lines and the Moon too, when there is a place for that)
+        numbers = []
+        boxes = [ext(lab) for lab, *_x in self.labels]
         for st, en, _b in self.edge_texts:
             for t, normal, other in ((st, "left", "right"), (en, "right", "left")):
                 if t is None or not t.get_visible():
                     continue
                 x0, y0 = self.home[id(t)]
-                for ha, dy in ((normal, 0), (other, 0), (normal, -1.2 * lh), (other, -1.2 * lh), (normal, -2.4 * lh),
-                               (other, -2.4 * lh), (normal, -3.6 * lh), (normal, -4.8 * lh)):
-                    t.set_ha(ha)
-                    t.set_position(shifted(x0, y0, 0, dy))
-                    if not hits(ext(t), tw + mark_boxes):
-                        break
-        numbers = [ext(t) for st, en, _b in self.edge_texts for t in (st, en) if t is not None and t.get_visible()]
+                spots = ((normal, 0), (other, 0), (normal, -1.2 * lh), (other, -1.2 * lh), (normal, -2.4 * lh),
+                         (other, -2.4 * lh), (normal, -3.6 * lh), (normal, -4.8 * lh))
+                over = ((other, 1.7 * lh), (normal, 1.7 * lh), (other, 2.9 * lh), (normal, 2.9 * lh))   # low blocks
+                near = spots[:4] + over
+                for avoid, places in ((bold + moon, near), (bold, near), (drawn, spots + over), ([], spots + over)):
+                    for ha, dy in places:
+                        t.set_ha(ha)
+                        t.set_position(shifted(x0, y0, 0, dy))
+                        e = ext(t)
+                        if inside(e) and not hits(e, tw + mark_boxes + numbers + boxes) \
+                                and not self._on_curve(e, avoid):
+                            break
+                    else:
+                        continue
+                    break
+                numbers.append(ext(t))                     # (the next block's number keeps off this one)
         marks = [m.get_window_extent(r) for _t, m, _x, _y in self.mer_texts]
-        boxes = [ext(lab) for lab, *_x in self.labels]
+        # 1b. transit times and no-transit notes off the curves
+        self._clear_bands(r, plot_box, lh, tw + numbers + marks + boxes, curves)
         # 2. flip / meridian labels
         placed = []
         for t, mark, x, y in self.mer_texts:
@@ -878,13 +899,22 @@ class NightPlot:
                      ("center", "top", 0, -(mk.height / 2 + 4.5 * lh)),
                      ("left", "top", mk.width / 2 + gap, -(mk.height / 2 + 4.5 * lh)),
                      ("center", "top", 0, -(mk.height / 2 + 6.0 * lh)))
+            up = mk.height / 2 + gap * 0.5
+            near = spots[:5] + (("left", "bottom", mk.width / 2 + gap, up),
+                                ("right", "bottom", -mk.width / 2 - gap, up),
+                                ("right", "top", -mk.width / 2 - gap, -(mk.height / 2 + gap)),
+                                ("center", "top", 0, -(mk.height / 2 + 2.2 * lh)))
             others = tw + numbers + marks + boxes + placed + [ext(bt) for bt in self.band_texts]
-            for ha, va, dx, dy in spots:
+            # (by its mark first, across the Moon's line if need be; then farther off; then on a bold line)
+            tries = [(c, s) for c, places in ((bold + moon, near), (bold, near), (drawn, near), (drawn, spots),
+                                                  ([], spots))
+                     for s in places]
+            for avoid, (ha, va, dx, dy) in tries:
                 t.set_ha(ha)
                 t.set_va(va)
                 t.set_position(shifted(x, y, dx, dy))
                 e = ext(t)
-                if inside(e) and not hits(e, others):
+                if inside(e) and not hits(e, others) and not self._on_curve(e, avoid):
                     break
             else:                                              # nowhere free: under the line, the least bad
                 t.set_ha("center")
@@ -898,6 +928,74 @@ class NightPlot:
             for t in self.spread_texts:
                 if t.get_visible() and t.get_window_extent(r).overlaps(box):
                     t.set_visible(False)
+
+    def _curves(self) -> tuple[list, list, list, list]:
+        """The curves as pixel boxes, one (low corners, high corners) pair per line: (the bold block lines with room
+        for set_highlight()'s thicker line, the Moon, the faint whole-night paths, the bold lines as drawn)."""
+        bold, moon, thin, drawn = [], [], [], []
+        px = self.fig.dpi / 72
+        for line in self.ax.get_lines():
+            x, y = line.get_xdata(orig=False), line.get_ydata(orig=False)
+            if line.get_transform() != self.ax.transData or len(x) < 2:
+                continue                                   # (axvline / axhline, the ▼ and | marks)
+            pts = self.ax.transData.transform(np.column_stack([x, y]))
+            lo, hi = np.minimum(pts[:-1], pts[1:]), np.maximum(pts[:-1], pts[1:])
+            ok = np.isfinite(lo).all(axis=1) & np.isfinite(hi).all(axis=1)     # (below the horizon: no line)
+            lo, hi, pad = lo[ok], hi[ok], line.get_linewidth() / 2 * px
+            if self.roles.get(id(line)) == "line":
+                drawn.append((lo - pad - 1.5, hi + pad + 1.5))
+                pad *= 1.6
+                into = bold
+            else:
+                into = moon if line is self.moon_line else thin
+            into.append((lo - pad - 1.5, hi + pad + 1.5))
+        return bold, moon, thin, drawn
+
+    @staticmethod
+    def _on_curve(e, curves) -> bool:
+        return any(bool(((lo[:, 0] < e.x1) & (hi[:, 0] > e.x0) & (lo[:, 1] < e.y1) & (hi[:, 1] > e.y0)).any())
+                   for lo, hi in curves)
+
+    def _clear_bands(self, r, plot_box, lh, texts, curves):
+        """Give each transit time / no-transit note the free row nearest to the one layout() chose (the row above
+        before the one below): clear of `texts`, of each other and of every curve. Within three lines first, where a
+        faint path, then the Moon's line, may cross it rather than send it far from its band's top; a bold block
+        line only when no row at all is free of them."""
+        if not self.band_texts:
+            return
+
+        def on_text(e, others):
+            return any(e.x0 < o.x1 - 1.5 and o.x0 < e.x1 - 1.5 and e.y0 < o.y1 - 1.5 and o.y0 < e.y1 - 1.5
+                       for o in others)
+
+        bold, moon, thin, drawn = curves
+        ax_px = max(1.0, plot_box.height)
+        floor = plot_box.y0 + 0.35 * ax_px                 # never down among the block label boxes
+        done = []
+        line = 1.0 / ax_px * lh                            # one line of text, in axes heights
+        for t in self.band_texts:
+            t.set_ha("left")
+            t.set_x(self.home.setdefault(id(t), t.get_position())[0])
+            over = t.get_window_extent(r).x1 - (plot_box.x1 - 2)
+            if over > 0:                                   # a long note late in the night: back inside the plot
+                t.set_x(t.get_position()[0] - over / plot_box.width * float(self.x(self.j1)))
+            x, home = t.get_position()
+            rows = [home] + [home + s * k * 0.5 * line for k in range(1, int(2 / line) + 1) for s in (1, -1)]
+            near = [y for y in rows if abs(y - home) <= 3.01 * line]
+            best = None                                    # where nothing is free: on a curve, but off the texts
+            for avoid, places in ((bold + moon + thin, near), (bold + moon, near), (bold, near),
+                                  (bold + moon, rows), (bold, rows), (drawn, rows), ([], rows)):
+                for y in places:
+                    t.set_y(y)
+                    e = t.get_window_extent(r)
+                    if e.y1 <= plot_box.y1 - 1 and e.y0 >= floor and not on_text(e, texts + done) \
+                            and not self._on_curve(e, avoid):
+                        best = y
+                        break
+                if best is not None:
+                    break
+            t.set_position((x, home if best is None else best))
+            done.append(t.get_window_extent(r))
 
     # ---- mouse ----
     def block_at(self, x: float) -> int | None:

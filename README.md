@@ -73,6 +73,8 @@ camera angle), and every Setup value is tagged with where it came from: *from SH
 * **Setup's camera box shows the values in use** (GitHub #19). With a SHOBS-FLUX profile, its e⁻ per ADU, full well
   and linear limit are shown there, grayed and tagged *from FLUX*, instead of older ones of your own that were not
   being used. Yours are kept, and come back when no profile is in use. The exposures and the S/N do not change.
+* **The night plot's labels keep off the lines.** A target's bold line could run through its own transit times. They,
+  the flip and meridian labels and the airmass numbers now move to a free place nearby.
 * **A plain “no defocus” in the notes** no longer counts as a defocus target.
 
 ## New in 1.6.0
